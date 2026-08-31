@@ -14,7 +14,7 @@ jobs:
       - name: Checkout this repo (overlay files)
         uses: actions/checkout@v4
 
-- name: Free up disk space
+      - name: Free up disk space
         run: |
           sudo rm -rf /usr/share/dotnet
           sudo rm -rf /usr/local/lib/android/sdk/ndk
