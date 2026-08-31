@@ -15,3 +15,18 @@ separator, bubble_chatSeparator, chatSeparator, inputInactive, shareSeparator: #
 iconLight, chatListIcon, chatListMute: #6F7075
 textNegative: #D71920
 messageSelection: #D7192018
+fillingPositive, iconActive, checkActive, inputActive, circleButtonActive, circleButtonTheme, seekReady, playerButtonActive, online, promo, profileSectionActiveContent, avatarSavedMessages, avatarSavedMessages_big, avatarReplies, avatarReplies_big, headerBarCallActive, ticksRead, chatListVerify, unread, messageVerticalLine, bubbleIn_fillingPositive, bubbleOut_background: #D71920
+tooltip_textLink, seekDone, notificationLink, messageAuthor: #F04A4A
+tooltip_textLinkPressHighlight, iv_textMarkedLinkPressHighlight: #F04A4A44
+textSelectionHighlight, togglerActiveBackground, bubbleIn_fillingPositive_overlay: #D7192044
+profileSectionActive, bubble_messageSelection, bubble_messageSelectionNoWallpaper: #D7192018
+textNeutral, inlineIcon: #9A9AA0
+inlineOutline, circleButtonRegular, messageSwipeBackground: #1D1D21
+inlineText: #E7E7EA
+avatarArchive, ticks, bubbleIn_progress, waveformInactive: #6F7075
+notification, notificationPlayer: #09090B
+bubbleOut_chatVerticalLine, bubbleOut_chatCorrectFilling, bubbleOut_chatCorrectChosenFilling, bubbleOut_inlineText, bubbleOut_inlineIcon, bubbleOut_waveformActive, bubbleOut_file, bubbleOut_ticksRead, bubbleOut_messageAuthor, bubbleOut_fillingPositive, bubbleOut_progress: #FFFFFF
+bubbleOut_time: #FFFFFF99
+bubbleOut_separator, bubbleOut_inlineOutline, bubbleOut_fillingPositive_overlay: #FFFFFF33
+bubbleOut_waveformInactive: #FFFFFF66
+bubbleOut_ticks: #FFFFFFCC
