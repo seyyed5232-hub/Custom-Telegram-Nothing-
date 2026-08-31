@@ -1,0 +1,17 @@
+!
+id: 12
+name: "Nothing Mono"
+time: 1777060000
+tinted: true
+@
+parentTheme: 2
+#
+badge, chatListAction, chatSendButton, controlActive, file, fileRed, progress, snackbarUpdate, sliderActive, textSearchQueryHighlight, togglerActive, waveformActive: #D71920
+bubbleIn_textLink, bubbleOut_textLink, iv_textLink, iv_textMarkedLink, textLink, unreadText: #F04A4A
+bubbleIn_textLinkPressHighlight, bubbleOut_textLinkPressHighlight, iv_textLinkPressHighlight, textLinkPressHighlight: #F04A4A44
+headerBackground, passcode: #09090B
+filling, headerLightBackground: #050507
+separator, bubble_chatSeparator, chatSeparator, inputInactive, shareSeparator: #1D1D21
+iconLight, chatListIcon, chatListMute: #6F7075
+textNegative: #D71920
+messageSelection: #D7192018
