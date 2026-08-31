@@ -1,0 +1,75 @@
+name: Build Nothing Edition V1 APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    env:
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+      ANDROID_HOME: ${{ github.workspace }}/android-sdk
+    steps:
+      - name: Checkout this repo (overlay files)
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Clone Telegram X at the target tag with submodules
+        run: |
+          git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 \
+            https://github.com/TGX-Android/Telegram-X.git TGX
+
+      - name: Apply Nothing Edition V1 overlay
+        run: |
+          cp overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java \
+             TGX/app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java
+          cp overlay/app/src/main/java/org/thunderdog/challegram/navigation/DrawerHeaderView.java \
+             TGX/app/src/main/java/org/thunderdog/challegram/navigation/DrawerHeaderView.java
+          cp overlay/app/src/main/java/org/thunderdog/challegram/util/NothingDesign.java \
+             TGX/app/src/main/java/org/thunderdog/challegram/util/NothingDesign.java
+          cp "overlay/app/src/main/other/themes/Nothing Mono.tgx-theme" \
+             "TGX/app/src/main/other/themes/Nothing Mono.tgx-theme"
+
+      - name: Write local.properties (no keystore -> debug signing, experimental build)
+        working-directory: TGX
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT"
+          cat > local.properties <<EOF
+          sdk.dir=${ANDROID_HOME}
+          app.id=org.telegramx.nothing
+          app.name=Telegram X Nothing
+          app.download_url=https://github.com/TGX-Android/Telegram-X
+          telegram.api_id=${{ secrets.TG_API_ID }}
+          telegram.api_hash=${{ secrets.TG_API_HASH }}
+          tgx.extension=none
+          EOF
+
+      - name: Run official TGX setup (SDK/NDK/native deps)
+        working-directory: TGX
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT"
+          chmod +x gradlew scripts/*.sh scripts/private/*.sh || true
+          scripts/setup.sh
+
+      - name: Build debug APK
+        working-directory: TGX
+        env:
+          JAVA_TOOL_OPTIONS: -XX:-UseContainerSupport
+        run: ./gradlew --no-daemon --stacktrace assembleLatestUniversalDebug
+
+      - name: Locate APK
+        working-directory: TGX
+        run: find app/build/outputs -name '*.apk'
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-x-nothing-v1-debug-apk
+          path: TGX/app/build/outputs/**/*.apk
+          if-no-files-found: error
