@@ -34,16 +34,10 @@ jobs:
           git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 \
             https://github.com/TGX-Android/Telegram-X.git TGX
 
-      - name: Apply Nothing Edition V1 overlay
+      - name: Set version code from build number
+        working-directory: TGX
         run: |
-          cp overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java \
-             TGX/app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java
-          cp overlay/app/src/main/java/org/thunderdog/challegram/navigation/DrawerHeaderView.java \
-             TGX/app/src/main/java/org/thunderdog/challegram/navigation/DrawerHeaderView.java
-          cp overlay/app/src/main/java/org/thunderdog/challegram/util/NothingDesign.java \
-             TGX/app/src/main/java/org/thunderdog/challegram/util/NothingDesign.java
-          cp "overlay/app/src/main/other/themes/Nothing Mono.tgx-theme" \
-             "TGX/app/src/main/other/themes/Nothing Mono.tgx-theme"
+          sed -i "s/^version.app=.*/version.app=${{ github.run_number }}/" version.properties
 
       - name: Write local.properties (no keystore -> debug signing, experimental build)
         working-directory: TGX
@@ -52,7 +46,7 @@ jobs:
           cat > local.properties <<EOF
           sdk.dir=${ANDROID_HOME}
           app.id=org.telegramx.nothing
-          app.name=Telegram X Nothing
+          app.name=N-Telegram
           app.download_url=https://github.com/TGX-Android/Telegram-X
           telegram.api_id=${{ secrets.TG_API_ID }}
           telegram.api_hash=${{ secrets.TG_API_HASH }}
