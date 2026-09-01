@@ -1,4 +1,4 @@
-name: Build Nothing Edition V1 APK
+name: Build N-Telegram APK
 
 on:
   workflow_dispatch:
