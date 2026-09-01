@@ -38,7 +38,16 @@ jobs:
         working-directory: TGX
         run: |
           sed -i "s/^version.app=.*/version.app=${{ github.run_number }}/" version.properties
-
+      - name: Replace launcher icon with custom N-Telegram icon
+        working-directory: TGX
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y imagemagick
+          find app/src/main/res -iname 'ic_launcher*.png' | while read -r f; do
+            dims=$(identify -format '%wx%h' "$f")
+            convert "$GITHUB_WORKSPACE/assets/n_telegram_icon.png" -resize "${dims}!" "$f"
+            echo "Replaced $f with size $dims"
+          done
+          
       - name: Write local.properties (no keystore -> debug signing, experimental build)
         working-directory: TGX
         run: |
