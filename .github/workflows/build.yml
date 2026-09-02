@@ -48,7 +48,7 @@ jobs:
             echo "Replaced $f with size $dims"
           done
       - name: Replace default fonts with custom fonts
-          working-directory: TGX
+        working-directory: TGX
         run: |
           cp "$GITHUB_WORKSPACE/Estedad-Regular.ttf" app/src/main/assets/fonts/Roboto-Regular.ttf
           cp "$GITHUB_WORKSPACE/Estedad-Regular.ttf" app/src/main/assets/fonts/Roboto-Italic.ttf
