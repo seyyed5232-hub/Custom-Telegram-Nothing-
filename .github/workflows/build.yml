@@ -50,11 +50,11 @@ jobs:
       - name: Replace default fonts with custom fonts
         working-directory: TGX
         run: |
-          cp "$GITHUB_WORKSPACE/Estedad-Regular.ttf" app/src/main/assets/fonts/Roboto-Regular.ttf
-          cp "$GITHUB_WORKSPACE/Estedad-Regular.ttf" app/src/main/assets/fonts/Roboto-Italic.ttf
-          cp "$GITHUB_WORKSPACE/SpaceGrotesk-Medium.ttf" app/src/main/assets/fonts/Roboto-Medium.ttf
-          cp "$GITHUB_WORKSPACE/SpaceGrotesk-Bold.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
-          cp "$GITHUB_WORKSPACE/JetBrainsMono-Regular.ttf" app/src/main/assets/fonts/RobotoMono-Regular.ttf
+          cp "$GITHUB_WORKSPACE/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Regular.ttf
+          cp "$GITHUB_WORKSPACE/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Italic.ttf
+          cp "$GITHUB_WORKSPACE/Posterama-Text-Bold.ttf" app/src/main/assets/fonts/Roboto-Medium.ttf
+          cp "$GITHUB_WORKSPACE/Posterama-Text-Bold.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
+          cp "$GITHUB_WORKSPACE/IBMPlexMono-Regular.ttf" app/src/main/assets/fonts/RobotoMono-Regular.ttf
           echo "Fonts replaced successfully"
           
       - name: Write local.properties (no keystore -> debug signing, experimental build)
