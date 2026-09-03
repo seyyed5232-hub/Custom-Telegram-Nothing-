@@ -56,9 +56,9 @@ jobs:
           cp "$GITHUB_WORKSPACE/Posterama-Text-Bold.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
           cp "$GITHUB_WORKSPACE/IBMPlexMono-Regular.ttf" app/src/main/assets/fonts/RobotoMono-Regular.ttf
           echo "Fonts replaced successfully"
-          - name: Replace icons with custom linear icon set
-          working-directory: TGX
-          run: |
+      - name: Replace icons with custom linear icon set
+        working-directory: TGX
+        run: |
           cp "$GITHUB_WORKSPACE/send.xml" app/src/main/res/drawable/deproko_baseline_send_24.xml
           cp "$GITHUB_WORKSPACE/mic.xml" app/src/main/res/drawable/deproko_baseline_msg_voice_24.xml
           cp "$GITHUB_WORKSPACE/paperclip.xml" app/src/main/res/drawable/deproko_baseline_attach_26.xml
