@@ -63,6 +63,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/mico.xml" app/src/main/res/drawable/deproko_baseline_msg_voice_24.xml
           cp "$GITHUB_WORKSPACE/paperclipo.xml" app/src/main/res/drawable/deproko_baseline_attach_26.xml
           cp "$GITHUB_WORKSPACE/arrow_lefto.xml" app/src/main/res/drawable/baseline_arrow_back_24.xml
+          cp "$GITHUB_WORKSPACE/camera.xml" app/src/main/res/drawable/deproko_baseline_camera_26.xml
+          cp "$GITHUB_WORKSPACE/imoji.xml" app/src/main/res/drawable/baseline_emoticon_outline_24.xml
           echo "Icons replaced successfully"
           
       - name: Write local.properties (no keystore -> debug signing, experimental build)
