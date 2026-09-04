@@ -41,11 +41,15 @@ jobs:
       - name: Replace launcher icon with custom N-Telegram icon
         working-directory: TGX
         run: |
-          sudo apt-get update -y && sudo apt-get install -y imagemagick
-          find app/src/main/res -iname 'ic_launcher*.png' | while read -r f; do
+          sudo apt-get update -y && sudo apt-get install -y imagemagick webp
+          find app/src -iname 'ic_launcher*.png' -o -iname 'app_adaptive_bg*.webp' -o -iname 'app_adaptive_fg*.webp' | while read -r f; do
             dims=$(identify -format '%wx%h' "$f")
             convert "$GITHUB_WORKSPACE/assets/n_telegram_icon.png" -resize "${dims}!" "$f"
             echo "Replaced $f with size $dims"
+          done
+          find app/src -iname 'app_launcher*.xml' | while read -r f; do
+            sed -i '/<monochrome/d' "$f"
+            echo "Removed monochrome line from $f"
           done
       - name: Replace default fonts with custom fonts
         working-directory: TGX
