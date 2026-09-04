@@ -68,6 +68,38 @@ jobs:
           cp "$GITHUB_WORKSPACE/paperclip.xml" app/src/main/res/drawable/deproko_baseline_attach_26.xml
           cp "$GITHUB_WORKSPACE/arrow_left.xml" app/src/main/res/drawable/baseline_arrow_back_24.xml
           echo "Icons replaced successfully"
+      - name: Nothing-style rounded badge corners
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          edits = [
+              ("final float radius, outlineWidth;",
+               "final float radius, outlineWidth, cornerRadius;"),
+              ("radius = drawRectHeight;",
+               "radius = drawRectHeight;\n      cornerRadius = Screen.dp(4f);"),
+              ("radius = outlineWidth = 0f;",
+               "radius = outlineWidth = cornerRadius = 0f;"),
+              ("if (rectF.width() == rectF.height()) {",
+               "if (false && rectF.width() == rectF.height()) {"),
+              ("float fillingRadius = outlineAffectsBackgroundSize || !haveOutline ? radius : radius - outlineWidth;",
+               "float fillingRadius = outlineAffectsBackgroundSize || !haveOutline ? cornerRadius : cornerRadius - outlineWidth;"),
+          ]
+
+          for old, new in edits:
+              count = content.count(old)
+              if count != 1:
+                  raise SystemExit(f"ERROR: expected 1 match for {old!r}, found {count}")
+              content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("Badge corner radius patched successfully")
+          PYEOF
           
       - name: Write local.properties (no keystore -> debug signing, experimental build)
         working-directory: TGX
