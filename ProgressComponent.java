@@ -348,26 +348,29 @@ public class ProgressComponent implements Runnable, FactorAnimator.Target, Destr
     final float progress = (float) time / (float) cycleTime;
     final int litIndex = (int) (progress * dotCount);
 
-    final float dotRadius = Math.max(Screen.dp(2f), radius / 6f);
-    final float spacing = dotRadius * 3f;
+    final float dotSize = Math.max(Screen.dp(4f), radius / 3f);
+    final float halfDot = dotSize / 2f;
+    final float spacing = dotSize * 1.8f;
     final float totalWidth = spacing * (dotCount - 1);
     final float startX = arcRect.centerX() - totalWidth / 2f;
     final float centerY = arcRect.centerY();
 
-    final int baseColor = colorForced ? color : Theme.progressColor();
+    final int colorActive = 0xffff0000;
+    final int colorPassed = 0xffffffff;
+    final int colorUpcoming = 0xff555555;
 
     for (int i = 0; i < dotCount; i++) {
-      float distance = Math.abs(i - litIndex);
-      float dotAlpha;
-      if (distance == 0) {
-        dotAlpha = 1f;
-      } else if (distance == 1) {
-        dotAlpha = 0.4f;
+      int dotColor;
+      if (i == litIndex) {
+        dotColor = colorActive;
+      } else if (i < litIndex) {
+        dotColor = colorPassed;
       } else {
-        dotAlpha = 0.15f;
+        dotColor = colorUpcoming;
       }
-      int dotColor = ColorUtils.alphaColor(alpha * dotAlpha, baseColor);
-      c.drawCircle(startX + spacing * i, centerY, dotRadius, Paints.fillingPaint(dotColor));
+      int finalColor = ColorUtils.alphaColor(alpha, dotColor);
+      float cx = startX + spacing * i;
+      c.drawRect(cx - halfDot, centerY - halfDot, cx + halfDot, centerY + halfDot, Paints.fillingPaint(finalColor));
     }
   }
 
