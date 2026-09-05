@@ -68,6 +68,11 @@ jobs:
           cp "$GITHUB_WORKSPACE/paperclip.xml" app/src/main/res/drawable/deproko_baseline_attach_26.xml
           cp "$GITHUB_WORKSPACE/arrow_left.xml" app/src/main/res/drawable/baseline_arrow_back_24.xml
           echo "Icons replaced successfully"
+      - name: Replace ProgressComponent with dot-matrix version
+        working-directory: TGX
+        run: |
+          cp "$GITHUB_WORKSPACE/ProgressComponent.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java
+          echo "ProgressComponent replaced successfully"
       - name: Nothing-style rounded badge corners
         working-directory: TGX
         run: |
