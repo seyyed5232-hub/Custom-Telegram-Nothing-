@@ -106,6 +106,28 @@ jobs:
 
           print("Badge corner radius patched successfully")
           PYEOF
+      - name: Nothing-style square typing indicator dots
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = "          c.drawCircle(cx, cy, minRadius + (maxRadius - minRadius) * factor, Paints.fillingPaint(color));"
+          new = "          float dotRadius = minRadius + (maxRadius - minRadius) * factor;\n          RectF rectF = Paints.getRectF();\n          rectF.set(cx - dotRadius, cy - dotRadius, cx + dotRadius, cy + dotRadius);\n          c.drawRect(rectF, Paints.fillingPaint(color));"
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match for typing dots line, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("Typing indicator dots patched successfully")
+          PYEOF
           
       - name: Write local.properties (no keystore -> debug signing, experimental build)
         working-directory: TGX
