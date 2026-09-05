@@ -106,7 +106,7 @@ jobs:
 
           print("Badge corner radius patched successfully")
           PYEOF
-      - name: Nothing-style square typing indicator dots
+      - name: Nothing-style sequential typing indicator dots
         working-directory: TGX
         run: |
           python3 - <<'PYEOF'
@@ -114,19 +114,20 @@ jobs:
           with open(path, "r", encoding="utf-8") as f:
               content = f.read()
 
-          old = "          c.drawCircle(cx, cy, minRadius + (maxRadius - minRadius) * factor, Paints.fillingPaint(color));"
-          new = "          float dotRadius = minRadius + (maxRadius - minRadius) * factor;\n          RectF rectF = Paints.getRectF();\n          rectF.set(cx - dotRadius, cy - dotRadius, cx + dotRadius, cy + dotRadius);\n          c.drawRect(rectF, Paints.fillingPaint(color));"
+          old = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int minRadius = Screen.dp(1.25f);\n        int maxRadius = Screen.dp(2.5f);\n        int spacing = Screen.dp(6.5f);\n        cx += (minRadius * 2) * direction;\n        for (int i = 0; i < 3; i++) {\n          long time = (now - TYPING_DURATION_STEP * i) % TYPING_DURATION;\n          float factor = time < TYPING_DURATION_STEP_TIME ? (float) time / (float) TYPING_DURATION_STEP_TIME : 1f - (float) (time - TYPING_DURATION_STEP_TIME) / (float) TYPING_DURATION_STEP_TIME;\n          c.drawCircle(cx, cy, minRadius + (maxRadius - minRadius) * factor, Paints.fillingPaint(color));\n          cx += (spacing) * direction;\n        }\n        return Screen.dp(24f);\n      }"
+
+          new = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int dotRadius = Screen.dp(2.5f);\n        int spacing = Screen.dp(6.5f);\n        cx += (dotRadius * 2) * direction;\n        long stepDuration = 200l;\n        int activeIndex = (int) ((now / stepDuration) % 3);\n        int upcomingColor = 0xFF4D4D4D;\n        int completedColor = 0xFFFFFFFF;\n        for (int i = 0; i < 3; i++) {\n          int dotColor;\n          if (i < activeIndex) {\n            dotColor = completedColor;\n          } else if (i == activeIndex) {\n            dotColor = color;\n          } else {\n            dotColor = upcomingColor;\n          }\n          RectF rectF = Paints.getRectF();\n          rectF.set(cx - dotRadius, cy - dotRadius, cx + dotRadius, cy + dotRadius);\n          c.drawRect(rectF, Paints.fillingPaint(dotColor));\n          cx += (spacing) * direction;\n        }\n        return Screen.dp(24f);\n      }"
 
           count = content.count(old)
           if count != 1:
-              raise SystemExit(f"ERROR: expected 1 match for typing dots line, found {count}")
+              raise SystemExit(f"ERROR: expected 1 match for typing indicator block, found {count}")
 
           content = content.replace(old, new)
 
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
 
-          print("Typing indicator dots patched successfully")
+          print("Sequential typing indicator patched successfully")
           PYEOF
           
       - name: Write local.properties (no keystore -> debug signing, experimental build)
