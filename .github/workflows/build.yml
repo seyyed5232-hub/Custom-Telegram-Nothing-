@@ -72,7 +72,8 @@ jobs:
         working-directory: TGX
         run: |
           cp "$GITHUB_WORKSPACE/ProgressComponent.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java
-          echo "ProgressComponent replaced successfully"
+          cp "$GITHUB_WORKSPACE/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
+          echo "ProgressComponent files replaced successfully"
       - name: Nothing-style rounded badge corners
         working-directory: TGX
         run: |
