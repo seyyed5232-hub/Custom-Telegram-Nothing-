@@ -82,8 +82,8 @@ jobs:
         run: |
           cp "$GITHUB_WORKSPACE/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Regular.ttf
           cp "$GITHUB_WORKSPACE/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Italic.ttf
-          cp "$GITHUB_WORKSPACE/FragmentMono-Regular.ttf" app/src/main/assets/fonts/Roboto-Medium.ttf
-          cp "$GITHUB_WORKSPACE/FragmentMono-Regular.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
+          cp "$GITHUB_WORKSPACE/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Medium.ttf
+          cp "$GITHUB_WORKSPACE/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
           cp "$GITHUB_WORKSPACE/IBMPlexMono-Regular.ttf" app/src/main/assets/fonts/RobotoMono-Regular.ttf
           echo "Fonts replaced successfully"
       - name: Replace icons with custom linear icon set
