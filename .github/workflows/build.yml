@@ -33,6 +33,11 @@ jobs:
         run: |
           git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 \
             https://github.com/TGX-Android/Telegram-X.git TGX
+      - name: Add custom Firebase config
+        run: |
+          test -f "$GITHUB_WORKSPACE/google-services.json" || (echo "google-services.json not found in repo root!" && exit 1)
+          cp "$GITHUB_WORKSPACE/google-services.json" TGX/app/google-services.json
+          echo "google-services.json copied successfully"
 
       - name: Set version code from build number
         working-directory: TGX
