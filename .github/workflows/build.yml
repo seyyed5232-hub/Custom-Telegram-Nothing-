@@ -206,6 +206,28 @@ jobs:
           mkdir -p "$ANDROID_SDK_ROOT"
           chmod +x gradlew scripts/*.sh scripts/private/*.sh || true
           scripts/setup.sh
+      - name: Disable EXPERIMENTAL flag
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/build.gradle.kts"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = 'buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())'
+          new = 'buildConfigField("boolean", "EXPERIMENTAL", "false")'
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("EXPERIMENTAL flag disabled successfully")
+          PYEOF
 
       - name: Build debug APK
         working-directory: TGX
