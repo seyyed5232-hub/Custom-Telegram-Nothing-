@@ -246,3 +246,8 @@ jobs:
           path: TGX/app/build/outputs/**/*.apk
           if-no-files-found: error
           
+      - name: Extract SHA-256 from APK
+        working-directory: TGX
+        run: |
+          APK_PATH=$(find app/build/outputs -name '*.apk' | head -n 1)
+          keytool -printcert -jarfile "$APK_PATH" | grep SHA256
