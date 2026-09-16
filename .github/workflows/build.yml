@@ -245,9 +245,6 @@ jobs:
           name: telegram-x-nothing-v1-debug-apk
           path: TGX/app/build/outputs/**/*.apk
           if-no-files-found: error
-          
-      - name: Extract SHA-256 from APK
-        working-directory: TGX
+      - name: Extract SHA-256 from keystore
         run: |
-          APK_PATH=$(find app/build/outputs -name '*.apk' | head -n 1)
-          keytool -printcert -jarfile "$APK_PATH" | grep SHA256
+          keytool -list -v -keystore debug.keystore -storepass android -keypass android
