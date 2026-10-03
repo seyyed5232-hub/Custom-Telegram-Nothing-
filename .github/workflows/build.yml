@@ -238,6 +238,13 @@ jobs:
       - name: Locate APK
         working-directory: TGX
         run: find app/build/outputs -name '*.apk'
+        
+      - name: Debug - check generated Firebase resources
+        working-directory: TGX
+        run: |
+          echo "--- Searching for generated google-services values.xml ---"
+          find app/build/generated/res/google-services -name 'values.xml' -exec echo "Found: {}" \; -exec cat {} \;
+          echo "--- End of search ---"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
