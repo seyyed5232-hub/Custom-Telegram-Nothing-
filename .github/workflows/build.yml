@@ -228,25 +228,6 @@ jobs:
 
           print("EXPERIMENTAL flag disabled successfully")
           PYEOF
-
-      - name: Patch build.gradle.kts to apply Google Services plugin
-        working-directory: TGX
-        run: |
-          python3 - <<'PYEOF'
-          path = "app/build.gradle.kts"
-          with open(path, "r", encoding="utf-8") as f:
-              content = f.read()
-
-          plugin_target = "plugins {"
-          replacement = "plugins {\n    id(\"com.google.gms.google-services\")"
-          if "com.google.gms.google-services" not in content:
-              content = content.replace(plugin_target, replacement, 1)
-
-          with open(path, "w", encoding="utf-8") as f:
-              f.write(content)
-
-          print("Google services plugin injected successfully")
-          PYEOF
           
 
       - name: Build debug APK
