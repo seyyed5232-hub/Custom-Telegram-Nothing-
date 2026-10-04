@@ -242,8 +242,10 @@ jobs:
       - name: Debug - check generated Firebase resources
         working-directory: TGX
         run: |
-          echo "--- Searching for generated google-services values.xml ---"
-          find app/build/generated/res/google-services -name 'values.xml' -exec echo "Found: {}" \; -exec cat {} \;
+          echo "--- Searching entire build dir for google-services ---"
+          find app/build -iname '*google-services*' 2>/dev/null || echo "nothing found in build dir"
+          echo "--- Checking if plugin is applied in gradle files ---"
+          grep -rn "google-services" app/build.gradle.kts build.gradle.kts settings.gradle.kts 2>/dev/null || echo "plugin not referenced in gradle files"
           echo "--- End of search ---"
 
       - name: Upload APK artifact
