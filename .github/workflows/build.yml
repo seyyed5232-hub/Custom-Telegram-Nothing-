@@ -190,7 +190,7 @@ jobs:
           mkdir -p "$ANDROID_SDK_ROOT"
           cat > local.properties <<EOF
           sdk.dir=${ANDROID_HOME}
-          app.id=org.telegramx.thunderdog.challegram
+          app.id=org.thunderdog.challegram
           app.name=N-Telegram
           app.download_url=https://github.com/TGX-Android/Telegram-X
           telegram.api_id=${{ secrets.TG_API_ID }}
