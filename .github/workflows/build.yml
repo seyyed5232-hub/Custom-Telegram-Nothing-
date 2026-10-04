@@ -249,11 +249,11 @@ jobs:
           PYEOF
           
 
-      - name: Build debug APK
+      - name: Build release APK
         working-directory: TGX
         env:
           JAVA_TOOL_OPTIONS: -XX:-UseContainerSupport
-        run: ./gradlew --no-daemon --stacktrace assembleLatestUniversalDebug
+        run: ./gradlew --no-daemon --stacktrace assembleLatestUniversalRelease
 
       - name: Locate APK
         working-directory: TGX
