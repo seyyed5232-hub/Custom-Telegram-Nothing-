@@ -12,14 +12,17 @@ This repository is the **build and customization layer**, not a full copy of Tel
 - Current application ID: `org.telegramx.nothing`
 - Display name configured by the build: `Telegram Dot`
 
-Run the build through GitHub Actions using the workflow's manual dispatch, or by pushing to its configured development branch.
+Run the build through GitHub Actions using manual dispatch, or by pushing to a configured development branch.
 
 ## Repository layout
 
-- `.github/workflows/` — build and maintenance workflows.
-- `assets/` — image assets used during build customization.
-- `overlay/` — source files copied into the upstream Telegram X tree.
-- Root-level font, vector, and Java files — legacy build inputs; these are being consolidated into categorized folders in a controlled cleanup.
+- `.github/workflows/` — active build and maintenance workflows.
+- `assets/fonts/` — font files used by build customization.
+- `assets/icons/` — launcher and vector icon assets.
+- `overlay/app/src/main/java/` — Java source overlays copied into the upstream Telegram X tree.
+- `overlay/app/src/main/other/` — additional upstream app resources, including themes.
+- `README.md` and `ROADMAP.md` — project documentation and development status.
+- Root-level `debug.keystore` and `google-services.json` remain where the current workflow expects them; review their handling before changing build/signing configuration.
 
 ## Development rules
 
