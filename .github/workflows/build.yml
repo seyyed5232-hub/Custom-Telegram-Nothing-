@@ -329,7 +329,7 @@ jobs:
           replace_once(
               tdlib,
               '        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);',
-              '        Log.i(Log.TAG_FCM, "Telegram Dot push: Telegram device registration succeeded; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);\n        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);'
+              '        Log.i(Log.TAG_FCM, "Telegram Dot push: Telegram device registration succeeded; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);\n        TDLib.Tag.notifications("Successfully registered device token; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);'
           )
           replace_once(
               tdlib,
