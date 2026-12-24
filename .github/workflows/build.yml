@@ -350,6 +350,20 @@ jobs:
           print("One-time re-registration and privacy-safe push diagnostics applied.")
           PYEOF
 
+      - name: Disable upstream Telegram X update checks
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+          p = Path("app/src/main/java/org/thunderdog/challegram/util/AppUpdater.java")
+          s = p.read_text()
+          old = "  public void checkForUpdates () {"
+          assert s.count(old) == 1, "Updater entry point not found"
+          s = s.replace(old, old + "\\n    // N-Telegram is maintained separately from upstream.\\n    if (true) return;")
+          p.write_text(s)
+          print("Upstream update checks disabled.")
+          PYEOF
+
       - name: Build debug APK
         working-directory: TGX
         env:
