@@ -1,4 +1,4 @@
-name: Build N-Telegram APK
+name: Build Telegram Dot APK
 
 on:
   workflow_dispatch:
@@ -55,7 +55,7 @@ jobs:
         run: |
           sed -i "s/^version.app=.*/version.app=$((1785 + ${{ github.run_number }}))/" version.properties
 
-      - name: Replace launcher icon with custom N-Telegram icon
+      - name: Replace launcher icon with custom Telegram Dot icon
         working-directory: TGX
         run: |
           sudo apt-get update -y && sudo apt-get install -y imagemagick webp
@@ -204,7 +204,7 @@ jobs:
           cat > local.properties <<EOF
           sdk.dir=${ANDROID_HOME}
           app.id=org.telegramx.nothing
-          app.name=N-Telegram
+          app.name=Telegram Dot
           app.download_url=https://github.com/TGX-Android/Telegram-X
           telegram.api_id=${{ secrets.TG_API_ID }}
           telegram.api_hash=${{ secrets.TG_API_HASH }}
@@ -299,12 +299,12 @@ jobs:
           replace_once(
               settings,
               'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION);',
-              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION + "|ntelegram-fcm-reg-v1");'
+              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION + "|telegram-dot-fcm-reg-v1");'
           )
           replace_once(
               settings,
               'BuildConfig.TDLIB_VERSION.equals(getRegisteredDeviceTdlibVersion2(accountId)) &&',
-              '(BuildConfig.TDLIB_VERSION + "|ntelegram-fcm-reg-v1").equals(getRegisteredDeviceTdlibVersion2(accountId)) &&'
+              '(BuildConfig.TDLIB_VERSION + "|telegram-dot-fcm-reg-v1").equals(getRegisteredDeviceTdlibVersion2(accountId)) &&'
           )
 
           # Add privacy-safe FCM and Telegram registration diagnostics.
@@ -312,22 +312,22 @@ jobs:
           replace_once(
               tdlib,
               'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {',
-              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {\n      Log.i(Log.TAG_FCM, "N-Telegram push: registration already current; accountId:%d", accountId);'
+              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {\n      Log.i(Log.TAG_FCM, "Telegram Dot push: registration already current; accountId:%d", accountId);'
           )
           replace_once(
               tdlib,
               '    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);',
-              '    Log.i(Log.TAG_FCM, "N-Telegram push: requesting Telegram device registration; accountId:%d", accountId);\n    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);'
+              '    Log.i(Log.TAG_FCM, "Telegram Dot push: requesting Telegram device registration; accountId:%d", accountId);\n    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);'
           )
           replace_once(
               tdlib,
               '        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);',
-              '        Log.i(Log.TAG_FCM, "N-Telegram push: Telegram device registration succeeded; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);\n        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);'
+              '        Log.i(Log.TAG_FCM, "Telegram Dot push: Telegram device registration succeeded; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);\n        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);'
           )
           replace_once(
               tdlib,
               '        if (seconds > 60 && isDebugInstance()) {',
-              '        Log.w(Log.TAG_FCM, "N-Telegram push: Telegram device registration failed; code:%d, message:%s, retryIn:%d, accountId:%d", error.code, error.message, seconds, accountId);\n        if (seconds > 60 && isDebugInstance()) {'
+              '        Log.w(Log.TAG_FCM, "Telegram Dot push: Telegram device registration failed; code:%d, message:%s, retryIn:%d, accountId:%d", error.code, error.message, seconds, accountId);\n        if (seconds > 60 && isDebugInstance()) {'
           )
 
           listener = "app/src/google/java/org/thunderdog/challegram/service/FirebaseListenerService.java"
@@ -339,12 +339,12 @@ jobs:
           replace_once(
               listener,
               '  public void onNewToken (@NonNull String newToken) {\n    PushManagerBridge.onNewToken',
-              '  public void onNewToken (@NonNull String newToken) {\n    Log.i(Log.TAG_FCM, "N-Telegram FCM: new-token callback received (length:%d)", newToken.length());\n    PushManagerBridge.onNewToken'
+              '  public void onNewToken (@NonNull String newToken) {\n    Log.i(Log.TAG_FCM, "Telegram Dot FCM: new-token callback received (length:%d)", newToken.length());\n    PushManagerBridge.onNewToken'
           )
           replace_once(
               listener,
               '    final int ttl = remoteMessage.getTtl();\n    PushManagerBridge.onMessageReceived',
-              '    final int ttl = remoteMessage.getTtl();\n    Log.i(Log.TAG_FCM, "N-Telegram FCM: message callback received (dataKeys:%s, sentTime:%d, ttl:%d)", remoteMessage.getData().keySet(), sentTime, ttl);\n    PushManagerBridge.onMessageReceived'
+              '    final int ttl = remoteMessage.getTtl();\n    Log.i(Log.TAG_FCM, "Telegram Dot FCM: message callback received (dataKeys:%s, sentTime:%d, ttl:%d)", remoteMessage.getData().keySet(), sentTime, ttl);\n    PushManagerBridge.onMessageReceived'
           )
 
           print("One-time re-registration and privacy-safe push diagnostics applied.")
@@ -359,7 +359,7 @@ jobs:
           s = p.read_text()
           old = "  public void checkForUpdates () {"
           assert s.count(old) == 1, "Updater entry point not found"
-          s = s.replace(old, old + chr(10) + "    // N-Telegram is maintained separately." + chr(10) + "    if (true) return;")
+          s = s.replace(old, old + chr(10) + "    // Telegram Dot is maintained separately." + chr(10) + "    if (true) return;")
           p.write_text(s)
           print("Upstream update checks disabled.")
           PYEOF
@@ -379,9 +379,9 @@ jobs:
             exit 1
           fi
           mkdir -p "$GITHUB_WORKSPACE/upload"
-          cp "$APK_PATH" "$GITHUB_WORKSPACE/upload/N-Telegram.apk"
+          cp "$APK_PATH" "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
           echo "APK copied from: $APK_PATH"
-          ls -lh "$GITHUB_WORKSPACE/upload/N-Telegram.apk"
+          ls -lh "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
 
       - name: Debug - check generated Firebase resources
         working-directory: TGX
@@ -395,8 +395,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: N-Telegram-debug
-          path: upload/N-Telegram.apk
+          name: Telegram-Dot-debug
+          path: upload/Telegram-Dot.apk
           archive: false
           if-no-files-found: error
 
