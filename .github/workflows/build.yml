@@ -359,7 +359,7 @@ jobs:
           s = p.read_text()
           old = "  public void checkForUpdates () {"
           assert s.count(old) == 1, "Updater entry point not found"
-          s = s.replace(old, old + "\\n    // N-Telegram is maintained separately from upstream.\\n    if (true) return;")
+          s = s.replace(old, old + chr(10) + "    // N-Telegram is maintained separately." + chr(10) + "    if (true) return;")
           p.write_text(s)
           print("Upstream update checks disabled.")
           PYEOF
