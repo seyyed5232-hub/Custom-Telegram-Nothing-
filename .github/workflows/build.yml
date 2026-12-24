@@ -53,7 +53,7 @@ jobs:
       - name: Set version code from build number
         working-directory: TGX
         run: |
-          sed -i "s/^version.app=.*/version.app=${{ github.run_number }}/" version.properties
+          sed -i "s/^version.app=.*/version.app=$((1785 + ${{ github.run_number }}))/" version.properties
 
       - name: Replace launcher icon with custom N-Telegram icon
         working-directory: TGX
