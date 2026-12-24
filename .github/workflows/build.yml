@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - fix/fcm-push-diagnostics
+      - feat/telegram-dot-rebrand
 
 jobs:
   build:
