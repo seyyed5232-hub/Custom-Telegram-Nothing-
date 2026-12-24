@@ -65,7 +65,7 @@ jobs:
             w=$(identify -format '%w' "$f")
             h=$(identify -format '%h' "$f")
             convert -size "${w}x${h}" xc:black \
-              \( "$GITHUB_WORKSPACE/assets/n_telegram_icon.png" -resize "${w}x${h}" \) \
+              \( "$GITHUB_WORKSPACE/assets/icons/dot_launcher.png" -resize "${w}x${h}" \) \
               -gravity center -compose over -composite "$f"
             echo "Replaced (with black background) $f with size ${w}x${h}"
           done
@@ -75,7 +75,7 @@ jobs:
             h=$(identify -format '%h' "$f")
             inner_w=$(( w * 66 / 100 ))
             inner_h=$(( h * 66 / 100 ))
-            convert "$GITHUB_WORKSPACE/assets/n_telegram_icon.png" -resize "${inner_w}x${inner_h}" \
+            convert "$GITHUB_WORKSPACE/assets/icons/dot_launcher.png" -resize "${inner_w}x${inner_h}" \
               -background none -gravity center -extent "${w}x${h}" "$f"
             echo "Replaced (padded foreground) $f with size ${w}x${h}"
           done
@@ -94,27 +94,27 @@ jobs:
       - name: Replace default fonts with custom fonts
         working-directory: TGX
         run: |
-          cp "$GITHUB_WORKSPACE/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Regular.ttf
-          cp "$GITHUB_WORKSPACE/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Italic.ttf
-          cp "$GITHUB_WORKSPACE/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Medium.ttf
-          cp "$GITHUB_WORKSPACE/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
-          cp "$GITHUB_WORKSPACE/IBMPlexMono-Regular.ttf" app/src/main/assets/fonts/RobotoMono-Regular.ttf
+          cp "$GITHUB_WORKSPACE/assets/fonts/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Regular.ttf
+          cp "$GITHUB_WORKSPACE/assets/fonts/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Italic.ttf
+          cp "$GITHUB_WORKSPACE/assets/fonts/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Medium.ttf
+          cp "$GITHUB_WORKSPACE/assets/fonts/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
+          cp "$GITHUB_WORKSPACE/assets/fonts/IBMPlexMono-Regular.ttf" app/src/main/assets/fonts/RobotoMono-Regular.ttf
           echo "Fonts replaced successfully"
 
       - name: Replace icons with custom linear icon set
         working-directory: TGX
         run: |
-          cp "$GITHUB_WORKSPACE/send.xml" app/src/main/res/drawable/deproko_baseline_send_24.xml
-          cp "$GITHUB_WORKSPACE/mic.xml" app/src/main/res/drawable/deproko_baseline_msg_voice_24.xml
-          cp "$GITHUB_WORKSPACE/paperclip.xml" app/src/main/res/drawable/deproko_baseline_attach_26.xml
-          cp "$GITHUB_WORKSPACE/arrow_left.xml" app/src/main/res/drawable/baseline_arrow_back_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/send.xml" app/src/main/res/drawable/deproko_baseline_send_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/mic.xml" app/src/main/res/drawable/deproko_baseline_msg_voice_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/paperclip.xml" app/src/main/res/drawable/deproko_baseline_attach_26.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/arrow_left.xml" app/src/main/res/drawable/baseline_arrow_back_24.xml
           echo "Icons replaced successfully"
 
       - name: Replace ProgressComponent with dot-matrix version
         working-directory: TGX
         run: |
-          cp "$GITHUB_WORKSPACE/ProgressComponent.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java
-          cp "$GITHUB_WORKSPACE/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
           echo "ProgressComponent files replaced successfully"
 
       - name: Nothing-style rounded badge corners
