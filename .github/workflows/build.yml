@@ -194,12 +194,22 @@ jobs:
           print("Dotted separator patched successfully")
           PYEOF
 
-      - name: Write local.properties (no keystore -> debug signing, experimental build)
+      - name: Write local.properties and fixed signing configuration
         working-directory: TGX
         run: |
           mkdir -p "$ANDROID_SDK_ROOT"
+          # TGX expects keystore.file in local.properties to point to a
+          # separate properties file, not directly to the binary keystore.
+          cat > keystore.properties <<EOF
+          keystore.file=$GITHUB_WORKSPACE/debug.keystore
+          keystore.password=android
+          key.alias=androiddebugkey
+          key.password=android
+          EOF
+
           cat > local.properties <<EOF
           sdk.dir=${ANDROID_HOME}
+          keystore.file=keystore.properties
           app.id=org.telegramx.nothing
           app.name=Telegram Dot
           app.download_url=https://github.com/TGX-Android/Telegram-X
@@ -379,6 +389,39 @@ jobs:
           cp "$APK_PATH" "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
           echo "APK copied from: $APK_PATH"
           ls -lh "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+
+      - name: Verify APK signature matches the fixed keystore
+        working-directory: TGX
+        run: |
+          set -euo pipefail
+
+          APK_PATH="$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+          test -f "$APK_PATH" || { echo "ERROR: APK missing before signature verification"; exit 1; }
+
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -n "$APKSIGNER" || { echo "ERROR: apksigner not found"; exit 1; }
+
+          EXPECTED_CERT_SHA256=$(keytool -exportcert -alias androiddebugkey \
+            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+            -storepass android | sha256sum | awk '{print toupper($1)}')
+
+          APK_CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" | \
+            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')
+
+          if [ -z "$APK_CERT_SHA256" ]; then
+            echo "ERROR: Could not read APK signer certificate"
+            exit 1
+          fi
+
+          echo "Expected signer SHA-256: $EXPECTED_CERT_SHA256"
+          echo "APK signer SHA-256:      $APK_CERT_SHA256"
+
+          if [ "$APK_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "ERROR: APK was not signed with the fixed Telegram Dot keystore"
+            exit 1
+          fi
+
+          echo "APK signature matches the fixed Telegram Dot keystore."
 
       - name: Debug - check generated Firebase resources
         working-directory: TGX
