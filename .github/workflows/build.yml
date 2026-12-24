@@ -274,6 +274,79 @@ jobs:
               print("google-services plugin already applied in app/build.gradle.kts")
           PYEOF
 
+      - name: Add one-time push re-registration and safe diagnostics
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+
+          def replace_once(path, old, new):
+              p = Path(path)
+              content = p.read_text(encoding="utf-8")
+              count = content.count(old)
+              if count != 1:
+                  raise SystemExit(f"ERROR: expected exactly one match in {path}, found {count}: {old[:100]!r}")
+              p.write_text(content.replace(old, new), encoding="utf-8")
+              print(f"Patched {path}")
+
+          # Force one fresh Telegram-side registration after the server-side FCM
+          # service-account credentials were added. Successful registration
+          # persists this revision, so it will not repeat on every launch.
+          settings = "app/src/main/java/org/thunderdog/challegram/telegram/TdlibSettingsManager.java"
+          replace_once(
+              settings,
+              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION);',
+              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION + "|ntelegram-fcm-reg-v1");'
+          )
+          replace_once(
+              settings,
+              'BuildConfig.TDLIB_VERSION.equals(getRegisteredDeviceTdlibVersion2(accountId)) &&',
+              '(BuildConfig.TDLIB_VERSION + "|ntelegram-fcm-reg-v1").equals(getRegisteredDeviceTdlibVersion2(accountId)) &&'
+          )
+
+          # Add privacy-safe FCM and Telegram registration diagnostics.
+          tdlib = "app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java"
+          replace_once(
+              tdlib,
+              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {',
+              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {\n      Log.i(Log.TAG_FCM, "N-Telegram push: registration already current; accountId:%d", accountId);'
+          )
+          replace_once(
+              tdlib,
+              '    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);',
+              '    Log.i(Log.TAG_FCM, "N-Telegram push: requesting Telegram device registration; accountId:%d", accountId);\n    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);'
+          )
+          replace_once(
+              tdlib,
+              '        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);',
+              '        Log.i(Log.TAG_FCM, "N-Telegram push: Telegram device registration succeeded; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);\n        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);'
+          )
+          replace_once(
+              tdlib,
+              '        if (seconds > 60 && isDebugInstance()) {',
+              '        Log.w(Log.TAG_FCM, "N-Telegram push: Telegram device registration failed; code:%d, message:%s, retryIn:%d, accountId:%d", error.code, error.message, seconds, accountId);\n        if (seconds > 60 && isDebugInstance()) {'
+          )
+
+          listener = "app/src/google/java/org/thunderdog/challegram/service/FirebaseListenerService.java"
+          replace_once(
+              listener,
+              'import org.thunderdog.challegram.TDLib;',
+              'import org.thunderdog.challegram.Log;\nimport org.thunderdog.challegram.TDLib;'
+          )
+          replace_once(
+              listener,
+              '  public void onNewToken (@NonNull String newToken) {\n    PushManagerBridge.onNewToken',
+              '  public void onNewToken (@NonNull String newToken) {\n    Log.i(Log.TAG_FCM, "N-Telegram FCM: new-token callback received (length:%d)", newToken.length());\n    PushManagerBridge.onNewToken'
+          )
+          replace_once(
+              listener,
+              '    final int ttl = remoteMessage.getTtl();\n    PushManagerBridge.onMessageReceived',
+              '    final int ttl = remoteMessage.getTtl();\n    Log.i(Log.TAG_FCM, "N-Telegram FCM: message callback received (dataKeys:%s, sentTime:%d, ttl:%d)", remoteMessage.getData().keySet(), sentTime, ttl);\n    PushManagerBridge.onMessageReceived'
+          )
+
+          print("One-time re-registration and privacy-safe push diagnostics applied.")
+          PYEOF
+
       - name: Build debug APK
         working-directory: TGX
         env:
