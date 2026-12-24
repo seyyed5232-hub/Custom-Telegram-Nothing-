@@ -12,7 +12,7 @@ This repository is the **build and customization layer**, not a full copy of Tel
 - Current application ID: `org.telegramx.nothing`
 - Display name configured by the build: `Telegram Dot`
 
-Run the build through GitHub Actions using manual dispatch, or by pushing to a configured development branch.
+Builds are manual-only. A build is started only after explicit user approval and manual dispatch; pushes and commits never trigger a build.
 
 ## Repository layout
 
