@@ -2,6 +2,9 @@ name: Build N-Telegram APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/fcm-push-diagnostics
 
 jobs:
   build:
