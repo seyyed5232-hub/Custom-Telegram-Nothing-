@@ -1,0 +1,34 @@
+# Telegram Dot
+
+A community-maintained, unofficial Telegram X-based Android client with a custom Dot visual identity.
+
+This repository is the **build and customization layer**, not a full copy of Telegram X. The upstream Telegram X source is checked out at a pinned tag during GitHub Actions builds, then project-specific assets and patches are applied.
+
+## Build
+
+- Main workflow: [`.github/workflows/build.yml`](.github/workflows/build.yml)
+- Upstream source: [TGX-Android/Telegram-X](https://github.com/TGX-Android/Telegram-X)
+- Pinned upstream tag: `v0.28.3.1785`
+- Current application ID: `org.telegramx.nothing`
+- Display name configured by the build: `Telegram Dot`
+
+Run the build through GitHub Actions using the workflow's manual dispatch, or by pushing to its configured development branch.
+
+## Repository layout
+
+- `.github/workflows/` — build and maintenance workflows.
+- `assets/` — image assets used during build customization.
+- `overlay/` — source files copied into the upstream Telegram X tree.
+- Root-level font, vector, and Java files — legacy build inputs; these are being consolidated into categorized folders in a controlled cleanup.
+
+## Development rules
+
+- Work on topic branches; do not commit directly to `main`.
+- Keep the upstream Telegram X tag pinned and update it only as a separate, tested task.
+- Keep the application ID stable unless an explicit migration plan is approved.
+- Never commit API hashes, signing passwords, private keys, or other secrets.
+- Record build results and device-test results against the exact commit.
+
+See [ROADMAP.md](ROADMAP.md) for current status and next steps.
+
+Telegram Dot is an unofficial independent project and is not affiliated with or endorsed by Telegram or Nothing Technology Limited.
