@@ -405,6 +405,16 @@ jobs:
             -keystore "$GITHUB_WORKSPACE/debug.keystore" \
             -storepass android | sha256sum | awk '{print toupper($1)}')
 
+          # Pin the known certificate so replacing debug.keystore cannot silently
+          # rotate the app signing identity and break in-place Android updates.
+          PINNED_CERT_SHA256="4F3CFF6EB34E1AAAD6E640A903E42D7284C4996AFCD17D88CA19164D3A03F66C"
+          if [ "$EXPECTED_CERT_SHA256" != "$PINNED_CERT_SHA256" ]; then
+            echo "ERROR: Fixed keystore certificate changed; refusing to publish this APK."
+            echo "Expected pinned certificate: $PINNED_CERT_SHA256"
+            echo "Actual keystore certificate: $EXPECTED_CERT_SHA256"
+            exit 1
+          fi
+
           APK_CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" | \
             awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')
 
