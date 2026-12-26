@@ -278,6 +278,7 @@ jobs:
           set -euo pipefail
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java" app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotBottomNavigationView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotBottomNavigationView.java
           # Replace the default Night Blue palette in-place so existing installs using theme ID 10 receive Nothing Mono.
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/other/themes/Nothing Mono.tgx-theme" "app/src/main/other/themes/Night Blue.tgx-theme"
           sed -i 's/^id: 12$/id: 10/' "app/src/main/other/themes/Night Blue.tgx-theme"
@@ -396,12 +397,25 @@ jobs:
           bottom_child_anchor = "bottomBar.addView(headerCellView);"
           assert main.count(bottom_child_anchor) == 1, "bottom bar child anchor changed"
           main = main.replace(bottom_child_anchor,
-            "bottomBar.addView(headerCellView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, "
-            + "Screen.dp(54f), Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, Screen.dp(18f), 0, Screen.dp(18f), Screen.dp(8f)));", 1)
+            "headerCellView.setVisibility(View.GONE);\n"
+            + "        bottomBar.addView(headerCellView, FrameLayoutFix.newParams(0, 0, Gravity.BOTTOM));\n"
+            + "        DotBottomNavigationView dotBottomNavigationView = new DotBottomNavigationView(context, index -> {\n"
+            + "          switch (index) {\n"
+            + "            case 0: { int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID); if (mainPosition != NO_POSITION) setCurrentPagerPosition(mainPosition, true); break; }\n"
+            + "            case 1: navigateTo(new CallListController(context, tdlib)); break;\n"
+            + "            case 2: navigateTo(new PeopleController(context, tdlib)); break;\n"
+            + "            case 3: navigateTo(new SettingsController(context, tdlib)); break;\n"
+            + "          }\n"
+            + "        });\n"
+            + "        bottomBar.addView(dotBottomNavigationView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(56f), Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM));", 1)
 
           main_path.write_text(main, encoding="utf-8")
 
           # Replace the plain home title with the interactive Dynamic Grid header.
+          nav_import = "import org.thunderdog.challegram.navigation.DotFlowHeaderView;\n"
+          assert main.count(nav_import) == 1, "Dynamic Grid header import anchor changed"
+          main = main.replace(nav_import, nav_import + "import org.thunderdog.challegram.navigation.DotBottomNavigationView;\n", 1)
+
           header_import = "import org.thunderdog.challegram.navigation.HeaderView;\n"
           assert main.count(header_import) == 1, "MainController header import anchor changed"
           main = main.replace(
