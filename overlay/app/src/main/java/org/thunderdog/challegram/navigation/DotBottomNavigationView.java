@@ -63,6 +63,16 @@ public final class DotBottomNavigationView extends View {
     canvas.drawRoundRect(pill, Screen.dp(28f), Screen.dp(28f), paint);
     paint.setStyle(Paint.Style.FILL);
 
+    // Small Nothing-style dot matrix balances the floating bar.
+    paint.setColor(0xFF414141);
+    float matrixStart = Lang.rtl() ? getWidth() - Screen.dp(36f) : Screen.dp(24f);
+    for (int row = 0; row < 4; row++) {
+      for (int column = 0; column < 3; column++) {
+        canvas.drawCircle(matrixStart + (Lang.rtl() ? -1 : 1) * Screen.dp(column * 6f),
+          Screen.dp(15f + row * 7f), Screen.dp(1.1f), paint);
+      }
+    }
+
     float slotWidth = pill.width() / ICONS.length;
     for (int i = 0; i < ICONS.length; i++) {
       int slot = Lang.rtl() ? ICONS.length - 1 - i : i;
