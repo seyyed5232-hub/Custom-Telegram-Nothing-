@@ -543,7 +543,7 @@ jobs:
           counter_anchor = "        dispatchCounter(chatList, counter);"
           assert main.count(counter_anchor) == 1, "unread counter update anchor changed"
           main = main.replace(counter_anchor,
-            counter_anchor + "\n        refreshDotFocusCount();", 1)
+            counter_anchor + "\n        refreshDotFocusCount();\n        refreshDotFolders();", 1)
 
           global_apply_anchor = "globalFilter = filterToApply;"
           assert main.count(global_apply_anchor) == 1, "global filter state anchor changed"
