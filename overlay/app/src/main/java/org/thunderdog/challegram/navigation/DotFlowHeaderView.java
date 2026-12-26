@@ -435,7 +435,7 @@ public final class DotFlowHeaderView extends View {
           float delta = x - lastTouchX;
           if (Math.abs(x - touchDownX) >= Screen.dp(5f)) folderRowDragged = true;
           if (folderRowDragged) {
-            folderScroll -= delta;
+            folderScroll += rtl ? delta : -delta;
             clampFolderScroll();
             invalidate();
           }
