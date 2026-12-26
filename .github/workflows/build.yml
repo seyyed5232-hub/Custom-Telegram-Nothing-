@@ -337,11 +337,11 @@ jobs:
           filter_method_anchor = "  private void requestChatsFilter (@Filter int requestedFilter, long pagerItemId) {"
           assert main.count(filter_method_anchor) == 1, "native filter method anchor changed"
           main = main.replace(filter_method_anchor,
-            "  public void applyDotHomeFilter (int filter) {\\n"
-            "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\\n"
-            "      requestChatsFilter(filter, MAIN_PAGER_ITEM_ID);\\n"
-            "    }\\n"
-            "  }\\n\\n" + filter_method_anchor, 1)
+            "  public void applyDotHomeFilter (int filter) {\n"
+            "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\n"
+            "      requestChatsFilter(filter, MAIN_PAGER_ITEM_ID);\n"
+            "    }\n"
+            "  }\n\n" + filter_method_anchor, 1)
           main_path.write_text(main, encoding="utf-8")
           selection_anchor = "headerCell.getTopView().setSelectionColorId(ColorId.headerLightText, .9f);"
           assert main.count(selection_anchor) == 1, "bottom-tab selection color anchor changed"
