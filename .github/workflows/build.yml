@@ -1054,4 +1054,4 @@ jobs:
       - name: Extract SHA-256 from keystore
         run: |
           keytool -list -v -keystore debug.keystore -storepass android -keypass android
-# Trigger build
+# Trigger build after default-branch workflow registration fix
