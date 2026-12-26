@@ -11,6 +11,7 @@ import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -27,6 +28,7 @@ public final class DotFlowHeaderView extends View {
     void onFilterSelected(int filter);
     default void onMoreFiltersRequested() { }
     default void onSearchRequested() { }
+    default void onAdvancedFiltersRequested() { }
   }
 
   private static final int WHITE = 0xFFF4F4F4;
@@ -49,6 +51,9 @@ public final class DotFlowHeaderView extends View {
   private float searchLeft;
   private float searchRight;
   private boolean moreFiltersVisible;
+  private long touchDownAt;
+  private float touchDownX;
+  private float touchDownY;
   private final float chipTop;
   private final float chipBottom;
 
@@ -185,9 +190,22 @@ public final class DotFlowHeaderView extends View {
   }
 
   @Override public boolean onTouchEvent(MotionEvent event) {
+    if (event.getAction() == MotionEvent.ACTION_DOWN) {
+      touchDownAt = SystemClock.uptimeMillis();
+      touchDownX = event.getX();
+      touchDownY = event.getY();
+      return true;
+    }
     if (event.getAction() == MotionEvent.ACTION_UP) {
       float x = event.getX();
       float y = event.getY();
+      if (SystemClock.uptimeMillis() - touchDownAt >= 500L
+          && y >= chipTop && y <= chipBottom
+          && touchDownX >= chipLeft[0] && touchDownX <= chipRight[0]) {
+        if (listener != null) listener.onAdvancedFiltersRequested();
+        performClick();
+        return true;
+      }
       if (y >= Screen.dp(30) && y <= Screen.dp(78) && x >= searchLeft && x <= searchRight) {
         if (listener != null) listener.onSearchRequested();
         performClick();
