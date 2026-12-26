@@ -35,3 +35,4 @@ Builds are manual-only. A build is started only after explicit user approval and
 See [ROADMAP.md](ROADMAP.md) for current status and next steps.
 
 Telegram Dot is an unofficial independent project and is not affiliated with or endorsed by Telegram or Nothing Technology Limited.
+
