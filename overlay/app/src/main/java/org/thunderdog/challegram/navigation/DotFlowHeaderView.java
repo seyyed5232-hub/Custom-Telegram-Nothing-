@@ -57,8 +57,8 @@ public final class DotFlowHeaderView extends View {
   private static final float HEADER_HEIGHT_DP = 310f;
   private static final float HUB_CENTER_Y_DP = 54f;
   private static final float FOLDER_LABEL_TOP_DP = 204f;
-  private static final float FOLDER_TOP_DP = 216f;
-  private static final float FOLDER_BOTTOM_DP = 250f;
+  private static final float FOLDER_TOP_DP = 212f;
+  private static final float FOLDER_BOTTOM_DP = 252f;
   private static final float FILTER_TOP_DP = 264f;
   private static final float FILTER_BOTTOM_DP = 300f;
 
@@ -363,7 +363,7 @@ public final class DotFlowHeaderView extends View {
           float delta = x - lastTouchX;
           if (Math.abs(x - touchDownX) >= Screen.dp(5f)) folderRowDragged = true;
           if (folderRowDragged) {
-            folderScroll += rtl ? -delta : delta;
+            folderScroll -= delta;
             clampFolderScroll();
             invalidate();
           }
