@@ -69,6 +69,10 @@ public final class DotFlowHeaderView extends View {
     int save = canvas.save();
     // Deep-black canvas with a luminous orbital object opposite the wordmark.
     float cx = rtl ? Screen.dp(38) : w - Screen.dp(38), cy = Screen.dp(62), radius = Screen.dp(55);
+    spherePaint.setShader(new RadialGradient(cx, cy, radius * 1.55f,
+      new int[] {0x35D71920, 0x18D71920, 0x00000000},
+      new float[] {0f, .58f, 1f}, Shader.TileMode.CLAMP));
+    canvas.drawCircle(cx, cy, radius * 1.55f, spherePaint);
     spherePaint.setShader(new RadialGradient(cx - radius * .28f, cy - radius * .32f, radius * 1.65f,
       new int[] {0xFF5A5A5A, 0xFF242424, 0xFF090909, 0xFF000000},
       new float[] {0f, .28f, .72f, 1f}, Shader.TileMode.CLAMP));
