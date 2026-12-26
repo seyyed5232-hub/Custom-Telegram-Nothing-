@@ -384,6 +384,24 @@ jobs:
 
           folder_methods = """  private boolean creatingDotSavedChat;
 
+          private int getDotUnreadCount (TdApi.ChatList chatList) {
+            if (chatList == null) return 0;
+            int badgeFlags = tdlib.settings().getChatFolderBadgeFlags();
+            boolean countMessages = BitwiseUtils.hasFlag(badgeFlags, Settings.BADGE_FLAG_MESSAGES);
+            boolean includeMuted = BitwiseUtils.hasFlag(badgeFlags, Settings.BADGE_FLAG_MUTED);
+            TdlibCounter counter = tdlib.getCounter(chatList);
+            int count = countMessages
+              ? (includeMuted ? counter.messageCount : counter.messageUnmutedCount)
+              : (includeMuted ? counter.chatCount : counter.chatUnmutedCount);
+            if (BitwiseUtils.hasFlag(badgeFlags, Settings.BADGE_FLAG_ARCHIVED) && TD.isChatListMain(chatList)) {
+              TdlibCounter archiveCounter = tdlib.getCounter(ChatPosition.CHAT_LIST_ARCHIVE);
+              count += countMessages
+                ? (includeMuted ? archiveCounter.messageCount : archiveCounter.messageUnmutedCount)
+                : (includeMuted ? archiveCounter.chatCount : archiveCounter.chatUnmutedCount);
+            }
+            return Math.max(0, count);
+          }
+
           private void refreshDotFocusCount () {
             if (dotFocusTrayView == null) return;
             TdApi.ChatList activeList = ChatPosition.CHAT_LIST_MAIN;
@@ -391,8 +409,7 @@ jobs:
             if (hasFolders() && pagerChatLists != null && currentPosition >= 0 && currentPosition < pagerChatLists.size()) {
               activeList = pagerChatLists.get(currentPosition);
             }
-            TdlibCounter counter = tdlib.getCounter(activeList);
-            int unread = counter == null ? 0 : counter.chatCount + counter.markedAsUnreadCount;
+            int unread = getDotUnreadCount(activeList);
             dotFocusTrayView.setUnreadCount(unread);
             long pagerItemId = hasFolders() && currentPosition >= 0 && currentPosition < getPagerItemCount() ? getPagerItemId(currentPosition) : MAIN_PAGER_ITEM_ID;
             boolean focusActive = (hasFolders() || currentPosition == POSITION_CHATS) && getSelectedFilter(pagerItemId) == FILTER_UNREAD;
@@ -413,8 +430,7 @@ jobs:
             if (!hasFolders() || pagerChatLists == null) {
               int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID);
               if (mainPosition != NO_POSITION) {
-                TdlibCounter mainCounter = tdlib.getCounter(ChatPosition.CHAT_LIST_MAIN);
-                int mainUnread = mainCounter == null ? 0 : mainCounter.chatCount + mainCounter.markedAsUnreadCount;
+                int mainUnread = getDotUnreadCount(ChatPosition.CHAT_LIST_MAIN);
                 folders.add(new DotFlowHeaderView.FolderItem("Telegram", mainPosition, false, mainUnread));
               }
               if (tdlib.myUserId() != 0L) folders.add(new DotFlowHeaderView.FolderItem("Saved", -1, true));
@@ -435,8 +451,7 @@ jobs:
                 title = getMenuSectionName(pagerItemId, position, true, ChatFolderStyle.LABEL_ONLY, true);
               }
               if (!TextUtils.isEmpty(title)) {
-                TdlibCounter folderCounter = tdlib.getCounter(chatList);
-                int folderUnread = folderCounter == null ? 0 : folderCounter.chatCount + folderCounter.markedAsUnreadCount;
+                int folderUnread = getDotUnreadCount(chatList);
                 folders.add(new DotFlowHeaderView.FolderItem(title.toString(), position, false, folderUnread));
               }
             }
