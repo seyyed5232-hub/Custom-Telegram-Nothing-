@@ -282,7 +282,9 @@ jobs:
           # Replace the default Night Blue palette in-place so existing installs using theme ID 10 receive Nothing Mono.
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/other/themes/Nothing Mono.tgx-theme" "app/src/main/other/themes/Night Blue.tgx-theme"
           sed -i 's/^id: 12$/id: 10/' "app/src/main/other/themes/Night Blue.tgx-theme"
-          grep -q '^id: 10
+          grep -q '^id: 10' "app/src/main/other/themes/Night Blue.tgx-theme"
+          grep -q 'name: "Nothing Mono"' "app/src/main/other/themes/Night Blue.tgx-theme"
+          python3 - <<'PYEOF'
           from pathlib import Path
 
           chats_path = Path("app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java")
@@ -424,8 +426,8 @@ jobs:
           bottom_child_anchor = "bottomBar.addView(headerCellView);"
           assert main.count(bottom_child_anchor) == 1, "bottom bar child anchor changed"
           main = main.replace(bottom_child_anchor,
-            
-            + "        bottomBar.addView(headerCellView, FrameLayoutFix.newParams(0, 0, Gravity.BOTTOM));\n"
+            "        bottomBar.addView(headerCellView, FrameLayoutFix.newParams(0, 0, Gravity.BOTTOM));\n"
+            + "        DotBottomNavigationView dotBottomNavigationView = new DotBottomNavigationView(context, index -> {\n"
             + "        DotBottomNavigationView dotBottomNavigationView = new DotBottomNavigationView(context, index -> {\n"
             + "          switch (index) {\n"
             + "            case 0: { int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID); if (mainPosition != NO_POSITION) setCurrentPagerPosition(mainPosition, true); break; }\n"
