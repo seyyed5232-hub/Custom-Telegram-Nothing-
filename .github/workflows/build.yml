@@ -349,9 +349,9 @@ jobs:
           global_filter_method_anchor = "  private void showGlobalFilter () {"
           assert main.count(global_filter_method_anchor) == 1, "global filter menu anchor changed"
           main = main.replace(global_filter_method_anchor,
-            "  public void showDotGlobalFilter () {\\n"
-            "    showGlobalFilter();\\n"
-            "  }\\n\\n" + global_filter_method_anchor, 1)
+            "  public void showDotGlobalFilter () {\n"
+            "    showGlobalFilter();\n"
+            "  }\n\n" + global_filter_method_anchor, 1)
           main_path.write_text(main, encoding="utf-8")
           selection_anchor = "headerCell.getTopView().setSelectionColorId(ColorId.headerLightText, .9f);"
           assert main.count(selection_anchor) == 1, "bottom-tab selection color anchor changed"
@@ -405,20 +405,20 @@ jobs:
               1
           )
 
-          custom_header_condition = "    if (displayTabsAtBottom()) {\\n      if (useGlobalFilter()) {"
+          custom_header_condition = "    if (displayTabsAtBottom()) {\n      if (useGlobalFilter()) {"
           assert main.count(custom_header_condition) == 1, "custom header filter condition changed"
           main = main.replace(custom_header_condition,
-            "    if (displayTabsAtBottom()) {\\n      if (false && useGlobalFilter()) {", 1)
+            "    if (displayTabsAtBottom()) {\n      if (false && useGlobalFilter()) {", 1)
 
           custom_header_anchor = "      return null;\n    }\n    if (headerCell != null) {"
           assert main.count(custom_header_anchor) == 1, "MainController custom header anchor changed"
           main = main.replace(
               custom_header_anchor,
               "      if (dotFlowHeaderView == null) {\n"
-              "        dotFlowHeaderView = new DotFlowHeaderView(context, new DotFlowHeaderView.FilterListener() {\\n"
-              + "          @Override public void onFilterSelected (int filter) { applyDotHomeFilter(filter); }\\n"
-              + "          @Override public void onMoreFiltersRequested () { showDotGlobalFilter(); }\\n"
-              + "        });\\n"
+              "        dotFlowHeaderView = new DotFlowHeaderView(context, new DotFlowHeaderView.FilterListener() {\n"
+              + "          @Override public void onFilterSelected (int filter) { applyDotHomeFilter(filter); }\n"
+              + "          @Override public void onMoreFiltersRequested () { showDotGlobalFilter(); }\n"
+              + "        });\n"
               "        addThemeInvalidateListener(dotFlowHeaderView);\n"
               "      }\n"
               "      return dotFlowHeaderView;\n"
