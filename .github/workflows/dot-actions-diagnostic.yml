@@ -8,4 +8,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Confirm workflow runner
-        run: echo "DOT_ACTIONS_RUNNER_OK"
+        run: echo "DOT_ACTIONS_RUNNER_OK_AFTER_DEFAULT_REGISTRATION"
