@@ -119,11 +119,10 @@ public final class DotFocusTrayView extends View {
       case MotionEvent.ACTION_UP:
         float dx = Math.abs(event.getX() - downX);
         float dy = downY - event.getY();
-        if (dx <= Screen.dp(48f) && (dy >= Screen.dp(5f) || dy <= Screen.dp(5f))) {
+        boolean swipeUp = dy >= Screen.dp(8f);
+        boolean tap = dx <= Screen.dp(10f) && Math.abs(dy) <= Screen.dp(10f);
+        if (swipeUp || tap) {
           if (listener != null) listener.onUnreadRequested();
-          performClick();
-        } else if (listener != null) {
-          listener.onUnreadRequested();
           performClick();
         }
         return true;
