@@ -361,6 +361,12 @@ jobs:
             global_apply_anchor + "\n    if (dotFlowHeaderView != null) dotFlowHeaderView.setSelectedFilter(filterToApply);", 1)
 
           global_filter_method_anchor = "  private void showGlobalFilter () {"
+          main = main.replace(global_filter_method_anchor,
+            "  public void showDotAdvancedFilters () {\n"
+            "    if (hasFolders()) showGlobalFilter();\n"
+            "  }\n\n" + global_filter_method_anchor, 1)
+          assert main.count(global_filter_method_anchor) == 1, "global filter menu anchor changed"
+          main = main.replace(global_filter_method_anchor, global_filter_method_anchor, 1)
           assert main.count(global_filter_method_anchor) == 1, "global filter menu anchor changed"
           main = main.replace(global_filter_method_anchor,
             "  public void showDotGlobalFilter () {\n"
@@ -467,6 +473,7 @@ jobs:
               + "          @Override public void onFilterSelected (int filter) { applyDotHomeFilter(filter); }\n"
               + "          @Override public void onMoreFiltersRequested () { showDotGlobalFilter(); }\n"
               + "          @Override public void onSearchRequested () { openDotSearch(); }\n"
+              + "          @Override public void onAdvancedFiltersRequested () { showDotAdvancedFilters(); }\n"
               + "        });\n"
               "        addThemeInvalidateListener(dotFlowHeaderView);\n"
               "      }\n"
