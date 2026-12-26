@@ -82,8 +82,10 @@ public final class DotBottomNavigationView extends View {
         float slotWidth = (getWidth() - inset * 2f) / ICONS.length;
         int slot = Math.min(ICONS.length - 1, (int) ((event.getX() - inset) / slotWidth));
         int index = Lang.rtl() ? ICONS.length - 1 - slot : slot;
-        selectedIndex = index;
-        invalidate();
+        if (index == 0) {
+          selectedIndex = 0;
+          invalidate();
+        }
         if (listener != null) listener.onItemSelected(index);
         performClick();
         return true;
