@@ -45,6 +45,7 @@ public final class DotFlowHeaderView extends View {
   private final float[] chipRight = new float[3];
   private float moreLeft;
   private float moreRight;
+  private boolean moreFiltersVisible;
   private final float chipTop;
   private final float chipBottom;
 
@@ -61,6 +62,11 @@ public final class DotFlowHeaderView extends View {
     setFocusable(true);
     setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     setContentDescription("Telegram Dot home");
+  }
+
+  public void setMoreFiltersVisible(boolean visible) {
+    moreFiltersVisible = visible;
+    invalidate();
   }
 
   public void setSelectedFilter(int filter) {
@@ -144,16 +150,18 @@ public final class DotFlowHeaderView extends View {
       x += rtl ? -(widths[i] + gap) : widths[i] + gap;
     }
 
-    float moreWidth = Screen.dp(30);
-    moreLeft = rtl ? x - moreWidth : x;
-    moreRight = rtl ? x : x + moreWidth;
-    chip.set(moreLeft, chipTop, moreRight, chipBottom);
-    paint.setColor(CHIP);
-    canvas.drawRoundRect(chip, Screen.dp(15), Screen.dp(15), paint);
-    paint.setColor(WHITE);
-    float moreCenter = chip.centerX();
-    for (int i = -1; i <= 1; i++) {
-      canvas.drawCircle(moreCenter + Screen.dp(i * 4), chip.centerY(), Screen.dp(1.35f), paint);
+    if (moreFiltersVisible) {
+      float moreWidth = Screen.dp(30);
+      moreLeft = rtl ? x - moreWidth : x;
+      moreRight = rtl ? x : x + moreWidth;
+      chip.set(moreLeft, chipTop, moreRight, chipBottom);
+      paint.setColor(CHIP);
+      canvas.drawRoundRect(chip, Screen.dp(15), Screen.dp(15), paint);
+      paint.setColor(WHITE);
+      float moreCenter = chip.centerX();
+      for (int i = -1; i <= 1; i++) {
+        canvas.drawCircle(moreCenter + Screen.dp(i * 4), chip.centerY(), Screen.dp(1.35f), paint);
+      }
     }
     canvas.restoreToCount(save);
   }
@@ -173,7 +181,7 @@ public final class DotFlowHeaderView extends View {
             return true;
           }
         }
-        if (x >= moreLeft && x <= moreRight) {
+        if (moreFiltersVisible && x >= moreLeft && x <= moreRight) {
           if (listener != null) listener.onMoreFiltersRequested();
           performClick();
           return true;
