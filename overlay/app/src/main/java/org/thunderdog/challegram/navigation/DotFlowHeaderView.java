@@ -54,13 +54,13 @@ public final class DotFlowHeaderView extends View {
   private static final int RED = 0xFFD71920;
   private static final int CHIP = 0xFF191919;
   private static final int CHIP_ACTIVE = RED;
-  private static final float HEADER_HEIGHT_DP = 310f;
-  private static final float HUB_CENTER_Y_DP = 54f;
-  private static final float FOLDER_LABEL_TOP_DP = 204f;
-  private static final float FOLDER_TOP_DP = 212f;
-  private static final float FOLDER_BOTTOM_DP = 252f;
-  private static final float FILTER_TOP_DP = 264f;
-  private static final float FILTER_BOTTOM_DP = 300f;
+  private static final float HEADER_HEIGHT_DP = 282f;
+  private static final float HUB_CENTER_Y_DP = 49f;
+  private static final float FOLDER_LABEL_TOP_DP = 180f;
+  private static final float FOLDER_TOP_DP = 190f;
+  private static final float FOLDER_BOTTOM_DP = 230f;
+  private static final float FILTER_TOP_DP = 240f;
+  private static final float FILTER_BOTTOM_DP = 276f;
 
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
   private final Paint spherePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -276,7 +276,7 @@ public final class DotFlowHeaderView extends View {
 
     // Deep-black canvas with the existing luminous orbital object.
     float cx = rtl ? -Screen.dp(8f) : width + Screen.dp(8f);
-    float cy = Screen.dp(178f);
+    float cy = Screen.dp(165f);
     float radius = Screen.dp(120f);
     spherePaint.setShader(new RadialGradient(cx, cy, radius * 1.55f,
       new int[] {0x35D71920, 0x18D71920, 0x00000000},
@@ -311,16 +311,16 @@ public final class DotFlowHeaderView extends View {
     paint.setTextSize(Screen.dp(25f));
     paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
     float titleX = rtl ? width - Screen.dp(22f) : Screen.dp(22f);
-    canvas.drawText("Telegram", titleX, Screen.dp(111f), paint);
+    canvas.drawText("Telegram", titleX, Screen.dp(101f), paint);
 
     paint.setColor(WHITE);
     paint.setTypeface(Fonts.getRobotoBold());
     paint.setTextSize(Screen.dp(53f));
-    canvas.drawText("Dot", titleX, Screen.dp(174f), paint);
+    canvas.drawText("Dot", titleX, Screen.dp(155f), paint);
     float dotWidth = paint.measureText("Dot");
     paint.setColor(RED);
     canvas.drawCircle(rtl ? titleX - dotWidth - Screen.dp(7f) : titleX + dotWidth + Screen.dp(7f),
-      Screen.dp(166f), Screen.dp(5f), paint);
+      Screen.dp(147f), Screen.dp(5f), paint);
 
     // Search remains a real native action.
     searchLeft = rtl ? Screen.dp(12f) : width - Screen.dp(56f);
