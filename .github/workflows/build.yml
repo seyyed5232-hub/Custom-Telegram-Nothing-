@@ -602,6 +602,7 @@ jobs:
             "        dotFlowHeaderView = new DotFlowHeaderView(context, new DotFlowHeaderView.FilterListener() {\n"
             "          @Override public void onFilterSelected (int filter) { applyDotHomeFilter(filter); }\n"
             "          @Override public void onFolderSelected (int position) { selectDotFolder(position); }\n"
+            "          @Override public void onFolderLongPressed (int position) { if (hasFolders() && pagerChatLists != null && position >= 0 && position < pagerChatLists.size()) showChatListOptions(pagerChatLists.get(position)); }\n"
             "          @Override public void onFolderHubRequested () { showDotFolderHub(); }\n"
             "          @Override public void onSavedMessagesRequested () { openDotSavedMessages(); }\n"
             "          @Override public void onMoreFiltersRequested () { showDotFolderHub(); }\n"
