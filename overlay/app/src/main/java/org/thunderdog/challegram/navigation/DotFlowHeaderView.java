@@ -27,7 +27,7 @@ public final class DotFlowHeaderView extends View {
 
   private static final int WHITE = 0xFFF4F4F4;
   private static final int MUTED = 0xFF858585;
-  private static final int RED = 0xFFE5202A;
+  private static final int RED = 0xFFD71920;
   private static final int CHIP = 0xFF191919;
   private static final int CHIP_ACTIVE = 0xFFE5202A;
 
