@@ -87,15 +87,135 @@ jobs:
             echo "Removed monochrome line from $f"
           done
 
-      - name: Replace default fonts with custom fonts
+      - name: Install Telegram Dot typography assets
         working-directory: TGX
         run: |
-          cp "$GITHUB_WORKSPACE/assets/fonts/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Regular.ttf
-          cp "$GITHUB_WORKSPACE/assets/fonts/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Italic.ttf
+          mkdir -p app/src/main/assets/fonts/dot
+          unzip -o "$GITHUB_WORKSPACE/assets/fonts/IRANSharp-Mobile-Dot.zip" -d app/src/main/assets/fonts/dot
+          cp "$GITHUB_WORKSPACE/assets/fonts/NType82-Regular.ttf" app/src/main/assets/fonts/dot/NType82-Regular.ttf
+          cp app/src/main/assets/fonts/dot/IRANSharpMobile_Regular.ttf app/src/main/assets/fonts/Roboto-Regular.ttf
+          cp app/src/main/assets/fonts/dot/IRANSharpMobile_Regular.ttf app/src/main/assets/fonts/Roboto-Italic.ttf
           cp "$GITHUB_WORKSPACE/assets/fonts/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Medium.ttf
           cp "$GITHUB_WORKSPACE/assets/fonts/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
           cp "$GITHUB_WORKSPACE/assets/fonts/IBMPlexMono-Regular.ttf" app/src/main/assets/fonts/RobotoMono-Regular.ttf
-          echo "Fonts replaced successfully"
+          test -s app/src/main/assets/fonts/dot/IRANSharpMobile_Light.ttf
+          test -s app/src/main/assets/fonts/dot/IRANSharpMobile_Regular.ttf
+          test -s app/src/main/assets/fonts/dot/IRANSharpMobile_Bold.ttf
+          echo "Telegram Dot typography assets installed"
+
+      - name: Patch Telegram Dot script-aware font fallback
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+
+          path = Path("app/src/main/java/org/thunderdog/challegram/tool/Fonts.java")
+          source = path.read_text(encoding="utf-8")
+
+          imports = "import android.graphics.Typeface;\n"
+          replacement_imports = imports + "import android.graphics.fonts.Font;\nimport android.graphics.fonts.FontFamily;\nimport android.graphics.fonts.FontStyle;\n"
+          if "import android.graphics.fonts.FontFamily;" not in source:
+              assert source.count(imports) == 1, "Typeface import anchor changed"
+              source = source.replace(imports, replacement_imports, 1)
+
+          anchor = "  public static Typeface getRobotoRegular () {"
+          helper = """  private static Typeface loadDotTypeface (int weight, int slant, String persianAsset, @NonNull Future<Typeface> fallback) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+              try {
+                AssetManager assets = UI.getContext().getResources().getAssets();
+                Font latinFont = new Font.Builder(assets, "fonts/dot/NType82-Regular.ttf")
+                  .setWeight(FontStyle.FONT_WEIGHT_NORMAL)
+                  .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
+                  .build();
+                Font persianFont = new Font.Builder(assets, persianAsset)
+                  .setWeight(weight)
+                  .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
+                  .build();
+                FontFamily latinFamily = new FontFamily.Builder(latinFont).build();
+                FontFamily persianFamily = new FontFamily.Builder(persianFont).build();
+                return new Typeface.CustomFallbackBuilder(latinFamily)
+                  .addCustomFallback(persianFamily)
+                  .setStyle(new FontStyle(weight, slant))
+                  .build();
+              } catch (Throwable t) {
+                Log.e("Unable to load Telegram Dot fallback fonts", t);
+              }
+            }
+            return fallback.getValue();
+          }
+
+"""
+          assert source.count(anchor) == 1, "Roboto getter anchor changed"
+          if "private static Typeface loadDotTypeface" not in source:
+              source = source.replace(anchor, helper + anchor, 1)
+
+          replacements = {
+            '''  public static Typeface getRobotoRegular () {
+              return robotoRegular != null ? robotoRegular : (robotoRegular = loadFont("fonts/Roboto-Regular.ttf", () ->
+                LOAD_SANS ? loadSystemFont("sans-serif", Typeface.NORMAL, Typeface.DEFAULT) : Typeface.DEFAULT
+              ));
+            }''': '''  public static Typeface getRobotoRegular () {
+              return robotoRegular != null ? robotoRegular : (robotoRegular = loadFont("fonts/Roboto-Regular.ttf", () ->
+                loadDotTypeface(FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT, "fonts/dot/IRANSharpMobile_Regular.ttf",
+                  () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.NORMAL, Typeface.DEFAULT) : Typeface.DEFAULT)
+              ));
+            }''',
+            '''  public static Typeface getRobotoBold () {
+              return robotoBold != null ? robotoBold : (robotoBold = loadFont("fonts/Roboto-Bold.ttf", () -> {
+                if (LOAD_SANS) {
+                  return loadSystemFont("sans-serif", Typeface.BOLD, Typeface.DEFAULT_BOLD);
+                } else {
+                  return Typeface.DEFAULT_BOLD;
+                }
+              }));
+            }''': '''  public static Typeface getRobotoBold () {
+              return robotoBold != null ? robotoBold : (robotoBold = loadFont("fonts/Roboto-Bold.ttf", () ->
+                loadDotTypeface(FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_UPRIGHT, "fonts/dot/IRANSharpMobile_Bold.ttf",
+                  () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.BOLD, Typeface.DEFAULT_BOLD) : Typeface.DEFAULT_BOLD)
+              ));
+            }''',
+            '''  public static Typeface getRobotoMedium () {
+              return robotoMedium != null ? robotoMedium : (robotoMedium = loadFont("fonts/Roboto-Medium.ttf", () -> {
+                if (LOAD_SANS) {
+                  Typeface typeface = loadSystemFont("sans-serif-light", Typeface.BOLD, null);
+                  return typeface != null ? typeface : loadSystemFont("sans-serif-medium", Typeface.NORMAL, Typeface.DEFAULT_BOLD);
+                } else {
+                  return Typeface.DEFAULT_BOLD;
+                }
+              }));
+            }''': '''  public static Typeface getRobotoMedium () {
+              return robotoMedium != null ? robotoMedium : (robotoMedium = loadFont("fonts/Roboto-Medium.ttf", () ->
+                loadDotTypeface(FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT, "fonts/dot/IRANSharpMobile_Regular.ttf",
+                  () -> {
+                    if (LOAD_SANS) {
+                      Typeface typeface = loadSystemFont("sans-serif-light", Typeface.BOLD, null);
+                      return typeface != null ? typeface : loadSystemFont("sans-serif-medium", Typeface.NORMAL, Typeface.DEFAULT_BOLD);
+                    }
+                    return Typeface.DEFAULT_BOLD;
+                  })
+              ));
+            }''',
+            '''  public static Typeface getRobotoItalic () {
+              return robotoItalic != null ? robotoItalic : (robotoItalic = loadFont("fonts/Roboto-Italic.ttf", () ->
+                LOAD_SANS ? loadSystemFont("sans-serif", Typeface.ITALIC, Typeface.defaultFromStyle(Typeface.ITALIC)) : Typeface.defaultFromStyle(Typeface.ITALIC)
+              ));
+            }''': '''  public static Typeface getRobotoItalic () {
+              return robotoItalic != null ? robotoItalic : (robotoItalic = loadFont("fonts/Roboto-Italic.ttf", () ->
+                loadDotTypeface(FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_ITALIC, "fonts/dot/IRANSharpMobile_Regular.ttf",
+                  () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.ITALIC, Typeface.defaultFromStyle(Typeface.ITALIC)) : Typeface.defaultFromStyle(Typeface.ITALIC))
+              ));
+            }'''
+          }
+
+          for old, new in replacements.items():
+            count = source.count(old)
+            if count != 1:
+              raise SystemExit(f"Expected one exact getter block, found {count}: {old.splitlines()[0]}")
+            source = source.replace(old, new, 1)
+
+          path.write_text(source, encoding="utf-8")
+          print("Script-aware font fallback patch applied (Android 10+ custom fallback; legacy fallback retained).")
+          PYEOF
 
       - name: Replace icons with custom linear icon set
         working-directory: TGX
