@@ -1,6 +1,6 @@
 /*
- * Telegram Dot — Abstract Flow home header.
- * Draw-only view: it does not replace Telegram X navigation or menu actions.
+ * Telegram Dot — Dynamic Grid home header.
+ * Native Telegram X filters are invoked through the supplied callback.
  */
 package org.thunderdog.challegram.navigation;
 
@@ -8,96 +8,152 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
 import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.tool.Fonts;
 import org.thunderdog.challegram.tool.Screen;
-import org.thunderdog.challegram.unsorted.Size;
 
 import me.vkryl.android.widget.FrameLayoutFix;
 
 public final class DotFlowHeaderView extends View {
-  private static final int TITLE_COLOR = 0xFFFFFFFF;
-  private static final int SUBTITLE_COLOR = 0xFF777777;
-  private static final int FLOW_COLOR = 0xFF303030;
-  private static final int ACCENT_COLOR = 0xFFE5202A;
+  public interface FilterListener { void onFilterSelected(int filter); }
 
-  private final Paint titlePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-  private final Paint subtitlePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-  private final Paint flowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-  private final Paint nodePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-  private final Path flowPath = new Path();
+  private static final int WHITE = 0xFFF4F4F4;
+  private static final int MUTED = 0xFF858585;
+  private static final int RED = 0xFFE5202A;
+  private static final int CHIP = 0xFF191919;
+  private static final int CHIP_ACTIVE = 0xFFE5202A;
 
-  private final float titleX = Screen.dp(72f);
-  private final float titleBaseline = Screen.dp(30f);
-  private final float subtitleBaseline = Screen.dp(43f);
-  private final float markerRadius = Screen.dp(2.4f);
+  private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+  private final Paint spherePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Paint orbitPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Path orbit = new Path();
+  private final RectF chip = new RectF();
+  private final FilterListener listener;
+  private int selectedFilter = 0;
+  private final float[] chipLeft = new float[3];
+  private final float[] chipRight = new float[3];
+  private final float chipTop;
+  private final float chipBottom;
 
-  public DotFlowHeaderView (Context context) {
+  public DotFlowHeaderView(Context context, FilterListener listener) {
     super(context);
-
-    titlePaint.setColor(TITLE_COLOR);
-    titlePaint.setTextSize(Screen.dp(20f));
-    titlePaint.setTypeface(Fonts.getRobotoBold());
-
-    subtitlePaint.setColor(SUBTITLE_COLOR);
-    subtitlePaint.setTextSize(Screen.dp(8f));
-    subtitlePaint.setTypeface(Fonts.getRobotoRegular());
-
-    flowPaint.setColor(FLOW_COLOR);
-    flowPaint.setStyle(Paint.Style.STROKE);
-    flowPaint.setStrokeWidth(Screen.dp(1f));
-    flowPaint.setStrokeCap(Paint.Cap.ROUND);
-    flowPaint.setStrokeJoin(Paint.Join.ROUND);
-
-    nodePaint.setStyle(Paint.Style.FILL);
-
+    this.listener = listener;
+    chipTop = Screen.dp(116f);
+    chipBottom = Screen.dp(150f);
     setLayoutParams(FrameLayoutFix.newParams(
-      ViewGroup.LayoutParams.MATCH_PARENT,
-      Size.getHeaderPortraitSize(),
-      Gravity.TOP
+      ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(166f), Gravity.TOP
     ));
     setWillNotDraw(false);
-    setContentDescription("Telegram Dot");
+    setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+    setContentDescription("Telegram Dot home");
   }
 
-  @Override
-  protected void onDraw (Canvas canvas) {
+  public void setSelectedFilter(int filter) {
+    selectedFilter = filter;
+    invalidate();
+  }
+
+  @Override protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
     final float w = getWidth(), h = getHeight();
     if (w <= 0 || h <= 0) return;
     final boolean rtl = Lang.rtl();
-    final int save = canvas.save();
+    int save = canvas.save();
     if (rtl) { canvas.translate(w, 0); canvas.scale(-1, 1); }
-    // A clipped orbital graphic, kept clear of the title.
-    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    float cx = w - Screen.dp(8), cy = h + Screen.dp(22);
-    float radius = Screen.dp(64);
-    p.setShader(new android.graphics.RadialGradient(cx, cy, radius,
-      new int[] {0xff090909, 0xff101010, 0xff777777},
-      new float[] {0f, .78f, 1f}, android.graphics.Shader.TileMode.CLAMP));
-    canvas.drawCircle(cx, cy, radius, p);
-    p.setShader(null);
-    p.setStyle(Paint.Style.STROKE);
-    p.setStrokeWidth(Screen.dp(1));
-    p.setColor(0xff9b101c);
-    canvas.drawCircle(cx, cy, radius + Screen.dp(10), p);
-    p.setStyle(Paint.Style.FILL);
-    p.setColor(0xff343434);
-    for (int x = 0; x < 5; x++)
-      for (int y = 0; y < 3; y++)
-        canvas.drawCircle(Screen.dp(14 + x * 7), Screen.dp(10 + y * 7), Screen.dp(1), p);
+
+    // Deep-black canvas with a luminous orbital object on the right.
+    float cx = w - Screen.dp(38), cy = Screen.dp(62), radius = Screen.dp(55);
+    spherePaint.setShader(new RadialGradient(cx - radius * .28f, cy - radius * .32f, radius * 1.65f,
+      new int[] {0xFF5A5A5A, 0xFF242424, 0xFF090909, 0xFF000000},
+      new float[] {0f, .28f, .72f, 1f}, Shader.TileMode.CLAMP));
+    canvas.drawCircle(cx, cy, radius, spherePaint);
+    spherePaint.setShader(null);
+    orbit.reset();
+    orbit.addOval(cx - radius - Screen.dp(18), cy - Screen.dp(17),
+      cx + radius + Screen.dp(18), cy + Screen.dp(17), Path.Direction.CW);
+    orbitPaint.setStyle(Paint.Style.STROKE);
+    orbitPaint.setStrokeWidth(Screen.dp(1.7f));
+    orbitPaint.setColor(0xFF8F1820);
+    canvas.save();
+    canvas.rotate(-27f, cx, cy);
+    canvas.drawPath(orbit, orbitPaint);
+    canvas.restore();
+    paint.setStyle(Paint.Style.FILL);
+    paint.setColor(RED);
+    canvas.drawCircle(cx + radius + Screen.dp(4), cy - Screen.dp(4), Screen.dp(3.2f), paint);
+    paint.setColor(0xFF454545);
+    for (int x = 0; x < 5; x++) for (int y = 0; y < 3; y++)
+      canvas.drawCircle(Screen.dp(24 + x * 7), Screen.dp(23 + y * 7), Screen.dp(1.1f), paint);
+
+    // Wordmark and small red signature dot.
+    paint.setColor(WHITE);
+    paint.setTypeface(Fonts.getRobotoBold());
+    paint.setTextSize(Screen.dp(25));
+    paint.setTextAlign(Paint.Align.LEFT);
+    float titleX = Screen.dp(22), titleY = Screen.dp(72);
+    canvas.drawText("Telegram Dot", titleX, titleY, paint);
+    float titleWidth = paint.measureText("Telegram Dot");
+    paint.setColor(RED);
+    canvas.drawCircle(titleX + titleWidth + Screen.dp(6), titleY - Screen.dp(7), Screen.dp(3), paint);
+
+    paint.setColor(MUTED);
+    paint.setTypeface(Fonts.getRobotoRegular());
+    paint.setTextSize(Screen.dp(9));
+    canvas.drawText("YOUR SPACE. YOUR SIGNAL.", Screen.dp(23), Screen.dp(91), paint);
+
+    String[] labels = {"All", "Groups", "Channels"};
+    int[] filters = {0, 3, 4};
+    float x = Screen.dp(22);
+    float gap = Screen.dp(8);
+    float[] widths = {Screen.dp(55), Screen.dp(82), Screen.dp(91)};
+    for (int i = 0; i < labels.length; i++) {
+      chipLeft[i] = x;
+      chipRight[i] = x + widths[i];
+      chip.set(x, chipTop, x + widths[i], chipBottom);
+      paint.setColor(selectedFilter == filters[i] ? CHIP_ACTIVE : CHIP);
+      canvas.drawRoundRect(chip, Screen.dp(17), Screen.dp(17), paint);
+      paint.setColor(selectedFilter == filters[i] ? WHITE : 0xFFB7B7B7);
+      paint.setTextSize(Screen.dp(11));
+      paint.setTypeface(selectedFilter == filters[i] ? Fonts.getRobotoBold() : Fonts.getRobotoRegular());
+      paint.setTextAlign(Paint.Align.CENTER);
+      Paint.FontMetrics fm = paint.getFontMetrics();
+      canvas.drawText(labels[i], x + widths[i] / 2, chip.centerY() - (fm.ascent + fm.descent) / 2, paint);
+      x += widths[i] + gap;
+    }
     canvas.restoreToCount(save);
-    titlePaint.setTextSize(Screen.dp(24));
-    titlePaint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-    float x = rtl ? w - Screen.dp(72) : Screen.dp(72);
-    float y = h / 2 + Screen.dp(8);
-    canvas.drawText("Telegram Dot", x, y, titlePaint);
-    float tw = titlePaint.measureText("Telegram Dot");
-    nodePaint.setColor(ACCENT_COLOR);
-    canvas.drawCircle(x + (rtl ? -1 : 1) * (tw + Screen.dp(5)), y - Screen.dp(3), Screen.dp(3), nodePaint);
+  }
+
+  @Override public boolean onTouchEvent(MotionEvent event) {
+    if (event.getAction() == MotionEvent.ACTION_UP) {
+      float x = event.getX();
+      float y = event.getY();
+      if (Lang.rtl()) x = getWidth() - x;
+      if (y >= chipTop && y <= chipBottom) {
+        int[] filters = {0, 3, 4};
+        for (int i = 0; i < 3; i++) {
+          if (x >= chipLeft[i] && x <= chipRight[i]) {
+            selectedFilter = filters[i];
+            invalidate();
+            if (listener != null) listener.onFilterSelected(filters[i]);
+            performClick();
+            return true;
+          }
+        }
+      }
+    }
+    return true;
+  }
+
+  @Override public boolean performClick() {
+    super.performClick();
+    return true;
   }
 }
