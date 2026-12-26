@@ -147,8 +147,8 @@ public final class DotFlowHeaderView extends View {
     float searchCx = rtl ? Screen.dp(34) : w - Screen.dp(34);
     float searchCy = Screen.dp(53);
     canvas.drawCircle(searchCx, searchCy, Screen.dp(6), paint);
-    canvas.drawLine(searchCx + (rtl ? Screen.dp(4) : Screen.dp(4)), searchCy + Screen.dp(4),
-      searchCx + Screen.dp(10), searchCy + Screen.dp(10), paint);
+    canvas.drawLine(searchCx + (rtl ? -Screen.dp(4) : Screen.dp(4)), searchCy + Screen.dp(4),
+      searchCx + (rtl ? -Screen.dp(10) : Screen.dp(10)), searchCy + Screen.dp(10), paint);
     paint.setStyle(Paint.Style.FILL);
 
     String[] labels = {"All", "Groups", "Channels"};
@@ -199,7 +199,7 @@ public final class DotFlowHeaderView extends View {
     if (event.getAction() == MotionEvent.ACTION_UP) {
       float x = event.getX();
       float y = event.getY();
-      if (SystemClock.uptimeMillis() - touchDownAt >= 500L
+      if (moreFiltersVisible && SystemClock.uptimeMillis() - touchDownAt >= 500L
           && y >= chipTop && y <= chipBottom
           && touchDownX >= chipLeft[0] && touchDownX <= chipRight[0]) {
         if (listener != null) listener.onAdvancedFiltersRequested();
