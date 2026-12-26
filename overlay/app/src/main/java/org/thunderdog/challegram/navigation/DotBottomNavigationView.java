@@ -36,6 +36,7 @@ public final class DotBottomNavigationView extends View {
     this.listener = listener;
     setClickable(true);
     setFocusable(true);
+    setElevation(Screen.dp(10f));
     setContentDescription("Telegram Dot navigation");
   }
 
