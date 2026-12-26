@@ -136,7 +136,7 @@ public final class DotFlowHeaderView extends View {
     float dotWidth = paint.measureText("Dot");
     paint.setColor(RED);
     canvas.drawCircle(rtl ? titleX - dotWidth - Screen.dp(7) : titleX + dotWidth + Screen.dp(7),
-      Screen.dp(157), Screen.dp(5), paint);
+      Screen.dp(166), Screen.dp(5), paint);
 
     // Search remains a real native action, not a decorative glyph.
     searchLeft = rtl ? Screen.dp(12) : w - Screen.dp(56);
