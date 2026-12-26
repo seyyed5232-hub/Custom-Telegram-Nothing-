@@ -85,8 +85,8 @@ public final class DotFlowHeaderView extends View {
     nodePaint.setColor(ACCENT_COLOR);
     canvas.drawCircle(markerX, Screen.dp(23f), markerRadius, nodePaint);
 
-    final float startX = rtl ? Screen.dp(110f) : width - Screen.dp(180f);
-    final float endX = rtl ? Screen.dp(180f) : width - Screen.dp(110f);
+    final float startX = rtl ? Screen.dp(110f) : width - Screen.dp(165f);
+    final float endX = rtl ? Screen.dp(165f) : width - Screen.dp(110f);
     if (endX <= startX) {
       return;
     }
