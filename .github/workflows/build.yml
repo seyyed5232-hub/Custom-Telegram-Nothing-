@@ -277,6 +277,7 @@ jobs:
         run: |
           set -euo pipefail
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java" app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java
 
           python3 - <<'PYEOF'
           from pathlib import Path
@@ -341,7 +342,40 @@ jobs:
               1
           )
           main_path.write_text(main, encoding="utf-8")
-          print("Abstract Flow applied: custom chat-list spine, no ordinary row separators, DOT header title and red-accent native bottom tabs.")
+
+          # Replace the plain home title with a draw-only Abstract Flow header.
+          header_import = "import org.thunderdog.challegram.navigation.HeaderView;\\n"
+          assert main.count(header_import) == 1, "MainController header import anchor changed"
+          main = main.replace(
+              header_import,
+              header_import + "import org.thunderdog.challegram.navigation.DotFlowHeaderView;\\n",
+              1
+          )
+
+          field_anchor = "private @Nullable ToggleHeaderView2 toggleHeaderView;\\n"
+          assert main.count(field_anchor) == 1, "MainController header field anchor changed"
+          main = main.replace(
+              field_anchor,
+              field_anchor + "  private @Nullable DotFlowHeaderView dotFlowHeaderView;\\n",
+              1
+          )
+
+          custom_header_anchor = "      return null;\\n    }\\n    if (headerCell != null) {"
+          assert main.count(custom_header_anchor) == 1, "MainController custom header anchor changed"
+          main = main.replace(
+              custom_header_anchor,
+              "      if (dotFlowHeaderView == null) {\\n"
+              "        dotFlowHeaderView = new DotFlowHeaderView(context);\\n"
+              "        addThemeInvalidateListener(dotFlowHeaderView);\\n"
+              "      }\\n"
+              "      return dotFlowHeaderView;\\n"
+              "    }\\n"
+              "    if (headerCell != null) {",
+              1
+          )
+
+          main_path.write_text(main, encoding="utf-8")
+          print("Abstract Flow applied: custom header, curved chat-list spine, no ordinary row separators, and red-accent native bottom tabs.")
           PYEOF
 
       - name: Nothing-style rounded badge corners
