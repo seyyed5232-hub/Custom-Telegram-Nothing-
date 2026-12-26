@@ -23,7 +23,10 @@ import org.thunderdog.challegram.tool.Screen;
 import me.vkryl.android.widget.FrameLayoutFix;
 
 public final class DotFlowHeaderView extends View {
-  public interface FilterListener { void onFilterSelected(int filter); }
+  public interface FilterListener {
+    void onFilterSelected(int filter);
+    default void onMoreFiltersRequested() { }
+  }
 
   private static final int WHITE = 0xFFF4F4F4;
   private static final int MUTED = 0xFF858585;
@@ -40,6 +43,8 @@ public final class DotFlowHeaderView extends View {
   private int selectedFilter = 0;
   private final float[] chipLeft = new float[3];
   private final float[] chipRight = new float[3];
+  private float moreLeft;
+  private float moreRight;
   private final float chipTop;
   private final float chipBottom;
 
@@ -121,7 +126,7 @@ public final class DotFlowHeaderView extends View {
     int[] filters = {0, 3, 4};
     float x = rtl ? w - Screen.dp(22) : Screen.dp(22);
     float gap = Screen.dp(8);
-    float[] widths = {Screen.dp(55), Screen.dp(82), Screen.dp(91)};
+    float[] widths = {Screen.dp(48), Screen.dp(70), Screen.dp(80)};
     for (int i = 0; i < labels.length; i++) {
       float left = rtl ? x - widths[i] : x;
       float right = rtl ? x : x + widths[i];
@@ -137,6 +142,18 @@ public final class DotFlowHeaderView extends View {
       Paint.FontMetrics fm = paint.getFontMetrics();
       canvas.drawText(labels[i], chip.centerX(), chip.centerY() - (fm.ascent + fm.descent) / 2, paint);
       x += rtl ? -(widths[i] + gap) : widths[i] + gap;
+    }
+
+    float moreWidth = Screen.dp(30);
+    moreLeft = rtl ? x - moreWidth : x;
+    moreRight = rtl ? x : x + moreWidth;
+    chip.set(moreLeft, chipTop, moreRight, chipBottom);
+    paint.setColor(CHIP);
+    canvas.drawRoundRect(chip, Screen.dp(15), Screen.dp(15), paint);
+    paint.setColor(WHITE);
+    float moreCenter = chip.centerX();
+    for (int i = -1; i <= 1; i++) {
+      canvas.drawCircle(moreCenter + Screen.dp(i * 4), chip.centerY(), Screen.dp(1.35f), paint);
     }
     canvas.restoreToCount(save);
   }
@@ -155,6 +172,11 @@ public final class DotFlowHeaderView extends View {
             performClick();
             return true;
           }
+        }
+        if (x >= moreLeft && x <= moreRight) {
+          if (listener != null) listener.onMoreFiltersRequested();
+          performClick();
+          return true;
         }
       }
     }
