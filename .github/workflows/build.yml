@@ -361,7 +361,7 @@ jobs:
           header_size_anchor = "  private boolean displayTabsAtBottom () {"
           assert main.count(header_size_anchor) == 1, "custom header height insertion anchor changed"
           main = main.replace(header_size_anchor,
-            "  private int getDotBottomBarHeight () { return Screen.dp(96f); }\n\n"
+            "  private int getDotBottomBarHeight () { return Screen.dp(104f); }\n\n"
             + "  @Override protected int getHeaderHeight () { return Screen.dp(310f); }\n"
             + "  @Override protected int getCustomHeaderHeight () { return Screen.dp(310f); }\n\n"
             + header_size_anchor, 1)
@@ -449,7 +449,6 @@ jobs:
             requestChatsFilter(FILTER_NONE, getPagerItemId(pagerPosition));
             if (dotFlowHeaderView != null) {
               dotFlowHeaderView.setSelectedFolderPosition(pagerPosition);
-              dotFlowHeaderView.setSelectedFilter(FILTER_NONE);
               dotFlowHeaderView.setSelectedFilter(FILTER_NONE);
             }
           }
@@ -570,7 +569,7 @@ jobs:
             + "        });\n"
             + "        bottomBar.addView(dotBottomNavigationView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(56f), Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM));\n"
             + "        dotFocusTrayView = new DotFocusTrayView(context, () -> openDotFocus());\n"
-            + "        bottomBar.addView(dotFocusTrayView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(36f), Gravity.CENTER_HORIZONTAL | Gravity.TOP));\n"
+            + "        bottomBar.addView(dotFocusTrayView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(44f), Gravity.CENTER_HORIZONTAL | Gravity.TOP));\n"
             + "        refreshDotFocusCount();", 1)
 
           header_import = "import org.thunderdog.challegram.navigation.HeaderView;\n"
