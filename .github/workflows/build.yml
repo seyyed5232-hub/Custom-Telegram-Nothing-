@@ -426,9 +426,9 @@ jobs:
               + "          @Override public void onFilterSelected (int filter) { applyDotHomeFilter(filter); }\n"
               + "          @Override public void onMoreFiltersRequested () { showDotGlobalFilter(); }\n"
               + "        });\n"
-              "        dotFlowHeaderView.setMoreFiltersVisible(hasFolders());\n"
               "        addThemeInvalidateListener(dotFlowHeaderView);\n"
               "      }\n"
+              "      dotFlowHeaderView.setMoreFiltersVisible(hasFolders());\n"
               "      return dotFlowHeaderView;\n"
               "    }\n"
               "    if (headerCell != null) {",
