@@ -359,16 +359,16 @@ jobs:
             + "        dotNavSurface.setCornerRadius(Screen.dp(28f));\n"
             + "        dotNavSurface.setStroke(Screen.dp(1f), 0xFF292929);\n"
             + "        headerCellView.setBackground(dotNavSurface);\n"
-            + "        headerCellView.setClipToOutline(true);\\n"
-            + "        headerCellView.setElevation(Screen.dp(10f));\\n"
+            + "        headerCellView.setClipToOutline(true);\n"
+            + "        headerCellView.setElevation(Screen.dp(10f));\n"
             + "        headerCellView.setPadding(Screen.dp(10f), 0, Screen.dp(10f), 0);", 1)
           bottom_container_anchor = "bottomBar = new FrameLayoutFix(context);"
           assert main.count(bottom_container_anchor) == 1, "bottom bar container anchor changed"
           main = main.replace(bottom_container_anchor,
-            bottom_container_anchor + "\\n"
-            + "        bottomBar.setClipChildren(false);\\n"
-            + "        bottomBar.setClipToPadding(false);\\n"
-            + "        bottomBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);\\n"
+            bottom_container_anchor + "\n"
+            + "        bottomBar.setClipChildren(false);\n"
+            + "        bottomBar.setClipToPadding(false);\n"
+            + "        bottomBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);\n"
             + "        shadowView.setVisibility(View.GONE);", 1)
           bottom_child_anchor = "bottomBar.addView(headerCellView);"
           assert main.count(bottom_child_anchor) == 1, "bottom bar child anchor changed"
