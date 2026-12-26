@@ -7,5 +7,11 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Confirm workflow runner
-        run: echo "DOT_ACTIONS_RUNNER_OK_AFTER_DEFAULT_REGISTRATION"
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Lint Telegram Dot workflow
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@latest -color .github/workflows/build.yml
