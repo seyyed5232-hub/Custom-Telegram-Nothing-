@@ -1,6 +1,6 @@
 name: Build Telegram Dot APK
 
-on:
+'on':
   workflow_dispatch:
   push:
     branches:
