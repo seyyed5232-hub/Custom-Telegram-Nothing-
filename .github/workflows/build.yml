@@ -342,9 +342,16 @@ jobs:
           main = main.replace(filter_method_anchor,
             "  public void applyDotHomeFilter (int filter) {\n"
             "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\n"
+            "      if (globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);\n"
             "      requestChatsFilter(filter, MAIN_PAGER_ITEM_ID);\n"
+            "      if (dotFlowHeaderView != null) dotFlowHeaderView.setSelectedFilter(filter);\n"
             "    }\n"
             "  }\n\n" + filter_method_anchor, 1)
+
+          global_apply_anchor = "globalFilter = filterToApply;"
+          assert main.count(global_apply_anchor) == 1, "global filter state anchor changed"
+          main = main.replace(global_apply_anchor,
+            global_apply_anchor + "\n    if (dotFlowHeaderView != null) dotFlowHeaderView.setSelectedFilter(filterToApply);", 1)
 
           global_filter_method_anchor = "  private void showGlobalFilter () {"
           assert main.count(global_filter_method_anchor) == 1, "global filter menu anchor changed"
