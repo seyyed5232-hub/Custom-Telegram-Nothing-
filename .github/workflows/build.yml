@@ -362,8 +362,8 @@ jobs:
           assert main.count(header_size_anchor) == 1, "custom header height insertion anchor changed"
           main = main.replace(header_size_anchor,
             "  private int getDotBottomBarHeight () { return Screen.dp(104f); }\n\n"
-            + "  @Override protected int getHeaderHeight () { return Screen.dp(282f); }\n"
-            + "  @Override protected int getCustomHeaderHeight () { return Screen.dp(282f); }\n\n"
+            + "  @Override protected int getHeaderHeight () { return Screen.dp(300f); }\n"
+            + "  @Override protected int getCustomHeaderHeight () { return Screen.dp(300f); }\n\n"
             + header_size_anchor, 1)
 
           search_anchor = "  private void requestChatsFilter (@Filter int requestedFilter, long pagerItemId) {"
@@ -412,7 +412,9 @@ jobs:
             if (!hasFolders() || pagerChatLists == null) {
               int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID);
               if (mainPosition != NO_POSITION) {
-                folders.add(new DotFlowHeaderView.FolderItem("Telegram", mainPosition, false));
+                TdlibCounter mainCounter = tdlib.getCounter(ChatPosition.CHAT_LIST_MAIN);
+                int mainUnread = mainCounter == null ? 0 : mainCounter.chatCount + mainCounter.markedAsUnreadCount;
+                folders.add(new DotFlowHeaderView.FolderItem("Telegram", mainPosition, false, mainUnread));
               }
               if (tdlib.myUserId() != 0L) folders.add(new DotFlowHeaderView.FolderItem("Saved", -1, true));
               dotFlowHeaderView.setFolders(folders, getCurrentPagerItemPosition());
@@ -432,7 +434,9 @@ jobs:
                 title = getMenuSectionName(pagerItemId, position, true, ChatFolderStyle.LABEL_ONLY, true);
               }
               if (!TextUtils.isEmpty(title)) {
-                folders.add(new DotFlowHeaderView.FolderItem(title.toString(), position, false));
+                TdlibCounter folderCounter = tdlib.getCounter(chatList);
+                int folderUnread = folderCounter == null ? 0 : folderCounter.chatCount + folderCounter.markedAsUnreadCount;
+                folders.add(new DotFlowHeaderView.FolderItem(title.toString(), position, false, folderUnread));
               }
             }
             if (tdlib.myUserId() != 0L) folders.add(new DotFlowHeaderView.FolderItem("Saved", -1, true));
