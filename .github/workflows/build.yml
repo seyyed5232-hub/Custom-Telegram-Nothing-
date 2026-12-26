@@ -329,7 +329,19 @@ jobs:
           )
 
           main_path.write_text(main, encoding="utf-8")
-          print("Abstract Flow applied: custom chat-list spine, no ordinary row separators, DOT header title and native bottom tabs.")
+
+          # Keep tab labels readable while using Dot red for the active indicator.
+          main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
+          main = main_path.read_text(encoding="utf-8")
+          selection_anchor = "headerCell.getTopView().setSelectionColorId(ColorId.headerLightText, .9f);"
+          assert main.count(selection_anchor) == 1, "bottom-tab selection color anchor changed"
+          main = main.replace(
+              selection_anchor,
+              "headerCell.getTopView().setSelectionColorId(ColorId.textNegative, .9f);",
+              1
+          )
+          main_path.write_text(main, encoding="utf-8")
+          print("Abstract Flow applied: custom chat-list spine, no ordinary row separators, DOT header title and red-accent native bottom tabs.")
           PYEOF
 
       - name: Nothing-style rounded badge corners
