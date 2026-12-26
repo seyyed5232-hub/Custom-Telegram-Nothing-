@@ -421,7 +421,7 @@ jobs:
           bottom_child_anchor = "bottomBar.addView(headerCellView);"
           assert main.count(bottom_child_anchor) == 1, "bottom bar child anchor changed"
           main = main.replace(bottom_child_anchor,
-            "headerCellView.setVisibility(View.GONE);\n"
+            
             + "        bottomBar.addView(headerCellView, FrameLayoutFix.newParams(0, 0, Gravity.BOTTOM));\n"
             + "        DotBottomNavigationView dotBottomNavigationView = new DotBottomNavigationView(context, index -> {\n"
             + "          switch (index) {\n"
