@@ -25,10 +25,11 @@ public final class DotFlowChatDecoration extends RecyclerView.ItemDecoration {
   private final Paint nodePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Path flowPath = new Path();
 
-  private final float edgeX = Screen.dp(2f);
-  private final float nodeRadius = Screen.dp(2f);
-  private final float activeRadius = Screen.dp(3.4f);
-  private final float horizontalShift = Screen.dp(1.5f);
+  private final float edgeX = Screen.dp(3.5f);
+  private final float nodeRadius = Screen.dp(1.8f);
+  private final float activeRadius = Screen.dp(2.6f);
+  private final float horizontalShift = Screen.dp(.8f);
+  private final float centerRadius = Screen.dp(1.1f);
 
   public DotFlowChatDecoration () {
     flowPaint.setColor(FLOW_COLOR);
@@ -118,7 +119,7 @@ public final class DotFlowChatDecoration extends RecyclerView.ItemDecoration {
         nodePaint.setColor(ACCENT_COLOR);
         canvas.drawCircle(x, y, activeRadius, nodePaint);
         nodePaint.setColor(0xFF000000);
-        canvas.drawCircle(x, y, Screen.dp(1.1f), nodePaint);
+        canvas.drawCircle(x, y, centerRadius, nodePaint);
       } else {
         nodePaint.setColor(NODE_COLOR);
         canvas.drawCircle(x, y, nodeRadius, nodePaint);
