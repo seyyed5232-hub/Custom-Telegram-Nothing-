@@ -284,11 +284,11 @@ jobs:
           chats_path = Path("app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java")
           chats = chats_path.read_text(encoding="utf-8")
 
-          adapter_import = "import org.thunderdog.challegram.component.dialogs.ChatsAdapter;\\n"
+          adapter_import = "import org.thunderdog.challegram.component.dialogs.ChatsAdapter;\n"
           assert chats.count(adapter_import) == 1, "ChatsController import anchor changed"
           chats = chats.replace(
               adapter_import,
-              adapter_import + "import org.thunderdog.challegram.component.dialogs.DotFlowChatDecoration;\\n",
+              adapter_import + "import org.thunderdog.challegram.component.dialogs.DotFlowChatDecoration;\n",
               1
           )
 
@@ -296,7 +296,7 @@ jobs:
           assert chats.count(decoration_anchor) == 1, "chat-list decoration anchor changed"
           chats = chats.replace(
               decoration_anchor,
-              decoration_anchor + "\\n    chatsView.addItemDecoration(new DotFlowChatDecoration());",
+              decoration_anchor + "\n    chatsView.addItemDecoration(new DotFlowChatDecoration());",
               1
           )
 
@@ -320,11 +320,11 @@ jobs:
               1
           )
 
-          filter_anchor = "private boolean useGlobalFilter () {\\n    return displayTabsAtBottom();"
+          filter_anchor = "private boolean useGlobalFilter () {\n    return displayTabsAtBottom();"
           assert main.count(filter_anchor) == 1, "global filter anchor changed"
           main = main.replace(
               filter_anchor,
-              "private boolean useGlobalFilter () {\\n    return hasFolders() && displayTabsAtBottom();",
+              "private boolean useGlobalFilter () {\n    return hasFolders() && displayTabsAtBottom();",
               1
           )
 
