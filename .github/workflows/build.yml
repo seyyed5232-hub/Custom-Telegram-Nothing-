@@ -350,6 +350,16 @@ jobs:
               "headerCell.getTopView().setSelectionColorId(ColorId.textNegative, .9f);",
               1
           )
+
+          nav_background_anchor = "ViewSupport.setThemedBackground(headerCellView, ColorId.headerLightBackground, this);"
+          assert main.count(nav_background_anchor) == 1, "native bottom bar background anchor changed"
+          main = main.replace(nav_background_anchor, nav_background_anchor + "\\n"
+            + "        android.graphics.drawable.GradientDrawable dotNavSurface = new android.graphics.drawable.GradientDrawable();\\n"
+            + "        dotNavSurface.setColor(0xFF101010);\\n"
+            + "        dotNavSurface.setCornerRadius(Screen.dp(28f));\\n"
+            + "        dotNavSurface.setStroke(Screen.dp(1f), 0xFF292929);\\n"
+            + "        headerCellView.setBackground(dotNavSurface);\\n"
+            + "        headerCellView.setClipToOutline(true);", 1)
           main_path.write_text(main, encoding="utf-8")
 
           # Replace the plain home title with the interactive Dynamic Grid header.
