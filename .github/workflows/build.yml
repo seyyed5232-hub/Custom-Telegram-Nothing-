@@ -157,7 +157,7 @@ jobs:
             }''': '''  public static Typeface getRobotoRegular () {
               return robotoRegular != null ? robotoRegular : (robotoRegular = loadFont("fonts/Roboto-Regular.ttf", () ->
                 loadDotTypeface(FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT, "fonts/dot/IRANSharpMobile_Regular.ttf",
-                  () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.NORMAL, Typeface.DEFAULT) : Typeface.DEFAULT)
+                  () -> loadBuiltinFont("fonts/Roboto-Regular.ttf"))
               ));
             }''',
             '''  public static Typeface getRobotoBold () {
@@ -171,7 +171,7 @@ jobs:
             }''': '''  public static Typeface getRobotoBold () {
               return robotoBold != null ? robotoBold : (robotoBold = loadFont("fonts/Roboto-Bold.ttf", () ->
                 loadDotTypeface(FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_UPRIGHT, "fonts/dot/IRANSharpMobile_Bold.ttf",
-                  () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.BOLD, Typeface.DEFAULT_BOLD) : Typeface.DEFAULT_BOLD)
+                  () -> loadBuiltinFont("fonts/Roboto-Bold.ttf"))
               ));
             }''',
             '''  public static Typeface getRobotoMedium () {
@@ -187,11 +187,7 @@ jobs:
               return robotoMedium != null ? robotoMedium : (robotoMedium = loadFont("fonts/Roboto-Medium.ttf", () ->
                 loadDotTypeface(FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT, "fonts/dot/IRANSharpMobile_Regular.ttf",
                   () -> {
-                    if (LOAD_SANS) {
-                      Typeface typeface = loadSystemFont("sans-serif-light", Typeface.BOLD, null);
-                      return typeface != null ? typeface : loadSystemFont("sans-serif-medium", Typeface.NORMAL, Typeface.DEFAULT_BOLD);
-                    }
-                    return Typeface.DEFAULT_BOLD;
+                    return loadBuiltinFont("fonts/Roboto-Medium.ttf");
                   })
               ));
             }''',
@@ -202,7 +198,7 @@ jobs:
             }''': '''  public static Typeface getRobotoItalic () {
               return robotoItalic != null ? robotoItalic : (robotoItalic = loadFont("fonts/Roboto-Italic.ttf", () ->
                 loadDotTypeface(FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_ITALIC, "fonts/dot/IRANSharpMobile_Regular.ttf",
-                  () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.ITALIC, Typeface.defaultFromStyle(Typeface.ITALIC)) : Typeface.defaultFromStyle(Typeface.ITALIC))
+                  () -> loadBuiltinFont("fonts/Roboto-Italic.ttf"))
               ));
             }'''
           }
