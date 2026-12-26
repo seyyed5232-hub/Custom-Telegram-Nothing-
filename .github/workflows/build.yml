@@ -5,6 +5,7 @@ on:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
@@ -120,10 +121,10 @@ jobs:
         run: |
           python3 - <<'PYEOF'
           from pathlib import Path
-
+          
           path = Path("app/src/main/java/org/thunderdog/challegram/tool/Fonts.java")
           source = path.read_text(encoding="utf-8")
-
+          
           typeface_import = "import android.graphics.Typeface;" + chr(10)
           font_imports = typeface_import + (
               "import android.graphics.fonts.Font;" + chr(10)
@@ -133,124 +134,124 @@ jobs:
           if "import android.graphics.fonts.FontFamily;" not in source:
               assert source.count(typeface_import) == 1, "Typeface import anchor changed"
               source = source.replace(typeface_import, font_imports, 1)
-
+          
           helper = """  private static synchronized Typeface loadDotTypeface (
-      int weight, int slant, String persianAsset, String legacyAsset, @NonNull Future<Typeface> systemFallback
-    ) {
-      boolean firstFont = false;
-      if (needSystemFonts == null) {
-        needSystemFonts = Settings.instance().useSystemFonts();
-        firstFont = true;
-      }
-
-      if (needSystemFonts) {
-        return systemFallback.getValue();
-      }
-
-      try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-          AssetManager assets = UI.getContext().getResources().getAssets();
-          Font latinFont = new Font.Builder(assets, "fonts/dot/NType82-Regular.ttf")
-            .setWeight(FontStyle.FONT_WEIGHT_NORMAL)
-            .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
-            .build();
-          Font persianFont = new Font.Builder(assets, persianAsset)
-            .setWeight(weight)
-            .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
-            .build();
-          FontFamily latinFamily = new FontFamily.Builder(latinFont).build();
-          FontFamily persianFamily = new FontFamily.Builder(persianFont).build();
-          return new Typeface.CustomFallbackBuilder(latinFamily)
-            .addCustomFallback(persianFamily)
-            .setStyle(new FontStyle(weight, slant))
-            .build();
-        }
-        return loadBuiltinFont(legacyAsset);
-      } catch (Throwable t) {
-        if (firstFont) {
-          needSystemFonts = true;
-        }
-        Log.e("Unable to load Telegram Dot fonts", t);
-        return systemFallback.getValue();
-      }
-    }
-
-"""
+              int weight, int slant, String persianAsset, String legacyAsset, @NonNull Future<Typeface> systemFallback
+            ) {
+              boolean firstFont = false;
+              if (needSystemFonts == null) {
+                needSystemFonts = Settings.instance().useSystemFonts();
+                firstFont = true;
+              }
+          
+              if (needSystemFonts) {
+                return systemFallback.getValue();
+              }
+          
+              try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                  AssetManager assets = UI.getContext().getResources().getAssets();
+                  Font latinFont = new Font.Builder(assets, "fonts/dot/NType82-Regular.ttf")
+                    .setWeight(FontStyle.FONT_WEIGHT_NORMAL)
+                    .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
+                    .build();
+                  Font persianFont = new Font.Builder(assets, persianAsset)
+                    .setWeight(weight)
+                    .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
+                    .build();
+                  FontFamily latinFamily = new FontFamily.Builder(latinFont).build();
+                  FontFamily persianFamily = new FontFamily.Builder(persianFont).build();
+                  return new Typeface.CustomFallbackBuilder(latinFamily)
+                    .addCustomFallback(persianFamily)
+                    .setStyle(new FontStyle(weight, slant))
+                    .build();
+                }
+                return loadBuiltinFont(legacyAsset);
+              } catch (Throwable t) {
+                if (firstFont) {
+                  needSystemFonts = true;
+                }
+                Log.e("Unable to load Telegram Dot fonts", t);
+                return systemFallback.getValue();
+              }
+            }
+          
+          """
           getter_anchor = "  public static Typeface getRobotoRegular () {"
           assert source.count(getter_anchor) == 1, "Roboto getter anchor changed"
           if "private static synchronized Typeface loadDotTypeface" not in source:
               source = source.replace(getter_anchor, helper + getter_anchor, 1)
-
+          
           replacements = [
               (
                   "  public static Typeface getRobotoRegular () {",
                   "  public static Typeface getRobotoBold () {",
                   """  public static Typeface getRobotoRegular () {
-            return robotoRegular != null ? robotoRegular : (robotoRegular = loadDotTypeface(
-              FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT,
-              "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Regular.ttf",
-              () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.NORMAL, Typeface.DEFAULT) : Typeface.DEFAULT
-            ));
-          }
-
+              return robotoRegular != null ? robotoRegular : (robotoRegular = loadDotTypeface(
+                FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT,
+                "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Regular.ttf",
+                () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.NORMAL, Typeface.DEFAULT) : Typeface.DEFAULT
+              ));
+            }
+          
           """
               ),
               (
                   "  public static Typeface getRobotoBold () {",
                   "  public static Typeface getRobotoMedium () {",
                   """  public static Typeface getRobotoBold () {
-            return robotoBold != null ? robotoBold : (robotoBold = loadDotTypeface(
-              FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_UPRIGHT,
-              "fonts/dot/IRANSharpMobile_Bold.ttf", "fonts/Roboto-Bold.ttf",
-              () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.BOLD, Typeface.DEFAULT_BOLD) : Typeface.DEFAULT_BOLD
-            ));
-          }
-
+              return robotoBold != null ? robotoBold : (robotoBold = loadDotTypeface(
+                FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_UPRIGHT,
+                "fonts/dot/IRANSharpMobile_Bold.ttf", "fonts/Roboto-Bold.ttf",
+                () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.BOLD, Typeface.DEFAULT_BOLD) : Typeface.DEFAULT_BOLD
+              ));
+            }
+          
           """
               ),
               (
                   "  public static Typeface getRobotoMedium () {",
                   "  public static Typeface getRobotoItalic () {",
                   """  public static Typeface getRobotoMedium () {
-            return robotoMedium != null ? robotoMedium : (robotoMedium = loadDotTypeface(
-              500, FontStyle.FONT_SLANT_UPRIGHT,
-              "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Medium.ttf",
-              () -> {
-                if (LOAD_SANS) {
-                  Typeface typeface = loadSystemFont("sans-serif-medium", Typeface.NORMAL, null);
-                  return typeface != null ? typeface : Typeface.DEFAULT_BOLD;
+              return robotoMedium != null ? robotoMedium : (robotoMedium = loadDotTypeface(
+                500, FontStyle.FONT_SLANT_UPRIGHT,
+                "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Medium.ttf",
+                () -> {
+                  if (LOAD_SANS) {
+                    Typeface typeface = loadSystemFont("sans-serif-medium", Typeface.NORMAL, null);
+                    return typeface != null ? typeface : Typeface.DEFAULT_BOLD;
+                  }
+                  return Typeface.DEFAULT_BOLD;
                 }
-                return Typeface.DEFAULT_BOLD;
-              }
-            ));
-          }
-
+              ));
+            }
+          
           """
               ),
               (
                   "  public static Typeface getRobotoItalic () {",
                   "  public static Typeface getRobotoMono () {",
                   """  public static Typeface getRobotoItalic () {
-            return robotoItalic != null ? robotoItalic : (robotoItalic = loadDotTypeface(
-              FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_ITALIC,
-              "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Italic.ttf",
-              () -> LOAD_SANS
-                ? loadSystemFont("sans-serif", Typeface.ITALIC, Typeface.defaultFromStyle(Typeface.ITALIC))
-                : Typeface.defaultFromStyle(Typeface.ITALIC)
-            ));
-          }
-
+              return robotoItalic != null ? robotoItalic : (robotoItalic = loadDotTypeface(
+                FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_ITALIC,
+                "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Italic.ttf",
+                () -> LOAD_SANS
+                  ? loadSystemFont("sans-serif", Typeface.ITALIC, Typeface.defaultFromStyle(Typeface.ITALIC))
+                  : Typeface.defaultFromStyle(Typeface.ITALIC)
+              ));
+            }
+          
           """
               )
           ]
-
+          
           for start, end, replacement in replacements:
-            a = source.find(start)
-            b = source.find(end, a + len(start))
-            if a < 0 or b < 0:
-              raise SystemExit(f"Could not locate getter range: {start}")
-            source = source[:a] + replacement + source[b:]
-
+              a = source.find(start)
+              b = source.find(end, a + len(start))
+              if a < 0 or b < 0:
+                  raise SystemExit(f"Could not locate getter range: {start}")
+              source = source[:a] + replacement + source[b:]
+          
           path.write_text(source, encoding="utf-8")
           print("Telegram Dot font routing patched: system font preference is preserved; API 29+ uses NType82 + IranSharp fallback.")
           PYEOF
