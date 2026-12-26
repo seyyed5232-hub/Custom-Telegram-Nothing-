@@ -29,7 +29,7 @@ public final class DotFlowHeaderView extends View {
   private static final int MUTED = 0xFF858585;
   private static final int RED = 0xFFD71920;
   private static final int CHIP = 0xFF191919;
-  private static final int CHIP_ACTIVE = 0xFFE5202A;
+  private static final int CHIP_ACTIVE = RED;
 
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
   private final Paint spherePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -52,6 +52,8 @@ public final class DotFlowHeaderView extends View {
       ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(166f), Gravity.TOP
     ));
     setWillNotDraw(false);
+    setClickable(true);
+    setFocusable(true);
     setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     setContentDescription("Telegram Dot home");
   }
@@ -133,7 +135,7 @@ public final class DotFlowHeaderView extends View {
       paint.setTypeface(selectedFilter == filters[i] ? Fonts.getRobotoBold() : Fonts.getRobotoRegular());
       paint.setTextAlign(Paint.Align.CENTER);
       Paint.FontMetrics fm = paint.getFontMetrics();
-      canvas.drawText(labels[i], x + widths[i] / 2, chip.centerY() - (fm.ascent + fm.descent) / 2, paint);
+      canvas.drawText(labels[i], chip.centerX(), chip.centerY() - (fm.ascent + fm.descent) / 2, paint);
       x += rtl ? -(widths[i] + gap) : widths[i] + gap;
     }
     canvas.restoreToCount(save);
