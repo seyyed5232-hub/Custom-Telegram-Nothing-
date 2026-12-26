@@ -67,46 +67,37 @@ public final class DotFlowHeaderView extends View {
   @Override
   protected void onDraw (Canvas canvas) {
     super.onDraw(canvas);
-
+    final float w = getWidth(), h = getHeight();
+    if (w <= 0 || h <= 0) return;
     final boolean rtl = Lang.rtl();
-    final float width = getMeasuredWidth();
-
+    final int save = canvas.save();
+    if (rtl) { canvas.translate(w, 0); canvas.scale(-1, 1); }
+    // A clipped orbital graphic, kept clear of the title.
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    float cx = w - Screen.dp(8), cy = h + Screen.dp(22);
+    float radius = Screen.dp(64);
+    p.setShader(new android.graphics.RadialGradient(cx, cy, radius,
+      new int[] {0xff090909, 0xff101010, 0xff777777},
+      new float[] {0f, .78f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+    canvas.drawCircle(cx, cy, radius, p);
+    p.setShader(null);
+    p.setStyle(Paint.Style.STROKE);
+    p.setStrokeWidth(Screen.dp(1));
+    p.setColor(0xff9b101c);
+    canvas.drawCircle(cx, cy, radius + Screen.dp(10), p);
+    p.setStyle(Paint.Style.FILL);
+    p.setColor(0xff343434);
+    for (int x = 0; x < 5; x++)
+      for (int y = 0; y < 3; y++)
+        canvas.drawCircle(Screen.dp(14 + x * 7), Screen.dp(10 + y * 7), Screen.dp(1), p);
+    canvas.restoreToCount(save);
+    titlePaint.setTextSize(Screen.dp(24));
     titlePaint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-    subtitlePaint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-
-    final float textX = rtl ? width - titleX : titleX;
-    canvas.drawText("DOT", textX, titleBaseline, titlePaint);
-    canvas.drawText("MESSAGES / SIGNAL", textX, subtitleBaseline, subtitlePaint);
-
-    final float titleWidth = titlePaint.measureText("DOT");
-    final float markerX = rtl
-      ? textX - titleWidth - Screen.dp(7f)
-      : textX + titleWidth + Screen.dp(7f);
+    float x = rtl ? w - Screen.dp(72) : Screen.dp(72);
+    float y = h / 2 + Screen.dp(8);
+    canvas.drawText("Telegram Dot", x, y, titlePaint);
+    float tw = titlePaint.measureText("Telegram Dot");
     nodePaint.setColor(ACCENT_COLOR);
-    canvas.drawCircle(markerX, Screen.dp(23f), markerRadius, nodePaint);
-
-    final float startX = rtl ? Screen.dp(110f) : width - Screen.dp(165f);
-    final float endX = rtl ? Screen.dp(165f) : width - Screen.dp(110f);
-    if (endX <= startX) {
-      return;
-    }
-
-    flowPath.reset();
-    if (rtl) {
-      flowPath.moveTo(startX, Screen.dp(36f));
-      flowPath.cubicTo(Screen.dp(126f), Screen.dp(10f), Screen.dp(160f), Screen.dp(49f), endX, Screen.dp(19f));
-    } else {
-      flowPath.moveTo(startX, Screen.dp(19f));
-      flowPath.cubicTo(width - Screen.dp(160f), Screen.dp(49f), width - Screen.dp(126f), Screen.dp(10f), endX, Screen.dp(36f));
-    }
-
-    canvas.drawPath(flowPath, flowPaint);
-
-    nodePaint.setColor(SUBTITLE_COLOR);
-    canvas.drawCircle(startX, rtl ? Screen.dp(36f) : Screen.dp(19f), Screen.dp(1.6f), nodePaint);
-    nodePaint.setColor(ACCENT_COLOR);
-    canvas.drawCircle((startX + endX) / 2f, Screen.dp(29f), Screen.dp(2.1f), nodePaint);
-    nodePaint.setColor(SUBTITLE_COLOR);
-    canvas.drawCircle(endX, rtl ? Screen.dp(19f) : Screen.dp(36f), Screen.dp(1.6f), nodePaint);
+    canvas.drawCircle(x + (rtl ? -1 : 1) * (tw + Screen.dp(5)), y - Screen.dp(3), Screen.dp(3), nodePaint);
   }
 }
