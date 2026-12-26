@@ -650,6 +650,13 @@ jobs:
             + "    }\n"
             + "    if (dotBottomNavigationView != null) dotBottomNavigationView.setSelectedIndex(!hasFolders() && position == POSITION_CALLS ? 1 : 0);", 1)
 
+          import re
+
+          def replace_java_block(source, old, new, label):
+              pattern = r"\s+".join(re.escape(part) for part in old.split())
+              updated, count = re.subn(pattern, lambda _match: new, source, count=1)
+              assert count == 1, label + " anchor changed"
+              return updated
           chat_folders_anchor = """  public void onChatFoldersChanged (TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
           if (Settings.instance().chatFoldersEnabled()) {
           runOnUiThreadOptional(() ->
@@ -671,8 +678,7 @@ jobs:
           });
           }
           }"""
-          assert main.count(chat_folders_anchor) == 1, "chat-folder change listener anchor changed"
-          main = main.replace(chat_folders_anchor, chat_folders_updated, 1)
+          main = replace_java_block(main, chat_folders_anchor, chat_folders_updated, "chat-folder change listener")
 
           chat_list_anchor = """    public void onChatListStateChanged (Tdlib tdlib, TdApi.ChatList chatList, boolean isEnabled) {
           updatePagerSections(false);
@@ -681,8 +687,7 @@ jobs:
           updatePagerSections(false);
           refreshDotFolders();
           }"""
-          assert main.count(chat_list_anchor) == 1, "chat-list state listener anchor changed"
-          main = main.replace(chat_list_anchor, chat_list_updated, 1)
+          main = replace_java_block(main, chat_list_anchor, chat_list_updated, "chat-list state listener")
 
           folders_style_anchor = """  private void onFoldersAppearanceChanged () {
           if (hasFolders()) {
@@ -706,8 +711,7 @@ jobs:
           refreshDotFolders();
           refreshDotFocusCount();
           }"""
-          assert main.count(folders_style_anchor) == 1, "folder appearance listener anchor changed"
-          main = main.replace(folders_style_anchor, folders_style_updated, 1)
+          main = replace_java_block(main, folders_style_anchor, folders_style_updated, "folder appearance listener")
 
           main_path.write_text(main, encoding="utf-8")
           print("Dynamic Grid applied: two-line brand header, live search, native filters, four-icon navigation, folder picker, spaced chat cards, and Nothing Mono AMOLED palette.")
