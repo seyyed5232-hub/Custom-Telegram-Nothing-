@@ -278,6 +278,961 @@ jobs:
           set -euo pipefail
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java" app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java
+          # Replace the default Night Blue palette in-place so existing installs using theme ID 10 receive Nothing Mono.
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/other/themes/Nothing Mono.tgx-theme" "app/src/main/other/themes/Night Blue.tgx-theme"
+          sed -i 's/^id: 12$/id: 10/' "app/src/main/other/themes/Night Blue.tgx-theme"
+          grep -q '^id: 10
+          python3 - <<'PYEOF'
+          from pathlib import Path
+
+          chats_path = Path("app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java")
+          chats = chats_path.read_text(encoding="utf-8")
+
+          adapter_import = "import org.thunderdog.challegram.component.dialogs.ChatsAdapter;\n"
+          assert chats.count(adapter_import) == 1, "ChatsController import anchor changed"
+          chats = chats.replace(
+              adapter_import,
+              adapter_import + "import org.thunderdog.challegram.component.dialogs.DotFlowChatDecoration;\n",
+              1
+          )
+
+          decoration_anchor = "chatsView.addItemDecoration(new ChatPinSeparatorDecoration(this));"
+          assert chats.count(decoration_anchor) == 1, "chat-list decoration anchor changed"
+          chats = chats.replace(
+              decoration_anchor,
+              decoration_anchor + "\n    chatsView.addItemDecoration(new DotFlowChatDecoration());",
+              1
+          )
+
+          separator_anchor = "boolean needSeparator = true;"
+          assert chats.count(separator_anchor) == 1, "chat separator anchor changed"
+          chats = chats.replace(separator_anchor, "boolean needSeparator = false;", 1)
+          chats_path.write_text(chats, encoding="utf-8")
+
+          main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
+          main = main_path.read_text(encoding="utf-8")
+
+          name_anchor = "return Lang.getString(R.string.Chats);"
+          assert main.count(name_anchor) == 1, "main header title anchor changed"
+          main = main.replace(name_anchor, 'return "DOT";', 1)
+
+          bottom_anchor = "return hasFolders() && !tdlib.settings().displayFoldersAtTop();"
+          assert main.count(bottom_anchor) == 1, "bottom navigation anchor changed"
+          main = main.replace(
+              bottom_anchor,
+              "return !hasFolders() || !tdlib.settings().displayFoldersAtTop();",
+              1
+          )
+
+          filter_anchor = "private boolean useGlobalFilter () {\n    return displayTabsAtBottom();"
+          assert main.count(filter_anchor) == 1, "global filter anchor changed"
+          main = main.replace(
+              filter_anchor,
+              "private boolean useGlobalFilter () {\n    return hasFolders() && displayTabsAtBottom();",
+              1
+          )
+
+          main_path.write_text(main, encoding="utf-8")
+
+          # Keep tab labels readable while using Dot red for the active indicator.
+          main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
+          main = main_path.read_text(encoding="utf-8")
+          filter_method_anchor = "  private void requestChatsFilter (@Filter int requestedFilter, long pagerItemId) {"
+          assert main.count(filter_method_anchor) == 1, "native filter method anchor changed"
+          main = main.replace(filter_method_anchor,
+            "  public void applyDotHomeFilter (int filter) {\n"
+            "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\n"
+            "      requestChatsFilter(filter, MAIN_PAGER_ITEM_ID);\n"
+            "    }\n"
+            "  }\n\n" + filter_method_anchor, 1)
+          main_path.write_text(main, encoding="utf-8")
+          selection_anchor = "headerCell.getTopView().setSelectionColorId(ColorId.headerLightText, .9f);"
+          assert main.count(selection_anchor) == 1, "bottom-tab selection color anchor changed"
+          main = main.replace(
+              selection_anchor,
+              "headerCell.getTopView().setSelectionColorId(ColorId.textNegative, .9f);",
+              1
+          )
+
+          nav_background_anchor = "ViewSupport.setThemedBackground(headerCellView, ColorId.headerLightBackground, this);"
+          assert main.count(nav_background_anchor) == 1, "native bottom bar background anchor changed"
+          main = main.replace(nav_background_anchor, nav_background_anchor + "\n"
+            + "        android.graphics.drawable.GradientDrawable dotNavSurface = new android.graphics.drawable.GradientDrawable();\n"
+            + "        dotNavSurface.setColor(0xFF101010);\n"
+            + "        dotNavSurface.setCornerRadius(Screen.dp(28f));\n"
+            + "        dotNavSurface.setStroke(Screen.dp(1f), 0xFF292929);\n"
+            + "        headerCellView.setBackground(dotNavSurface);\n"
+            + "        headerCellView.setClipToOutline(true);\n"
+            + "        headerCellView.setElevation(Screen.dp(10f));\n"
+            + "        headerCellView.setPadding(Screen.dp(10f), 0, Screen.dp(10f), 0);", 1)
+          bottom_container_anchor = "bottomBar = new FrameLayoutFix(context);"
+          assert main.count(bottom_container_anchor) == 1, "bottom bar container anchor changed"
+          main = main.replace(bottom_container_anchor,
+            bottom_container_anchor + "\n"
+            + "        bottomBar.setClipChildren(false);\n"
+            + "        bottomBar.setClipToPadding(false);\n"
+            + "        bottomBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);\n"
+            + "        shadowView.setVisibility(View.GONE);", 1)
+          bottom_child_anchor = "bottomBar.addView(headerCellView);"
+          assert main.count(bottom_child_anchor) == 1, "bottom bar child anchor changed"
+          main = main.replace(bottom_child_anchor,
+            "bottomBar.addView(headerCellView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, "
+            + "Screen.dp(54f), Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, Screen.dp(18f), 0, Screen.dp(18f), Screen.dp(8f)));", 1)
+
+          main_path.write_text(main, encoding="utf-8")
+
+          # Replace the plain home title with the interactive Dynamic Grid header.
+          header_import = "import org.thunderdog.challegram.navigation.HeaderView;\n"
+          assert main.count(header_import) == 1, "MainController header import anchor changed"
+          main = main.replace(
+              header_import,
+              header_import + "import org.thunderdog.challegram.navigation.DotFlowHeaderView;\n",
+              1
+          )
+
+          field_anchor = "private @Nullable ToggleHeaderView2 toggleHeaderView;\n"
+          assert main.count(field_anchor) == 1, "MainController header field anchor changed"
+          main = main.replace(
+              field_anchor,
+              field_anchor + "  private @Nullable DotFlowHeaderView dotFlowHeaderView;\n",
+              1
+          )
+
+          custom_header_anchor = "      return null;\n    }\n    if (headerCell != null) {"
+          assert main.count(custom_header_anchor) == 1, "MainController custom header anchor changed"
+          main = main.replace(
+              custom_header_anchor,
+              "      if (dotFlowHeaderView == null) {\n"
+              "        dotFlowHeaderView = new DotFlowHeaderView(context, filter -> applyDotHomeFilter(filter));\n"
+              "        addThemeInvalidateListener(dotFlowHeaderView);\n"
+              "      }\n"
+              "      return dotFlowHeaderView;\n"
+              "    }\n"
+              "    if (headerCell != null) {",
+              1
+          )
+
+          main_path.write_text(main, encoding="utf-8")
+          print("Dynamic Grid applied: orbital header, native All/Groups/Channels filters, separated chat cards, and red-accent native bottom tabs.")
+          PYEOF
+
+      - name: Nothing-style rounded badge corners
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          edits = [
+              ("final float radius, outlineWidth;",
+               "final float radius, outlineWidth, cornerRadius;"),
+              ("radius = drawRectHeight;",
+               "radius = drawRectHeight;\n      cornerRadius = Screen.dp(4f);"),
+              ("radius = outlineWidth = 0f;",
+               "radius = outlineWidth = cornerRadius = 0f;"),
+              ("if (rectF.width() == rectF.height()) {",
+               "if (false && rectF.width() == rectF.height()) {"),
+              ("float fillingRadius = outlineAffectsBackgroundSize || !haveOutline ? radius : radius - outlineWidth;",
+               "float fillingRadius = outlineAffectsBackgroundSize || !haveOutline ? cornerRadius : cornerRadius - outlineWidth;"),
+          ]
+
+          for old, new in edits:
+              count = content.count(old)
+              if count != 1:
+                  raise SystemExit(f"ERROR: expected 1 match for {old!r}, found {count}")
+              content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("Badge corner radius patched successfully")
+          PYEOF
+
+      - name: Nothing-style sequential typing indicator dots
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int minRadius = Screen.dp(1.25f);\n        int maxRadius = Screen.dp(2.5f);\n        int spacing = Screen.dp(6.5f);\n        cx += (minRadius * 2) * direction;\n        for (int i = 0; i < 3; i++) {\n          long time = (now - TYPING_DURATION_STEP * i) % TYPING_DURATION;\n          float factor = time < TYPING_DURATION_STEP_TIME ? (float) time / (float) TYPING_DURATION_STEP_TIME : 1f - (float) (time - TYPING_DURATION_STEP_TIME) / (float) TYPING_DURATION_STEP_TIME;\n          c.drawCircle(cx, cy, minRadius + (maxRadius - minRadius) * factor, Paints.fillingPaint(color));\n          cx += (spacing) * direction;\n        }\n        return Screen.dp(24f);\n      }"
+
+          new = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int dotRadius = Screen.dp(2.5f);\n        int spacing = Screen.dp(6.5f);\n        cx += (dotRadius * 2) * direction;\n        long stepDuration = 200l;\n        int activeIndex = (int) ((now / stepDuration) % 3);\n        int upcomingColor = 0xFF4D4D4D;\n        int completedColor = 0xFFFFFFFF;\n        for (int i = 0; i < 3; i++) {\n          int dotColor;\n          if (i < activeIndex) {\n            dotColor = completedColor;\n          } else if (i == activeIndex) {\n            dotColor = color;\n          } else {\n            dotColor = upcomingColor;\n          }\n          RectF rectF = Paints.getRectF();\n          rectF.set(cx - dotRadius, cy - dotRadius, cx + dotRadius, cy + dotRadius);\n          c.drawRect(rectF, Paints.fillingPaint(dotColor));\n          cx += (spacing) * direction;\n        }\n        return Screen.dp(24f);\n      }"
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match for typing indicator block, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("Sequential typing indicator patched successfully")
+          PYEOF
+
+      - name: Nothing-style dotted separators
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/src/main/java/org/thunderdog/challegram/widget/ShadowView.java"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = "private static void drawSeparator (Canvas c, int startX, int endX, int y, float alpha) {\n    c.drawRect(startX, y, endX, y + separatorHeight(), Paints.fillingPaint(ColorUtils.alphaColor(alpha, Theme.separatorColor())));\n  }"
+
+          new = "private static void drawSeparator (Canvas c, int startX, int endX, int y, float alpha) {\n    float dotSize = Screen.dp(3f);\n    float gapSize = Screen.dp(3f);\n    float x = startX;\n    Paint dotPaint = Paints.fillingPaint(ColorUtils.alphaColor(alpha, Theme.separatorColor()));\n    while (x < endX) {\n      float dotEnd = Math.min(x + dotSize, endX);\n      c.drawRect(x, y, dotEnd, y + separatorHeight(), dotPaint);\n      x += dotSize + gapSize;\n    }\n  }"
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match for drawSeparator block, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("Dotted separator patched successfully")
+          PYEOF
+
+      - name: Write local.properties and fixed signing configuration
+        working-directory: TGX
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT"
+          # TGX expects keystore.file in local.properties to point to a
+          # separate properties file, not directly to the binary keystore.
+          cat > keystore.properties <<EOF
+          keystore.file=$GITHUB_WORKSPACE/debug.keystore
+          keystore.password=android
+          key.alias=androiddebugkey
+          key.password=android
+          EOF
+
+          cat > local.properties <<EOF
+          sdk.dir=${ANDROID_HOME}
+          keystore.file=keystore.properties
+          app.id=org.telegramx.nothing
+          app.name=Telegram Dot
+          app.download_url=https://github.com/TGX-Android/Telegram-X
+          telegram.api_id=${{ secrets.TG_API_ID }}
+          telegram.api_hash=${{ secrets.TG_API_HASH }}
+          tgx.extension=none
+          EOF
+
+      - name: Run official TGX setup (SDK/NDK/native deps)
+        working-directory: TGX
+        env:
+          TERM: xterm-256color
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT"
+          chmod +x gradlew scripts/*.sh scripts/private/*.sh || true
+          scripts/setup.sh
+
+      - name: Disable EXPERIMENTAL flag
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/build.gradle.kts"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = 'buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())'
+          new = 'buildConfigField("boolean", "EXPERIMENTAL", "false")'
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("EXPERIMENTAL flag disabled successfully")
+          PYEOF
+
+      - name: Apply Google Services plugin
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          # 1) Add classpath to root build.gradle.kts
+          root_path = "build.gradle.kts"
+          with open(root_path, "r", encoding="utf-8") as f:
+              root = f.read()
+          if "com.google.gms:google-services" not in root:
+              marker = "buildscript {"
+              inject = 'buildscript {\n    dependencies {\n        classpath("com.google.gms:google-services:4.4.2")\n    }\n'
+              if marker in root:
+                  root = root.replace(marker, inject, 1)
+                  with open(root_path, "w", encoding="utf-8") as f:
+                      f.write(root)
+                  print("Added google-services classpath to root build.gradle.kts")
+              else:
+                  print("WARNING: buildscript block not found in root build.gradle.kts")
+          else:
+              print("google-services classpath already present in root")
+
+          # 2) Apply plugin in app/build.gradle.kts
+          app_path = "app/build.gradle.kts"
+          with open(app_path, "r", encoding="utf-8") as f:
+              app = f.read()
+          if 'com.google.gms.google-services' not in app:
+              app += '\n\napply(plugin = "com.google.gms.google-services")\n'
+              with open(app_path, "w", encoding="utf-8") as f:
+                  f.write(app)
+              print("Applied google-services plugin in app/build.gradle.kts")
+          else:
+              print("google-services plugin already applied in app/build.gradle.kts")
+          PYEOF
+
+      - name: Add one-time push re-registration and safe diagnostics
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+
+          def replace_once(path, old, new):
+              p = Path(path)
+              content = p.read_text(encoding="utf-8")
+              count = content.count(old)
+              if count != 1:
+                  raise SystemExit(f"ERROR: expected exactly one match in {path}, found {count}: {old[:100]!r}")
+              p.write_text(content.replace(old, new), encoding="utf-8")
+              print(f"Patched {path}")
+
+          # Force one fresh Telegram-side registration after the server-side FCM
+          # service-account credentials were added. Successful registration
+          # persists this revision, so it will not repeat on every launch.
+          settings = "app/src/main/java/org/thunderdog/challegram/telegram/TdlibSettingsManager.java"
+          replace_once(
+              settings,
+              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION);',
+              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION + "|telegram-dot-fcm-reg-v1");'
+          )
+          replace_once(
+              settings,
+              'BuildConfig.TDLIB_VERSION.equals(getRegisteredDeviceTdlibVersion2(accountId)) &&',
+              '(BuildConfig.TDLIB_VERSION + "|telegram-dot-fcm-reg-v1").equals(getRegisteredDeviceTdlibVersion2(accountId)) &&'
+          )
+
+          # Add privacy-safe FCM and Telegram registration diagnostics.
+          tdlib = "app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java"
+          replace_once(
+              tdlib,
+              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {',
+              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {\n      Log.i(Log.TAG_FCM, "Telegram Dot push: registration already current; accountId:%d", accountId);'
+          )
+          replace_once(
+              tdlib,
+              '    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);',
+              '    Log.i(Log.TAG_FCM, "Telegram Dot push: requesting Telegram device registration; accountId:%d", accountId);\n    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);'
+          )
+          replace_once(
+              tdlib,
+              '        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);',
+              '        Log.i(Log.TAG_FCM, "Telegram Dot push: Telegram device registration succeeded; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);\n        TDLib.Tag.notifications("Successfully registered device token; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);'
+          )
+          replace_once(
+              tdlib,
+              '        if (seconds > 60 && isDebugInstance()) {',
+              '        Log.w(Log.TAG_FCM, "Telegram Dot push: Telegram device registration failed; code:%d, message:%s, retryIn:%d, accountId:%d", error.code, error.message, seconds, accountId);\n        if (seconds > 60 && isDebugInstance()) {'
+          )
+
+          listener = "app/src/google/java/org/thunderdog/challegram/service/FirebaseListenerService.java"
+          replace_once(
+              listener,
+              'import org.thunderdog.challegram.TDLib;',
+              'import org.thunderdog.challegram.Log;\nimport org.thunderdog.challegram.TDLib;'
+          )
+          replace_once(
+              listener,
+              '  public void onNewToken (@NonNull String newToken) {\n    PushManagerBridge.onNewToken',
+              '  public void onNewToken (@NonNull String newToken) {\n    Log.i(Log.TAG_FCM, "Telegram Dot FCM: new-token callback received (length:%d)", newToken.length());\n    PushManagerBridge.onNewToken'
+          )
+          replace_once(
+              listener,
+              '    final int ttl = remoteMessage.getTtl();\n    PushManagerBridge.onMessageReceived',
+              '    final int ttl = remoteMessage.getTtl();\n    Log.i(Log.TAG_FCM, "Telegram Dot FCM: message callback received (dataKeys:%s, sentTime:%d, ttl:%d)", remoteMessage.getData().keySet(), sentTime, ttl);\n    PushManagerBridge.onMessageReceived'
+          )
+
+          print("One-time re-registration and privacy-safe push diagnostics applied.")
+          PYEOF
+
+      - name: Disable upstream Telegram X update checks
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+          p = Path("app/src/main/java/org/thunderdog/challegram/util/AppUpdater.java")
+          s = p.read_text()
+          old = "  public void checkForUpdates () {"
+          assert s.count(old) == 1, "Updater entry point not found"
+          s = s.replace(old, old + chr(10) + "    // Telegram Dot is maintained separately." + chr(10) + "    if (true) return;")
+          p.write_text(s)
+          print("Upstream update checks disabled.")
+          PYEOF
+
+      - name: Build debug APK
+        working-directory: TGX
+        env:
+          JAVA_TOOL_OPTIONS: -XX:-UseContainerSupport
+        run: ./gradlew --no-daemon --stacktrace assembleLatestUniversalDebug
+
+      - name: Locate APK and copy to upload directory
+        working-directory: TGX
+        run: |
+          APK_PATH=$(find app/build/outputs -name '*.apk' | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: No APK found!"
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/upload"
+          cp "$APK_PATH" "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+          echo "APK copied from: $APK_PATH"
+          ls -lh "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+
+      - name: Verify APK signature matches the fixed keystore
+        working-directory: TGX
+        run: |
+          set -euo pipefail
+
+          APK_PATH="$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+          test -f "$APK_PATH" || { echo "ERROR: APK missing before signature verification"; exit 1; }
+
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -n "$APKSIGNER" || { echo "ERROR: apksigner not found"; exit 1; }
+
+          EXPECTED_CERT_SHA256=$(keytool -exportcert -alias androiddebugkey \
+            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+            -storepass android | sha256sum | awk '{print toupper($1)}')
+
+          # Pin the known certificate so replacing debug.keystore cannot silently
+          # rotate the app signing identity and break in-place Android updates.
+          PINNED_CERT_SHA256="4F3CFF6EB34E1AAAD6E640A903E42D7284C4996AFCD17D88CA19164D3A03F66C"
+          if [ "$EXPECTED_CERT_SHA256" != "$PINNED_CERT_SHA256" ]; then
+            echo "ERROR: Fixed keystore certificate changed; refusing to publish this APK."
+            echo "Expected pinned certificate: $PINNED_CERT_SHA256"
+            echo "Actual keystore certificate: $EXPECTED_CERT_SHA256"
+            exit 1
+          fi
+
+          APK_CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" | \
+            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')
+
+          if [ -z "$APK_CERT_SHA256" ]; then
+            echo "ERROR: Could not read APK signer certificate"
+            exit 1
+          fi
+
+          echo "Expected signer SHA-256: $EXPECTED_CERT_SHA256"
+          echo "APK signer SHA-256:      $APK_CERT_SHA256"
+
+          if [ "$APK_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "ERROR: APK was not signed with the fixed Telegram Dot keystore"
+            exit 1
+          fi
+
+          echo "APK signature matches the fixed Telegram Dot keystore."
+
+      - name: Debug - check generated Firebase resources
+        working-directory: TGX
+        run: |
+          echo "--- Searching entire build dir for google-services ---"
+          find app/build -iname '*google-services*' 2>/dev/null || echo "nothing found in build dir"
+          echo "--- Checking if plugin is applied in gradle files ---"
+          grep -rn "google-services" app/build.gradle.kts build.gradle.kts settings.gradle.kts 2>/dev/null || echo "plugin not referenced in gradle files"
+          echo "--- End of search ---"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-Dot-debug
+          path: upload/Telegram-Dot.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Extract SHA-256 from keystore
+        run: |
+          keytool -list -v -keystore debug.keystore -storepass android -keypass android
+ "app/src/main/other/themes/Night Blue.tgx-theme"
+          grep -q '^name: "Nothing Mono"
+          python3 - <<'PYEOF'
+          from pathlib import Path
+
+          chats_path = Path("app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java")
+          chats = chats_path.read_text(encoding="utf-8")
+
+          adapter_import = "import org.thunderdog.challegram.component.dialogs.ChatsAdapter;\n"
+          assert chats.count(adapter_import) == 1, "ChatsController import anchor changed"
+          chats = chats.replace(
+              adapter_import,
+              adapter_import + "import org.thunderdog.challegram.component.dialogs.DotFlowChatDecoration;\n",
+              1
+          )
+
+          decoration_anchor = "chatsView.addItemDecoration(new ChatPinSeparatorDecoration(this));"
+          assert chats.count(decoration_anchor) == 1, "chat-list decoration anchor changed"
+          chats = chats.replace(
+              decoration_anchor,
+              decoration_anchor + "\n    chatsView.addItemDecoration(new DotFlowChatDecoration());",
+              1
+          )
+
+          separator_anchor = "boolean needSeparator = true;"
+          assert chats.count(separator_anchor) == 1, "chat separator anchor changed"
+          chats = chats.replace(separator_anchor, "boolean needSeparator = false;", 1)
+          chats_path.write_text(chats, encoding="utf-8")
+
+          main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
+          main = main_path.read_text(encoding="utf-8")
+
+          name_anchor = "return Lang.getString(R.string.Chats);"
+          assert main.count(name_anchor) == 1, "main header title anchor changed"
+          main = main.replace(name_anchor, 'return "DOT";', 1)
+
+          bottom_anchor = "return hasFolders() && !tdlib.settings().displayFoldersAtTop();"
+          assert main.count(bottom_anchor) == 1, "bottom navigation anchor changed"
+          main = main.replace(
+              bottom_anchor,
+              "return !hasFolders() || !tdlib.settings().displayFoldersAtTop();",
+              1
+          )
+
+          filter_anchor = "private boolean useGlobalFilter () {\n    return displayTabsAtBottom();"
+          assert main.count(filter_anchor) == 1, "global filter anchor changed"
+          main = main.replace(
+              filter_anchor,
+              "private boolean useGlobalFilter () {\n    return hasFolders() && displayTabsAtBottom();",
+              1
+          )
+
+          main_path.write_text(main, encoding="utf-8")
+
+          # Keep tab labels readable while using Dot red for the active indicator.
+          main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
+          main = main_path.read_text(encoding="utf-8")
+          filter_method_anchor = "  private void requestChatsFilter (@Filter int requestedFilter, long pagerItemId) {"
+          assert main.count(filter_method_anchor) == 1, "native filter method anchor changed"
+          main = main.replace(filter_method_anchor,
+            "  public void applyDotHomeFilter (int filter) {\n"
+            "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\n"
+            "      requestChatsFilter(filter, MAIN_PAGER_ITEM_ID);\n"
+            "    }\n"
+            "  }\n\n" + filter_method_anchor, 1)
+          main_path.write_text(main, encoding="utf-8")
+          selection_anchor = "headerCell.getTopView().setSelectionColorId(ColorId.headerLightText, .9f);"
+          assert main.count(selection_anchor) == 1, "bottom-tab selection color anchor changed"
+          main = main.replace(
+              selection_anchor,
+              "headerCell.getTopView().setSelectionColorId(ColorId.textNegative, .9f);",
+              1
+          )
+
+          nav_background_anchor = "ViewSupport.setThemedBackground(headerCellView, ColorId.headerLightBackground, this);"
+          assert main.count(nav_background_anchor) == 1, "native bottom bar background anchor changed"
+          main = main.replace(nav_background_anchor, nav_background_anchor + "\n"
+            + "        android.graphics.drawable.GradientDrawable dotNavSurface = new android.graphics.drawable.GradientDrawable();\n"
+            + "        dotNavSurface.setColor(0xFF101010);\n"
+            + "        dotNavSurface.setCornerRadius(Screen.dp(28f));\n"
+            + "        dotNavSurface.setStroke(Screen.dp(1f), 0xFF292929);\n"
+            + "        headerCellView.setBackground(dotNavSurface);\n"
+            + "        headerCellView.setClipToOutline(true);\n"
+            + "        headerCellView.setElevation(Screen.dp(10f));\n"
+            + "        headerCellView.setPadding(Screen.dp(10f), 0, Screen.dp(10f), 0);", 1)
+          bottom_container_anchor = "bottomBar = new FrameLayoutFix(context);"
+          assert main.count(bottom_container_anchor) == 1, "bottom bar container anchor changed"
+          main = main.replace(bottom_container_anchor,
+            bottom_container_anchor + "\n"
+            + "        bottomBar.setClipChildren(false);\n"
+            + "        bottomBar.setClipToPadding(false);\n"
+            + "        bottomBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);\n"
+            + "        shadowView.setVisibility(View.GONE);", 1)
+          bottom_child_anchor = "bottomBar.addView(headerCellView);"
+          assert main.count(bottom_child_anchor) == 1, "bottom bar child anchor changed"
+          main = main.replace(bottom_child_anchor,
+            "bottomBar.addView(headerCellView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, "
+            + "Screen.dp(54f), Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, Screen.dp(18f), 0, Screen.dp(18f), Screen.dp(8f)));", 1)
+
+          main_path.write_text(main, encoding="utf-8")
+
+          # Replace the plain home title with the interactive Dynamic Grid header.
+          header_import = "import org.thunderdog.challegram.navigation.HeaderView;\n"
+          assert main.count(header_import) == 1, "MainController header import anchor changed"
+          main = main.replace(
+              header_import,
+              header_import + "import org.thunderdog.challegram.navigation.DotFlowHeaderView;\n",
+              1
+          )
+
+          field_anchor = "private @Nullable ToggleHeaderView2 toggleHeaderView;\n"
+          assert main.count(field_anchor) == 1, "MainController header field anchor changed"
+          main = main.replace(
+              field_anchor,
+              field_anchor + "  private @Nullable DotFlowHeaderView dotFlowHeaderView;\n",
+              1
+          )
+
+          custom_header_anchor = "      return null;\n    }\n    if (headerCell != null) {"
+          assert main.count(custom_header_anchor) == 1, "MainController custom header anchor changed"
+          main = main.replace(
+              custom_header_anchor,
+              "      if (dotFlowHeaderView == null) {\n"
+              "        dotFlowHeaderView = new DotFlowHeaderView(context, filter -> applyDotHomeFilter(filter));\n"
+              "        addThemeInvalidateListener(dotFlowHeaderView);\n"
+              "      }\n"
+              "      return dotFlowHeaderView;\n"
+              "    }\n"
+              "    if (headerCell != null) {",
+              1
+          )
+
+          main_path.write_text(main, encoding="utf-8")
+          print("Dynamic Grid applied: orbital header, native All/Groups/Channels filters, separated chat cards, and red-accent native bottom tabs.")
+          PYEOF
+
+      - name: Nothing-style rounded badge corners
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          edits = [
+              ("final float radius, outlineWidth;",
+               "final float radius, outlineWidth, cornerRadius;"),
+              ("radius = drawRectHeight;",
+               "radius = drawRectHeight;\n      cornerRadius = Screen.dp(4f);"),
+              ("radius = outlineWidth = 0f;",
+               "radius = outlineWidth = cornerRadius = 0f;"),
+              ("if (rectF.width() == rectF.height()) {",
+               "if (false && rectF.width() == rectF.height()) {"),
+              ("float fillingRadius = outlineAffectsBackgroundSize || !haveOutline ? radius : radius - outlineWidth;",
+               "float fillingRadius = outlineAffectsBackgroundSize || !haveOutline ? cornerRadius : cornerRadius - outlineWidth;"),
+          ]
+
+          for old, new in edits:
+              count = content.count(old)
+              if count != 1:
+                  raise SystemExit(f"ERROR: expected 1 match for {old!r}, found {count}")
+              content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("Badge corner radius patched successfully")
+          PYEOF
+
+      - name: Nothing-style sequential typing indicator dots
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int minRadius = Screen.dp(1.25f);\n        int maxRadius = Screen.dp(2.5f);\n        int spacing = Screen.dp(6.5f);\n        cx += (minRadius * 2) * direction;\n        for (int i = 0; i < 3; i++) {\n          long time = (now - TYPING_DURATION_STEP * i) % TYPING_DURATION;\n          float factor = time < TYPING_DURATION_STEP_TIME ? (float) time / (float) TYPING_DURATION_STEP_TIME : 1f - (float) (time - TYPING_DURATION_STEP_TIME) / (float) TYPING_DURATION_STEP_TIME;\n          c.drawCircle(cx, cy, minRadius + (maxRadius - minRadius) * factor, Paints.fillingPaint(color));\n          cx += (spacing) * direction;\n        }\n        return Screen.dp(24f);\n      }"
+
+          new = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int dotRadius = Screen.dp(2.5f);\n        int spacing = Screen.dp(6.5f);\n        cx += (dotRadius * 2) * direction;\n        long stepDuration = 200l;\n        int activeIndex = (int) ((now / stepDuration) % 3);\n        int upcomingColor = 0xFF4D4D4D;\n        int completedColor = 0xFFFFFFFF;\n        for (int i = 0; i < 3; i++) {\n          int dotColor;\n          if (i < activeIndex) {\n            dotColor = completedColor;\n          } else if (i == activeIndex) {\n            dotColor = color;\n          } else {\n            dotColor = upcomingColor;\n          }\n          RectF rectF = Paints.getRectF();\n          rectF.set(cx - dotRadius, cy - dotRadius, cx + dotRadius, cy + dotRadius);\n          c.drawRect(rectF, Paints.fillingPaint(dotColor));\n          cx += (spacing) * direction;\n        }\n        return Screen.dp(24f);\n      }"
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match for typing indicator block, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("Sequential typing indicator patched successfully")
+          PYEOF
+
+      - name: Nothing-style dotted separators
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/src/main/java/org/thunderdog/challegram/widget/ShadowView.java"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = "private static void drawSeparator (Canvas c, int startX, int endX, int y, float alpha) {\n    c.drawRect(startX, y, endX, y + separatorHeight(), Paints.fillingPaint(ColorUtils.alphaColor(alpha, Theme.separatorColor())));\n  }"
+
+          new = "private static void drawSeparator (Canvas c, int startX, int endX, int y, float alpha) {\n    float dotSize = Screen.dp(3f);\n    float gapSize = Screen.dp(3f);\n    float x = startX;\n    Paint dotPaint = Paints.fillingPaint(ColorUtils.alphaColor(alpha, Theme.separatorColor()));\n    while (x < endX) {\n      float dotEnd = Math.min(x + dotSize, endX);\n      c.drawRect(x, y, dotEnd, y + separatorHeight(), dotPaint);\n      x += dotSize + gapSize;\n    }\n  }"
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match for drawSeparator block, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("Dotted separator patched successfully")
+          PYEOF
+
+      - name: Write local.properties and fixed signing configuration
+        working-directory: TGX
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT"
+          # TGX expects keystore.file in local.properties to point to a
+          # separate properties file, not directly to the binary keystore.
+          cat > keystore.properties <<EOF
+          keystore.file=$GITHUB_WORKSPACE/debug.keystore
+          keystore.password=android
+          key.alias=androiddebugkey
+          key.password=android
+          EOF
+
+          cat > local.properties <<EOF
+          sdk.dir=${ANDROID_HOME}
+          keystore.file=keystore.properties
+          app.id=org.telegramx.nothing
+          app.name=Telegram Dot
+          app.download_url=https://github.com/TGX-Android/Telegram-X
+          telegram.api_id=${{ secrets.TG_API_ID }}
+          telegram.api_hash=${{ secrets.TG_API_HASH }}
+          tgx.extension=none
+          EOF
+
+      - name: Run official TGX setup (SDK/NDK/native deps)
+        working-directory: TGX
+        env:
+          TERM: xterm-256color
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT"
+          chmod +x gradlew scripts/*.sh scripts/private/*.sh || true
+          scripts/setup.sh
+
+      - name: Disable EXPERIMENTAL flag
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/build.gradle.kts"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = 'buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())'
+          new = 'buildConfigField("boolean", "EXPERIMENTAL", "false")'
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("EXPERIMENTAL flag disabled successfully")
+          PYEOF
+
+      - name: Apply Google Services plugin
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          # 1) Add classpath to root build.gradle.kts
+          root_path = "build.gradle.kts"
+          with open(root_path, "r", encoding="utf-8") as f:
+              root = f.read()
+          if "com.google.gms:google-services" not in root:
+              marker = "buildscript {"
+              inject = 'buildscript {\n    dependencies {\n        classpath("com.google.gms:google-services:4.4.2")\n    }\n'
+              if marker in root:
+                  root = root.replace(marker, inject, 1)
+                  with open(root_path, "w", encoding="utf-8") as f:
+                      f.write(root)
+                  print("Added google-services classpath to root build.gradle.kts")
+              else:
+                  print("WARNING: buildscript block not found in root build.gradle.kts")
+          else:
+              print("google-services classpath already present in root")
+
+          # 2) Apply plugin in app/build.gradle.kts
+          app_path = "app/build.gradle.kts"
+          with open(app_path, "r", encoding="utf-8") as f:
+              app = f.read()
+          if 'com.google.gms.google-services' not in app:
+              app += '\n\napply(plugin = "com.google.gms.google-services")\n'
+              with open(app_path, "w", encoding="utf-8") as f:
+                  f.write(app)
+              print("Applied google-services plugin in app/build.gradle.kts")
+          else:
+              print("google-services plugin already applied in app/build.gradle.kts")
+          PYEOF
+
+      - name: Add one-time push re-registration and safe diagnostics
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+
+          def replace_once(path, old, new):
+              p = Path(path)
+              content = p.read_text(encoding="utf-8")
+              count = content.count(old)
+              if count != 1:
+                  raise SystemExit(f"ERROR: expected exactly one match in {path}, found {count}: {old[:100]!r}")
+              p.write_text(content.replace(old, new), encoding="utf-8")
+              print(f"Patched {path}")
+
+          # Force one fresh Telegram-side registration after the server-side FCM
+          # service-account credentials were added. Successful registration
+          # persists this revision, so it will not repeat on every launch.
+          settings = "app/src/main/java/org/thunderdog/challegram/telegram/TdlibSettingsManager.java"
+          replace_once(
+              settings,
+              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION);',
+              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION + "|telegram-dot-fcm-reg-v1");'
+          )
+          replace_once(
+              settings,
+              'BuildConfig.TDLIB_VERSION.equals(getRegisteredDeviceTdlibVersion2(accountId)) &&',
+              '(BuildConfig.TDLIB_VERSION + "|telegram-dot-fcm-reg-v1").equals(getRegisteredDeviceTdlibVersion2(accountId)) &&'
+          )
+
+          # Add privacy-safe FCM and Telegram registration diagnostics.
+          tdlib = "app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java"
+          replace_once(
+              tdlib,
+              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {',
+              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {\n      Log.i(Log.TAG_FCM, "Telegram Dot push: registration already current; accountId:%d", accountId);'
+          )
+          replace_once(
+              tdlib,
+              '    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);',
+              '    Log.i(Log.TAG_FCM, "Telegram Dot push: requesting Telegram device registration; accountId:%d", accountId);\n    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);'
+          )
+          replace_once(
+              tdlib,
+              '        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);',
+              '        Log.i(Log.TAG_FCM, "Telegram Dot push: Telegram device registration succeeded; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);\n        TDLib.Tag.notifications("Successfully registered device token; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);'
+          )
+          replace_once(
+              tdlib,
+              '        if (seconds > 60 && isDebugInstance()) {',
+              '        Log.w(Log.TAG_FCM, "Telegram Dot push: Telegram device registration failed; code:%d, message:%s, retryIn:%d, accountId:%d", error.code, error.message, seconds, accountId);\n        if (seconds > 60 && isDebugInstance()) {'
+          )
+
+          listener = "app/src/google/java/org/thunderdog/challegram/service/FirebaseListenerService.java"
+          replace_once(
+              listener,
+              'import org.thunderdog.challegram.TDLib;',
+              'import org.thunderdog.challegram.Log;\nimport org.thunderdog.challegram.TDLib;'
+          )
+          replace_once(
+              listener,
+              '  public void onNewToken (@NonNull String newToken) {\n    PushManagerBridge.onNewToken',
+              '  public void onNewToken (@NonNull String newToken) {\n    Log.i(Log.TAG_FCM, "Telegram Dot FCM: new-token callback received (length:%d)", newToken.length());\n    PushManagerBridge.onNewToken'
+          )
+          replace_once(
+              listener,
+              '    final int ttl = remoteMessage.getTtl();\n    PushManagerBridge.onMessageReceived',
+              '    final int ttl = remoteMessage.getTtl();\n    Log.i(Log.TAG_FCM, "Telegram Dot FCM: message callback received (dataKeys:%s, sentTime:%d, ttl:%d)", remoteMessage.getData().keySet(), sentTime, ttl);\n    PushManagerBridge.onMessageReceived'
+          )
+
+          print("One-time re-registration and privacy-safe push diagnostics applied.")
+          PYEOF
+
+      - name: Disable upstream Telegram X update checks
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+          p = Path("app/src/main/java/org/thunderdog/challegram/util/AppUpdater.java")
+          s = p.read_text()
+          old = "  public void checkForUpdates () {"
+          assert s.count(old) == 1, "Updater entry point not found"
+          s = s.replace(old, old + chr(10) + "    // Telegram Dot is maintained separately." + chr(10) + "    if (true) return;")
+          p.write_text(s)
+          print("Upstream update checks disabled.")
+          PYEOF
+
+      - name: Build debug APK
+        working-directory: TGX
+        env:
+          JAVA_TOOL_OPTIONS: -XX:-UseContainerSupport
+        run: ./gradlew --no-daemon --stacktrace assembleLatestUniversalDebug
+
+      - name: Locate APK and copy to upload directory
+        working-directory: TGX
+        run: |
+          APK_PATH=$(find app/build/outputs -name '*.apk' | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: No APK found!"
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/upload"
+          cp "$APK_PATH" "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+          echo "APK copied from: $APK_PATH"
+          ls -lh "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+
+      - name: Verify APK signature matches the fixed keystore
+        working-directory: TGX
+        run: |
+          set -euo pipefail
+
+          APK_PATH="$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+          test -f "$APK_PATH" || { echo "ERROR: APK missing before signature verification"; exit 1; }
+
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -n "$APKSIGNER" || { echo "ERROR: apksigner not found"; exit 1; }
+
+          EXPECTED_CERT_SHA256=$(keytool -exportcert -alias androiddebugkey \
+            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+            -storepass android | sha256sum | awk '{print toupper($1)}')
+
+          # Pin the known certificate so replacing debug.keystore cannot silently
+          # rotate the app signing identity and break in-place Android updates.
+          PINNED_CERT_SHA256="4F3CFF6EB34E1AAAD6E640A903E42D7284C4996AFCD17D88CA19164D3A03F66C"
+          if [ "$EXPECTED_CERT_SHA256" != "$PINNED_CERT_SHA256" ]; then
+            echo "ERROR: Fixed keystore certificate changed; refusing to publish this APK."
+            echo "Expected pinned certificate: $PINNED_CERT_SHA256"
+            echo "Actual keystore certificate: $EXPECTED_CERT_SHA256"
+            exit 1
+          fi
+
+          APK_CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" | \
+            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')
+
+          if [ -z "$APK_CERT_SHA256" ]; then
+            echo "ERROR: Could not read APK signer certificate"
+            exit 1
+          fi
+
+          echo "Expected signer SHA-256: $EXPECTED_CERT_SHA256"
+          echo "APK signer SHA-256:      $APK_CERT_SHA256"
+
+          if [ "$APK_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "ERROR: APK was not signed with the fixed Telegram Dot keystore"
+            exit 1
+          fi
+
+          echo "APK signature matches the fixed Telegram Dot keystore."
+
+      - name: Debug - check generated Firebase resources
+        working-directory: TGX
+        run: |
+          echo "--- Searching entire build dir for google-services ---"
+          find app/build -iname '*google-services*' 2>/dev/null || echo "nothing found in build dir"
+          echo "--- Checking if plugin is applied in gradle files ---"
+          grep -rn "google-services" app/build.gradle.kts build.gradle.kts settings.gradle.kts 2>/dev/null || echo "plugin not referenced in gradle files"
+          echo "--- End of search ---"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-Dot-debug
+          path: upload/Telegram-Dot.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Extract SHA-256 from keystore
+        run: |
+          keytool -list -v -keystore debug.keystore -storepass android -keypass android
+ "app/src/main/other/themes/Night Blue.tgx-theme"
 
           python3 - <<'PYEOF'
           from pathlib import Path
