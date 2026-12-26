@@ -1,6 +1,6 @@
 /*
  * Telegram Dot — Dynamic Grid home header.
- * Native Telegram X filters are invoked through the supplied callback.
+ * Native Telegram X folders, filters and search are supplied by MainController.
  */
 package org.thunderdog.challegram.navigation;
 
@@ -21,14 +21,32 @@ import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.tool.Fonts;
 import org.thunderdog.challegram.tool.Screen;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import me.vkryl.android.widget.FrameLayoutFix;
 
 public final class DotFlowHeaderView extends View {
   public interface FilterListener {
     void onFilterSelected(int filter);
+    default void onFolderSelected(int pagerPosition) { }
+    default void onFolderHubRequested() { }
+    default void onSavedMessagesRequested() { }
     default void onMoreFiltersRequested() { }
     default void onSearchRequested() { }
     default void onAdvancedFiltersRequested() { }
+  }
+
+  public static final class FolderItem {
+    public final String title;
+    public final int pagerPosition;
+    public final boolean savedMessages;
+
+    public FolderItem(String title, int pagerPosition, boolean savedMessages) {
+      this.title = title == null ? "" : title;
+      this.pagerPosition = pagerPosition;
+      this.savedMessages = savedMessages;
+    }
   }
 
   private static final int WHITE = 0xFFF4F4F4;
@@ -36,34 +54,47 @@ public final class DotFlowHeaderView extends View {
   private static final int RED = 0xFFD71920;
   private static final int CHIP = 0xFF191919;
   private static final int CHIP_ACTIVE = RED;
+  private static final float HEADER_HEIGHT_DP = 310f;
+  private static final float HUB_CENTER_Y_DP = 54f;
+  private static final float FOLDER_LABEL_TOP_DP = 204f;
+  private static final float FOLDER_TOP_DP = 216f;
+  private static final float FOLDER_BOTTOM_DP = 250f;
+  private static final float FILTER_TOP_DP = 264f;
+  private static final float FILTER_BOTTOM_DP = 300f;
 
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
   private final Paint spherePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint orbitPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Path orbit = new Path();
   private final RectF chip = new RectF();
+  private final RectF folderHubBounds = new RectF();
+  private final ArrayList<FolderItem> folderItems = new ArrayList<>();
+  private final ArrayList<RectF> folderBounds = new ArrayList<>();
   private final FilterListener listener;
-  private int selectedFilter = 0;
-  private final float[] chipLeft = new float[3];
-  private final float[] chipRight = new float[3];
-  private float moreLeft;
-  private float moreRight;
-  private float searchLeft;
-  private float searchRight;
-  private boolean moreFiltersVisible;
-  private long touchDownAt;
+
+  private int selectedFilter;
+  private int selectedFolderPosition;
+  private float folderViewportLeft;
+  private float folderViewportRight;
+  private float folderScroll;
+  private float folderMaxScroll;
+  private float lastTouchX;
   private float touchDownX;
   private float touchDownY;
-  private final float chipTop;
-  private final float chipBottom;
+  private long touchDownAt;
+  private boolean folderRowPressed;
+  private boolean folderRowDragged;
+
+  private final float[] filterLeft = new float[3];
+  private final float[] filterRight = new float[3];
+  private float searchLeft;
+  private float searchRight;
 
   public DotFlowHeaderView(Context context, FilterListener listener) {
     super(context);
     this.listener = listener;
-    chipTop = Screen.dp(204f);
-    chipBottom = Screen.dp(240f);
     setLayoutParams(FrameLayoutFix.newParams(
-      ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(254f), Gravity.TOP
+      ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(HEADER_HEIGHT_DP), Gravity.TOP
     ));
     setWillNotDraw(false);
     setClickable(true);
@@ -72,24 +103,181 @@ public final class DotFlowHeaderView extends View {
     setContentDescription("Telegram Dot home");
   }
 
+  /** Kept for workflow compatibility; the dedicated Folder Orb now owns folder navigation. */
   public void setMoreFiltersVisible(boolean visible) {
-    moreFiltersVisible = visible;
     invalidate();
   }
 
-  public void setSelectedFilter(int filter) {
-    selectedFilter = filter;
+  public void setFolders(List<FolderItem> items, int selectedPagerPosition) {
+    folderItems.clear();
+    if (items != null) {
+      for (FolderItem item : items) {
+        if (item != null && !item.title.isEmpty()) folderItems.add(item);
+      }
+    }
+    selectedFolderPosition = selectedPagerPosition;
+    folderScroll = Math.min(folderScroll, folderMaxScroll);
     invalidate();
+  }
+
+  public void setSelectedFolderPosition(int position) {
+    if (selectedFolderPosition != position) {
+      selectedFolderPosition = position;
+      invalidate();
+    }
+  }
+
+  public void setSelectedFilter(int filter) {
+    if (selectedFilter != filter) {
+      selectedFilter = filter;
+      invalidate();
+    }
+  }
+
+  private void drawFolderOrb(Canvas canvas, boolean rtl, float width) {
+    float cx = rtl ? width - Screen.dp(34f) : Screen.dp(34f);
+    float cy = Screen.dp(HUB_CENTER_Y_DP);
+    float radius = Screen.dp(21f);
+    folderHubBounds.set(cx - radius, cy - radius, cx + radius, cy + radius);
+
+    paint.setStyle(Paint.Style.FILL);
+    paint.setColor(0xFF111111);
+    canvas.drawCircle(cx, cy, radius, paint);
+    paint.setStyle(Paint.Style.STROKE);
+    paint.setStrokeWidth(Screen.dp(1f));
+    paint.setColor(0xFF343434);
+    canvas.drawCircle(cx, cy, radius, paint);
+
+    // Two offset folder outlines form a compact "space switcher" mark.
+    float direction = rtl ? -1f : 1f;
+    RectF back = new RectF(cx - Screen.dp(9f), cy - Screen.dp(7f),
+      cx + Screen.dp(8f), cy + Screen.dp(6f));
+    canvas.drawRoundRect(back, Screen.dp(2f), Screen.dp(2f), paint);
+    Path front = new Path();
+    front.moveTo(cx - direction * Screen.dp(9f), cy - Screen.dp(3f));
+    front.lineTo(cx - direction * Screen.dp(3f), cy - Screen.dp(3f));
+    front.lineTo(cx - direction * Screen.dp(1f), cy - Screen.dp(1f));
+    front.lineTo(cx + direction * Screen.dp(9f), cy - Screen.dp(1f));
+    front.lineTo(cx + direction * Screen.dp(9f), cy + Screen.dp(8f));
+    front.quadTo(cx + direction * Screen.dp(9f), cy + Screen.dp(10f),
+      cx + direction * Screen.dp(7f), cy + Screen.dp(10f));
+    front.lineTo(cx - direction * Screen.dp(7f), cy + Screen.dp(10f));
+    front.quadTo(cx - direction * Screen.dp(9f), cy + Screen.dp(10f),
+      cx - direction * Screen.dp(9f), cy + Screen.dp(8f));
+    front.close();
+    paint.setColor(WHITE);
+    canvas.drawPath(front, paint);
+
+    paint.setStyle(Paint.Style.FILL);
+    paint.setColor(RED);
+    canvas.drawCircle(cx + direction * Screen.dp(11f), cy - Screen.dp(12f),
+      Screen.dp(3f), paint);
+    paint.setStyle(Paint.Style.FILL);
+  }
+
+  private void drawFolderRow(Canvas canvas, boolean rtl, float width) {
+    paint.setTypeface(Fonts.getRobotoMedium());
+    paint.setTextSize(Screen.dp(9f));
+    paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
+    paint.setColor(0xFF777777);
+    canvas.drawText("YOUR SPACES", rtl ? width - Screen.dp(22f) : Screen.dp(22f),
+      Screen.dp(FOLDER_LABEL_TOP_DP), paint);
+
+    folderViewportLeft = Screen.dp(16f);
+    folderViewportRight = width - Screen.dp(16f);
+    float viewportWidth = Math.max(0f, folderViewportRight - folderViewportLeft);
+    float gap = Screen.dp(7f);
+    float[] widths = new float[folderItems.size()];
+    float contentWidth = 0f;
+
+    paint.setTypeface(Fonts.getRobotoRegular());
+    paint.setTextSize(Screen.dp(11f));
+    for (int i = 0; i < folderItems.size(); i++) {
+      widths[i] = Math.max(Screen.dp(58f), paint.measureText(folderItems.get(i).title) + Screen.dp(26f));
+      contentWidth += widths[i] + (i == folderItems.size() - 1 ? 0f : gap);
+    }
+    folderMaxScroll = Math.max(0f, contentWidth - viewportWidth);
+    folderScroll = Math.max(0f, Math.min(folderScroll, folderMaxScroll));
+
+    folderBounds.clear();
+    int save = canvas.save();
+    canvas.clipRect(folderViewportLeft, Screen.dp(FOLDER_TOP_DP - 2f),
+      folderViewportRight, Screen.dp(FOLDER_BOTTOM_DP + 2f));
+    float cursor = rtl ? folderViewportRight + folderScroll : folderViewportLeft - folderScroll;
+
+    for (int i = 0; i < folderItems.size(); i++) {
+      FolderItem item = folderItems.get(i);
+      float left;
+      float right;
+      if (rtl) {
+        right = cursor;
+        left = right - widths[i];
+        cursor = left - gap;
+      } else {
+        left = cursor;
+        right = left + widths[i];
+        cursor = right + gap;
+      }
+
+      RectF bounds = new RectF(left, Screen.dp(FOLDER_TOP_DP), right, Screen.dp(FOLDER_BOTTOM_DP));
+      folderBounds.add(bounds);
+      chip.set(bounds);
+      boolean selected = !item.savedMessages && item.pagerPosition == selectedFolderPosition;
+      paint.setStyle(Paint.Style.FILL);
+      paint.setColor(selected ? CHIP_ACTIVE : CHIP);
+      canvas.drawRoundRect(chip, Screen.dp(17f), Screen.dp(17f), paint);
+
+      paint.setColor(selected ? WHITE : 0xFFCACACA);
+      paint.setTypeface(selected ? Fonts.getRobotoMedium() : Fonts.getRobotoRegular());
+      paint.setTextSize(Screen.dp(11f));
+      paint.setTextAlign(Paint.Align.CENTER);
+      Paint.FontMetrics metrics = paint.getFontMetrics();
+      canvas.drawText(item.title, chip.centerX(),
+        chip.centerY() - (metrics.ascent + metrics.descent) / 2f, paint);
+    }
+    canvas.restoreToCount(save);
+  }
+
+  private void drawFilterRow(Canvas canvas, boolean rtl, float width) {
+    String[] labels = {"All", "Groups", "Channels"};
+    int[] filters = {0, 3, 4};
+    float x = rtl ? width - Screen.dp(22f) : Screen.dp(22f);
+    float gap = Screen.dp(8f);
+    float[] widths = {Screen.dp(48f), Screen.dp(70f), Screen.dp(80f)};
+    paint.setTypeface(Fonts.getRobotoRegular());
+    paint.setTextSize(Screen.dp(11f));
+
+    for (int i = 0; i < labels.length; i++) {
+      float left = rtl ? x - widths[i] : x;
+      float right = rtl ? x : x + widths[i];
+      filterLeft[i] = left;
+      filterRight[i] = right;
+      chip.set(left, Screen.dp(FILTER_TOP_DP), right, Screen.dp(FILTER_BOTTOM_DP));
+      boolean selected = selectedFilter == filters[i];
+      paint.setStyle(Paint.Style.FILL);
+      paint.setColor(selected ? CHIP_ACTIVE : CHIP);
+      canvas.drawRoundRect(chip, Screen.dp(18f), Screen.dp(18f), paint);
+      paint.setColor(selected ? WHITE : 0xFFB7B7B7);
+      paint.setTypeface(selected ? Fonts.getRobotoMedium() : Fonts.getRobotoRegular());
+      paint.setTextAlign(Paint.Align.CENTER);
+      Paint.FontMetrics metrics = paint.getFontMetrics();
+      canvas.drawText(labels[i], chip.centerX(),
+        chip.centerY() - (metrics.ascent + metrics.descent) / 2f, paint);
+      x += rtl ? -(widths[i] + gap) : widths[i] + gap;
+    }
   }
 
   @Override protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
-    final float w = getWidth(), h = getHeight();
-    if (w <= 0 || h <= 0) return;
+    final float width = getWidth();
+    if (width <= 0f || getHeight() <= 0f) return;
     final boolean rtl = Lang.rtl();
     int save = canvas.save();
-    // Deep-black canvas with a luminous orbital object opposite the wordmark.
-    float cx = rtl ? -Screen.dp(8) : w + Screen.dp(8), cy = Screen.dp(178), radius = Screen.dp(120);
+
+    // Deep-black canvas with the existing luminous orbital object.
+    float cx = rtl ? -Screen.dp(8f) : width + Screen.dp(8f);
+    float cy = Screen.dp(178f);
+    float radius = Screen.dp(120f);
     spherePaint.setShader(new RadialGradient(cx, cy, radius * 1.55f,
       new int[] {0x35D71920, 0x18D71920, 0x00000000},
       new float[] {0f, .58f, 1f}, Shader.TileMode.CLAMP));
@@ -99,9 +287,10 @@ public final class DotFlowHeaderView extends View {
       new float[] {0f, .28f, .72f, 1f}, Shader.TileMode.CLAMP));
     canvas.drawCircle(cx, cy, radius, spherePaint);
     spherePaint.setShader(null);
+
     orbit.reset();
-    orbit.addOval(cx - radius - Screen.dp(18), cy - Screen.dp(17),
-      cx + radius + Screen.dp(18), cy + Screen.dp(17), Path.Direction.CW);
+    orbit.addOval(cx - radius - Screen.dp(18f), cy - Screen.dp(17f),
+      cx + radius + Screen.dp(18f), cy + Screen.dp(17f), Path.Direction.CW);
     orbitPaint.setStyle(Paint.Style.STROKE);
     orbitPaint.setStrokeWidth(Screen.dp(1.7f));
     orbitPaint.setColor(0xFF8F1820);
@@ -111,123 +300,139 @@ public final class DotFlowHeaderView extends View {
     canvas.restore();
     paint.setStyle(Paint.Style.FILL);
     paint.setColor(RED);
-    canvas.drawCircle(cx + radius + Screen.dp(4), cy - Screen.dp(4), Screen.dp(3.2f), paint);
-    paint.setColor(0xFF454545);
-    for (int x = 0; x < 5; x++) for (int y = 0; y < 3; y++) {
-      float dotX = rtl ? w - Screen.dp(24 + x * 7) : Screen.dp(24 + x * 7);
-      canvas.drawCircle(dotX, Screen.dp(64 + y * 7), Screen.dp(1.1f), paint);
-    }
+    canvas.drawCircle(cx + radius + Screen.dp(4f), cy - Screen.dp(4f),
+      Screen.dp(3.2f), paint);
+
+    drawFolderOrb(canvas, rtl, width);
 
     // Wordmark and small red signature dot.
     paint.setColor(WHITE);
-    paint.setTypeface(Fonts.getRobotoBold());
-    paint.setTextSize(Screen.dp(25));
-    paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-    float titleX = rtl ? w - Screen.dp(22) : Screen.dp(22);
     paint.setTypeface(Fonts.getRobotoRegular());
-    paint.setTextSize(Screen.dp(25));
+    paint.setTextSize(Screen.dp(25f));
     paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-    canvas.drawText("Telegram", titleX, Screen.dp(111), paint);
+    float titleX = rtl ? width - Screen.dp(22f) : Screen.dp(22f);
+    canvas.drawText("Telegram", titleX, Screen.dp(111f), paint);
 
     paint.setColor(WHITE);
     paint.setTypeface(Fonts.getRobotoBold());
-    paint.setTextSize(Screen.dp(53));
-    canvas.drawText("Dot", titleX, Screen.dp(174), paint);
+    paint.setTextSize(Screen.dp(53f));
+    canvas.drawText("Dot", titleX, Screen.dp(174f), paint);
     float dotWidth = paint.measureText("Dot");
     paint.setColor(RED);
-    canvas.drawCircle(rtl ? titleX - dotWidth - Screen.dp(7) : titleX + dotWidth + Screen.dp(7),
-      Screen.dp(166), Screen.dp(5), paint);
+    canvas.drawCircle(rtl ? titleX - dotWidth - Screen.dp(7f) : titleX + dotWidth + Screen.dp(7f),
+      Screen.dp(166f), Screen.dp(5f), paint);
 
-    // Search remains a real native action, not a decorative glyph.
-    searchLeft = rtl ? Screen.dp(12) : w - Screen.dp(56);
-    searchRight = rtl ? Screen.dp(56) : w - Screen.dp(12);
+    // Search remains a real native action.
+    searchLeft = rtl ? Screen.dp(12f) : width - Screen.dp(56f);
+    searchRight = rtl ? Screen.dp(56f) : width - Screen.dp(12f);
     paint.setColor(WHITE);
     paint.setStyle(Paint.Style.STROKE);
     paint.setStrokeWidth(Screen.dp(1.8f));
-    float searchCx = rtl ? Screen.dp(34) : w - Screen.dp(34);
-    float searchCy = Screen.dp(53);
-    canvas.drawCircle(searchCx, searchCy, Screen.dp(6), paint);
-    canvas.drawLine(searchCx + (rtl ? -Screen.dp(4) : Screen.dp(4)), searchCy + Screen.dp(4),
-      searchCx + (rtl ? -Screen.dp(10) : Screen.dp(10)), searchCy + Screen.dp(10), paint);
+    float searchCx = rtl ? Screen.dp(34f) : width - Screen.dp(34f);
+    float searchCy = Screen.dp(HUB_CENTER_Y_DP);
+    canvas.drawCircle(searchCx, searchCy, Screen.dp(6f), paint);
+    canvas.drawLine(searchCx + (rtl ? -Screen.dp(4f) : Screen.dp(4f)), searchCy + Screen.dp(4f),
+      searchCx + (rtl ? -Screen.dp(10f) : Screen.dp(10f)), searchCy + Screen.dp(10f), paint);
     paint.setStyle(Paint.Style.FILL);
 
-    String[] labels = {"All", "Groups", "Channels"};
-    int[] filters = {0, 3, 4};
-    float x = rtl ? w - Screen.dp(22) : Screen.dp(22);
-    float gap = Screen.dp(8);
-    float[] widths = {Screen.dp(48), Screen.dp(70), Screen.dp(80)};
-    for (int i = 0; i < labels.length; i++) {
-      float left = rtl ? x - widths[i] : x;
-      float right = rtl ? x : x + widths[i];
-      chipLeft[i] = left;
-      chipRight[i] = right;
-      chip.set(left, chipTop, right, chipBottom);
-      paint.setColor(selectedFilter == filters[i] ? CHIP_ACTIVE : CHIP);
-      canvas.drawRoundRect(chip, Screen.dp(17), Screen.dp(17), paint);
-      paint.setColor(selectedFilter == filters[i] ? WHITE : 0xFFB7B7B7);
-      paint.setTextSize(Screen.dp(11));
-      paint.setTypeface(selectedFilter == filters[i] ? Fonts.getRobotoBold() : Fonts.getRobotoRegular());
-      paint.setTextAlign(Paint.Align.CENTER);
-      Paint.FontMetrics fm = paint.getFontMetrics();
-      canvas.drawText(labels[i], chip.centerX(), chip.centerY() - (fm.ascent + fm.descent) / 2, paint);
-      x += rtl ? -(widths[i] + gap) : widths[i] + gap;
-    }
-
-    if (moreFiltersVisible) {
-      float moreWidth = Screen.dp(30);
-      moreLeft = rtl ? x - moreWidth : x;
-      moreRight = rtl ? x : x + moreWidth;
-      chip.set(moreLeft, chipTop, moreRight, chipBottom);
-      paint.setColor(selectedFilter != 0 && selectedFilter != 3 && selectedFilter != 4 ? CHIP_ACTIVE : CHIP);
-      canvas.drawRoundRect(chip, Screen.dp(15), Screen.dp(15), paint);
-      paint.setColor(WHITE);
-      float moreCenter = chip.centerX();
-      for (int i = -1; i <= 1; i++) {
-        canvas.drawCircle(moreCenter + Screen.dp(i * 4), chip.centerY(), Screen.dp(1.35f), paint);
-      }
-    }
+    drawFolderRow(canvas, rtl, width);
+    drawFilterRow(canvas, rtl, width);
     canvas.restoreToCount(save);
   }
 
+  private void clampFolderScroll() {
+    folderScroll = Math.max(0f, Math.min(folderScroll, folderMaxScroll));
+  }
+
   @Override public boolean onTouchEvent(MotionEvent event) {
-    if (event.getAction() == MotionEvent.ACTION_DOWN) {
-      touchDownAt = SystemClock.uptimeMillis();
-      touchDownX = event.getX();
-      touchDownY = event.getY();
-      return true;
-    }
-    if (event.getAction() == MotionEvent.ACTION_UP) {
-      float x = event.getX();
-      float y = event.getY();
-      if (moreFiltersVisible && SystemClock.uptimeMillis() - touchDownAt >= 500L
-          && y >= chipTop && y <= chipBottom
-          && touchDownX >= chipLeft[0] && touchDownX <= chipRight[0]) {
-        if (listener != null) listener.onAdvancedFiltersRequested();
-        performClick();
+    final float x = event.getX();
+    final float y = event.getY();
+    final boolean rtl = Lang.rtl();
+
+    switch (event.getActionMasked()) {
+      case MotionEvent.ACTION_DOWN:
+        touchDownAt = SystemClock.uptimeMillis();
+        touchDownX = lastTouchX = x;
+        touchDownY = y;
+        folderRowPressed = y >= Screen.dp(FOLDER_TOP_DP - 3f) && y <= Screen.dp(FOLDER_BOTTOM_DP + 3f);
+        folderRowDragged = false;
         return true;
-      }
-      if (y >= Screen.dp(30) && y <= Screen.dp(78) && x >= searchLeft && x <= searchRight) {
-        if (listener != null) listener.onSearchRequested();
-        performClick();
-        return true;
-      }
-      if (y >= chipTop && y <= chipBottom) {
-        int[] filters = {0, 3, 4};
-        for (int i = 0; i < 3; i++) {
-          if (x >= chipLeft[i] && x <= chipRight[i]) {
-            selectedFilter = filters[i];
+
+      case MotionEvent.ACTION_MOVE:
+        if (folderRowPressed) {
+          float delta = x - lastTouchX;
+          if (Math.abs(x - touchDownX) >= Screen.dp(5f)) folderRowDragged = true;
+          if (folderRowDragged) {
+            folderScroll += rtl ? -delta : delta;
+            clampFolderScroll();
             invalidate();
-            if (listener != null) listener.onFilterSelected(filters[i]);
-            performClick();
-            return true;
           }
+          lastTouchX = x;
+          return true;
         }
-        if (moreFiltersVisible && x >= moreLeft && x <= moreRight) {
-          if (listener != null) listener.onMoreFiltersRequested();
+        return true;
+
+      case MotionEvent.ACTION_UP:
+        if (folderRowPressed) {
+          if (!folderRowDragged) {
+            for (int i = 0; i < folderBounds.size() && i < folderItems.size(); i++) {
+              if (folderBounds.get(i).contains(x, y)) {
+                FolderItem item = folderItems.get(i);
+                if (listener != null) {
+                  if (item.savedMessages) listener.onSavedMessagesRequested();
+                  else listener.onFolderSelected(item.pagerPosition);
+                }
+                performClick();
+                folderRowPressed = false;
+                return true;
+              }
+            }
+          }
+          folderRowPressed = false;
           performClick();
           return true;
         }
-      }
+
+        // Hold on All opens Telegram X's advanced native filter controls.
+        if (y >= Screen.dp(FILTER_TOP_DP) && y <= Screen.dp(FILTER_BOTTOM_DP)
+            && touchDownY >= Screen.dp(FILTER_TOP_DP) && touchDownY <= Screen.dp(FILTER_BOTTOM_DP)
+            && SystemClock.uptimeMillis() - touchDownAt >= 500L
+            && touchDownX >= filterLeft[0] && touchDownX <= filterRight[0]) {
+          if (listener != null) listener.onAdvancedFiltersRequested();
+          performClick();
+          return true;
+        }
+
+        if (folderHubBounds.contains(x, y)) {
+          if (listener != null) listener.onFolderHubRequested();
+          performClick();
+          return true;
+        }
+
+        if (y >= Screen.dp(30f) && y <= Screen.dp(78f) && x >= searchLeft && x <= searchRight) {
+          if (listener != null) listener.onSearchRequested();
+          performClick();
+          return true;
+        }
+
+        if (y >= Screen.dp(FILTER_TOP_DP) && y <= Screen.dp(FILTER_BOTTOM_DP)) {
+          int[] filters = {0, 3, 4};
+          for (int i = 0; i < 3; i++) {
+            if (x >= filterLeft[i] && x <= filterRight[i]) {
+              selectedFilter = filters[i];
+              invalidate();
+              if (listener != null) listener.onFilterSelected(filters[i]);
+              performClick();
+              return true;
+            }
+          }
+        }
+        return true;
+
+      case MotionEvent.ACTION_CANCEL:
+        folderRowPressed = false;
+        folderRowDragged = false;
+        return true;
     }
     return true;
   }
