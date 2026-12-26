@@ -417,6 +417,7 @@ jobs:
             setCurrentPagerPosition(pagerPosition, true);
             if (dotFlowHeaderView != null) {
               dotFlowHeaderView.setSelectedFolderPosition(pagerPosition);
+              dotFlowHeaderView.setSelectedFilter(FILTER_NONE);
             }
           }
 
@@ -459,7 +460,7 @@ jobs:
             "    if (hasFolders()) showGlobalFilter();\n"
             "  }\n\n"
             "  public void showDotFolderHub () {\n"
-            "    if (!hasFolders()) { showGlobalFilter(); return; }\n"
+
             "    if (headerView == null) return;\n"
             "    MenuMoreWrap menu = new MenuMoreWrap(context, true);\n"
             "    menu.init(getThemeListeners());\n"
@@ -467,8 +468,7 @@ jobs:
             "      PopupLayout popup = PopupLayout.parentOf(v);\n"
             "      popup.hideWindow(true);\n"
             "      int position = (int) v.getTag(R.id.btn_filter);\n"
-            "      applyGlobalFilter(FILTER_NONE);\n"
-            "      setCurrentPagerPosition(position, true);\n"
+            "      selectDotFolder(position);\n"
             "    };\n"
             "    for (int position = 0; position < getPagerItemCount(); position++) {\n"
             "      long pagerItemId = getPagerItemId(position);\n"
