@@ -272,6 +272,66 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
           echo "ProgressComponent files replaced successfully"
 
+      - name: Apply Abstract Flow chat list and navigation
+        working-directory: TGX
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java" app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java
+
+          python3 - <<'PYEOF'
+          from pathlib import Path
+
+          chats_path = Path("app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java")
+          chats = chats_path.read_text(encoding="utf-8")
+
+          adapter_import = "import org.thunderdog.challegram.component.dialogs.ChatsAdapter;\\n"
+          assert chats.count(adapter_import) == 1, "ChatsController import anchor changed"
+          chats = chats.replace(
+              adapter_import,
+              adapter_import + "import org.thunderdog.challegram.component.dialogs.DotFlowChatDecoration;\\n",
+              1
+          )
+
+          decoration_anchor = "chatsView.addItemDecoration(new ChatPinSeparatorDecoration(this));"
+          assert chats.count(decoration_anchor) == 1, "chat-list decoration anchor changed"
+          chats = chats.replace(
+              decoration_anchor,
+              decoration_anchor + "\\n    chatsView.addItemDecoration(new DotFlowChatDecoration());",
+              1
+          )
+
+          separator_anchor = "boolean needSeparator = true;"
+          assert chats.count(separator_anchor) == 1, "chat separator anchor changed"
+          chats = chats.replace(separator_anchor, "boolean needSeparator = false;", 1)
+          chats_path.write_text(chats, encoding="utf-8")
+
+          main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
+          main = main_path.read_text(encoding="utf-8")
+
+          name_anchor = "return Lang.getString(R.string.Chats);"
+          assert main.count(name_anchor) == 1, "main header title anchor changed"
+          main = main.replace(name_anchor, 'return "DOT";', 1)
+
+          bottom_anchor = "return hasFolders() && !tdlib.settings().displayFoldersAtTop();"
+          assert main.count(bottom_anchor) == 1, "bottom navigation anchor changed"
+          main = main.replace(
+              bottom_anchor,
+              "return !hasFolders() || !tdlib.settings().displayFoldersAtTop();",
+              1
+          )
+
+          filter_anchor = "private boolean useGlobalFilter () {\\n    return displayTabsAtBottom();"
+          assert main.count(filter_anchor) == 1, "global filter anchor changed"
+          main = main.replace(
+              filter_anchor,
+              "private boolean useGlobalFilter () {\\n    return hasFolders() && displayTabsAtBottom();",
+              1
+          )
+
+          main_path.write_text(main, encoding="utf-8")
+          print("Abstract Flow applied: custom chat-list spine, no ordinary row separators, DOT header title and native bottom tabs.")
+          PYEOF
+
       - name: Nothing-style rounded badge corners
         working-directory: TGX
         run: |
