@@ -581,10 +581,10 @@ jobs:
           assert main.count(bottom_child_anchor) == 1, "bottom bar child anchor changed"
           main = main.replace(bottom_child_anchor,
             "        bottomBar.addView(headerCellView, FrameLayoutFix.newParams(0, 0, Gravity.BOTTOM));\n"
-            + "        DotBottomNavigationView dotBottomNavigationView = new DotBottomNavigationView(context, index -> {\n"
+            + "        dotBottomNavigationView = new DotBottomNavigationView(context, index -> {\n"
             + "          switch (index) {\n"
             + "            case 0: { int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID); if (mainPosition != NO_POSITION) setCurrentPagerPosition(mainPosition, true); break; }\n"
-            + "            case 1: navigateTo(new CallListController(context, tdlib)); break;\n"
+            + "            case 1: { if (!hasFolders()) setCurrentPagerPosition(POSITION_CALLS, true); else navigateTo(new CallListController(context, tdlib)); break; }\n"
             + "            case 2: navigateTo(new PeopleController(context, tdlib)); break;\n"
             + "            case 3: navigateTo(new SettingsController(context, tdlib)); break;\n"
             + "          }\n"
@@ -605,7 +605,8 @@ jobs:
           assert main.count(field_anchor) == 1, "MainController header field anchor changed"
           main = main.replace(field_anchor,
             field_anchor + "  private @Nullable DotFlowHeaderView dotFlowHeaderView;\n"
-            + "  private @Nullable DotFocusTrayView dotFocusTrayView;\n", 1)
+            + "  private @Nullable DotFocusTrayView dotFocusTrayView;\n"
+            + "  private @Nullable DotBottomNavigationView dotBottomNavigationView;\n", 1)
 
           custom_header_condition = "    if (displayTabsAtBottom()) {\n      if (useGlobalFilter()) {"
           assert main.count(custom_header_condition) == 1, "custom header filter condition changed"
@@ -644,7 +645,8 @@ jobs:
             + "      dotFlowHeaderView.setSelectedFilter(selectedFilter);\n"
             + "      refreshDotFolders();\n"
             + "      refreshDotFocusCount();\n"
-            + "    }", 1)
+            + "    }\n"
+            + "    if (dotBottomNavigationView != null) dotBottomNavigationView.setSelectedIndex(!hasFolders() && position == POSITION_CALLS ? 1 : 0);", 1)
 
           chat_folders_anchor = """  public void onChatFoldersChanged (TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
     if (Settings.instance().chatFoldersEnabled()) {
