@@ -326,6 +326,26 @@ jobs:
               1
           )
 
+          header_height_edits = [
+              ("int marginBottom = top ? 0 : getHeaderHeight();", "int marginBottom = top ? 0 : getDotBottomBarHeight();"),
+              ("int paddingBottom = (displayTabsAtBottom() ? getHeaderHeight() : 0) + extraBottomInsetWithoutIme;", "int paddingBottom = (displayTabsAtBottom() ? getDotBottomBarHeight() : 0) + extraBottomInsetWithoutIme;"),
+              ("Views.setBottomMargin(getViewPager(), getHeaderHeight());", "Views.setBottomMargin(getViewPager(), getDotBottomBarHeight());"),
+              ("float bottomBarOffsetByScroll = (getHeaderHeight() + Screen.dp(2f) + Views.getBottomMargin(bottomBar))", "float bottomBarOffsetByScroll = (getDotBottomBarHeight() + Screen.dp(2f) + Views.getBottomMargin(bottomBar))"),
+              ("int headerHeight = getHeaderHeight();", "int headerHeight = getDotBottomBarHeight();"),
+              ("int bottomMargin = displayTabsAtBottom ? getHeaderHeight() : 0;", "int bottomMargin = displayTabsAtBottom ? getDotBottomBarHeight() : 0;"),
+          ]
+          for old, new in header_height_edits:
+              assert main.count(old) == 1, "header/bottom bar height anchor changed: " + old
+              main = main.replace(old, new, 1)
+
+          header_size_anchor = "  private boolean displayTabsAtBottom () {"
+          assert main.count(header_size_anchor) == 1, "custom header height insertion anchor changed"
+          main = main.replace(header_size_anchor,
+            "  private int getDotBottomBarHeight () { return Screen.dp(56f); }\n\n"
+            + "  @Override protected int getHeaderHeight () { return Screen.dp(254f); }\n"
+            + "  @Override protected int getCustomHeaderHeight () { return Screen.dp(254f); }\n\n"
+            + header_size_anchor, 1)
+
           filter_anchor = "private boolean useGlobalFilter () {\n    return displayTabsAtBottom();"
           assert main.count(filter_anchor) == 1, "global filter anchor changed"
           main = main.replace(
