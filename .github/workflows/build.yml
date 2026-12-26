@@ -1,10 +1,11 @@
-name: Build N-Telegram APK
+name: Build Telegram Dot APK
 
 on:
   workflow_dispatch:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
@@ -50,9 +51,9 @@ jobs:
       - name: Set version code from build number
         working-directory: TGX
         run: |
-          sed -i "s/^version.app=.*/version.app=${{ github.run_number }}/" version.properties
+          sed -i "s/^version.app=.*/version.app=$((1785 + ${{ github.run_number }}))/" version.properties
 
-      - name: Replace launcher icon with custom N-Telegram icon
+      - name: Replace launcher icon with custom Telegram Dot icon
         working-directory: TGX
         run: |
           sudo apt-get update -y && sudo apt-get install -y imagemagick webp
@@ -61,7 +62,7 @@ jobs:
             w=$(identify -format '%w' "$f")
             h=$(identify -format '%h' "$f")
             convert -size "${w}x${h}" xc:black \
-              \( "$GITHUB_WORKSPACE/assets/n_telegram_icon.png" -resize "${w}x${h}" \) \
+              \( "$GITHUB_WORKSPACE/assets/icons/dot_launcher.png" -resize "${w}x${h}" \) \
               -gravity center -compose over -composite "$f"
             echo "Replaced (with black background) $f with size ${w}x${h}"
           done
@@ -71,7 +72,7 @@ jobs:
             h=$(identify -format '%h' "$f")
             inner_w=$(( w * 66 / 100 ))
             inner_h=$(( h * 66 / 100 ))
-            convert "$GITHUB_WORKSPACE/assets/n_telegram_icon.png" -resize "${inner_w}x${inner_h}" \
+            convert "$GITHUB_WORKSPACE/assets/icons/dot_launcher.png" -resize "${inner_w}x${inner_h}" \
               -background none -gravity center -extent "${w}x${h}" "$f"
             echo "Replaced (padded foreground) $f with size ${w}x${h}"
           done
@@ -87,31 +88,628 @@ jobs:
             echo "Removed monochrome line from $f"
           done
 
-      - name: Replace default fonts with custom fonts
+      - name: Install Telegram Dot typography assets
         working-directory: TGX
         run: |
-          cp "$GITHUB_WORKSPACE/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Regular.ttf
-          cp "$GITHUB_WORKSPACE/IBMPlexSansArabic-Regular.ttf" app/src/main/assets/fonts/Roboto-Italic.ttf
-          cp "$GITHUB_WORKSPACE/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Medium.ttf
-          cp "$GITHUB_WORKSPACE/NType82-Regular.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
-          cp "$GITHUB_WORKSPACE/IBMPlexMono-Regular.ttf" app/src/main/assets/fonts/RobotoMono-Regular.ttf
-          echo "Fonts replaced successfully"
+          set -euo pipefail
+          FONT_DIR="app/src/main/assets/fonts/dot"
+          mkdir -p "$FONT_DIR"
+          unzip -o "$GITHUB_WORKSPACE/assets/fonts/IRANSharp-Mobile-Dot.zip" -d "$FONT_DIR"
+
+          # Normalize ZIP folder nesting and validate every required weight.
+          for weight in Light Regular Bold; do
+            target="$FONT_DIR/IRANSharpMobile_${weight}.ttf"
+            source_file=$(find "$FONT_DIR" -type f -name "IRANSharpMobile_${weight}.ttf" -print -quit)
+            test -n "$source_file" || { echo "Missing IranSharp ${weight} font in archive"; exit 1; }
+            if [ "$source_file" != "$target" ]; then cp "$source_file" "$target"; fi
+            test -s "$target"
+          done
+
+          cp "$GITHUB_WORKSPACE/assets/fonts/NType82-Regular.ttf" "$FONT_DIR/NType82-Regular.ttf"
+
+          # Legacy aliases are used only on Android versions before API 29.
+          cp "$FONT_DIR/IRANSharpMobile_Regular.ttf" app/src/main/assets/fonts/Roboto-Regular.ttf
+          cp "$FONT_DIR/IRANSharpMobile_Regular.ttf" app/src/main/assets/fonts/Roboto-Medium.ttf
+          cp "$FONT_DIR/IRANSharpMobile_Bold.ttf" app/src/main/assets/fonts/Roboto-Bold.ttf
+          cp "$FONT_DIR/IRANSharpMobile_Regular.ttf" app/src/main/assets/fonts/Roboto-Italic.ttf
+          cp "$GITHUB_WORKSPACE/assets/fonts/IBMPlexMono-Regular.ttf" app/src/main/assets/fonts/RobotoMono-Regular.ttf
+          test -s "$FONT_DIR/NType82-Regular.ttf"
+          echo "Telegram Dot typography assets installed"
+
+      - name: Patch Telegram Dot script-aware font fallback
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+          
+          path = Path("app/src/main/java/org/thunderdog/challegram/tool/Fonts.java")
+          source = path.read_text(encoding="utf-8")
+          
+          typeface_import = "import android.graphics.Typeface;" + chr(10)
+          font_imports = typeface_import + (
+              "import android.graphics.fonts.Font;" + chr(10)
+              + "import android.graphics.fonts.FontFamily;" + chr(10)
+              + "import android.graphics.fonts.FontStyle;" + chr(10)
+          )
+          if "import android.graphics.fonts.FontFamily;" not in source:
+              assert source.count(typeface_import) == 1, "Typeface import anchor changed"
+              source = source.replace(typeface_import, font_imports, 1)
+          
+          helper = """  private static synchronized Typeface loadDotTypeface (
+              int weight, int slant, String persianAsset, String legacyAsset, @NonNull Future<Typeface> systemFallback
+            ) {
+              boolean firstFont = false;
+              if (needSystemFonts == null) {
+                needSystemFonts = Settings.instance().useSystemFonts();
+                firstFont = true;
+              }
+          
+              if (needSystemFonts) {
+                return systemFallback.getValue();
+              }
+          
+              try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                  AssetManager assets = UI.getContext().getResources().getAssets();
+                  Font latinFont = new Font.Builder(assets, "fonts/dot/NType82-Regular.ttf")
+                    .setWeight(FontStyle.FONT_WEIGHT_NORMAL)
+                    .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
+                    .build();
+                  Font persianFont = new Font.Builder(assets, persianAsset)
+                    .setWeight(weight)
+                    .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
+                    .build();
+                  FontFamily latinFamily = new FontFamily.Builder(latinFont).build();
+                  FontFamily persianFamily = new FontFamily.Builder(persianFont).build();
+                  return new Typeface.CustomFallbackBuilder(latinFamily)
+                    .addCustomFallback(persianFamily)
+                    .setStyle(new FontStyle(weight, slant))
+                    .build();
+                }
+                return loadBuiltinFont(legacyAsset);
+              } catch (Throwable t) {
+                if (firstFont) {
+                  needSystemFonts = true;
+                }
+                Log.e("Unable to load Telegram Dot fonts", t);
+                return systemFallback.getValue();
+              }
+            }
+          
+          """
+          getter_anchor = "  public static Typeface getRobotoRegular () {"
+          assert source.count(getter_anchor) == 1, "Roboto getter anchor changed"
+          if "private static synchronized Typeface loadDotTypeface" not in source:
+              source = source.replace(getter_anchor, helper + getter_anchor, 1)
+          
+          replacements = [
+              (
+                  "  public static Typeface getRobotoRegular () {",
+                  "  public static Typeface getRobotoBold () {",
+                  """  public static Typeface getRobotoRegular () {
+              return robotoRegular != null ? robotoRegular : (robotoRegular = loadDotTypeface(
+                FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT,
+                "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Regular.ttf",
+                () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.NORMAL, Typeface.DEFAULT) : Typeface.DEFAULT
+              ));
+            }
+          
+          """
+              ),
+              (
+                  "  public static Typeface getRobotoBold () {",
+                  "  public static Typeface getRobotoMedium () {",
+                  """  public static Typeface getRobotoBold () {
+              return robotoBold != null ? robotoBold : (robotoBold = loadDotTypeface(
+                FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_UPRIGHT,
+                "fonts/dot/IRANSharpMobile_Bold.ttf", "fonts/Roboto-Bold.ttf",
+                () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.BOLD, Typeface.DEFAULT_BOLD) : Typeface.DEFAULT_BOLD
+              ));
+            }
+          
+          """
+              ),
+              (
+                  "  public static Typeface getRobotoMedium () {",
+                  "  public static Typeface getRobotoItalic () {",
+                  """  public static Typeface getRobotoMedium () {
+              return robotoMedium != null ? robotoMedium : (robotoMedium = loadDotTypeface(
+                500, FontStyle.FONT_SLANT_UPRIGHT,
+                "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Medium.ttf",
+                () -> {
+                  if (LOAD_SANS) {
+                    Typeface typeface = loadSystemFont("sans-serif-medium", Typeface.NORMAL, null);
+                    return typeface != null ? typeface : Typeface.DEFAULT_BOLD;
+                  }
+                  return Typeface.DEFAULT_BOLD;
+                }
+              ));
+            }
+          
+          """
+              ),
+              (
+                  "  public static Typeface getRobotoItalic () {",
+                  "  public static Typeface getRobotoMono () {",
+                  """  public static Typeface getRobotoItalic () {
+              return robotoItalic != null ? robotoItalic : (robotoItalic = loadDotTypeface(
+                FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_ITALIC,
+                "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Italic.ttf",
+                () -> LOAD_SANS
+                  ? loadSystemFont("sans-serif", Typeface.ITALIC, Typeface.defaultFromStyle(Typeface.ITALIC))
+                  : Typeface.defaultFromStyle(Typeface.ITALIC)
+              ));
+            }
+          
+          """
+              )
+          ]
+          
+          for start, end, replacement in replacements:
+              a = source.find(start)
+              b = source.find(end, a + len(start))
+              if a < 0 or b < 0:
+                  raise SystemExit(f"Could not locate getter range: {start}")
+              source = source[:a] + replacement + source[b:]
+          
+          path.write_text(source, encoding="utf-8")
+          print("Telegram Dot font routing patched: system font preference is preserved; API 29+ uses NType82 + IranSharp fallback.")
+          PYEOF
 
       - name: Replace icons with custom linear icon set
         working-directory: TGX
         run: |
-          cp "$GITHUB_WORKSPACE/send.xml" app/src/main/res/drawable/deproko_baseline_send_24.xml
-          cp "$GITHUB_WORKSPACE/mic.xml" app/src/main/res/drawable/deproko_baseline_msg_voice_24.xml
-          cp "$GITHUB_WORKSPACE/paperclip.xml" app/src/main/res/drawable/deproko_baseline_attach_26.xml
-          cp "$GITHUB_WORKSPACE/arrow_left.xml" app/src/main/res/drawable/baseline_arrow_back_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/send.xml" app/src/main/res/drawable/deproko_baseline_send_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/mic.xml" app/src/main/res/drawable/deproko_baseline_msg_voice_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/paperclip.xml" app/src/main/res/drawable/deproko_baseline_attach_26.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/arrow_left.xml" app/src/main/res/drawable/baseline_arrow_back_24.xml
           echo "Icons replaced successfully"
 
       - name: Replace ProgressComponent with dot-matrix version
         working-directory: TGX
         run: |
-          cp "$GITHUB_WORKSPACE/ProgressComponent.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java
-          cp "$GITHUB_WORKSPACE/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
           echo "ProgressComponent files replaced successfully"
+
+      - name: Apply Telegram Dot Dynamic Grid home and navigation
+        working-directory: TGX
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java" app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotBottomNavigationView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotBottomNavigationView.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotFocusTrayView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotFocusTrayView.java
+
+          # Install Nothing Mono as its own selectable theme. Never overwrite upstream Night Blue:
+          # Telegram X generates ThemeNightBlue/ThemeId.NIGHT_BLUE from that built-in theme source.
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/other/themes/Nothing Mono.tgx-theme" "app/src/main/other/themes/Nothing Mono.tgx-theme"
+          grep -q '^id: 12' "app/src/main/other/themes/Nothing Mono.tgx-theme"
+          grep -q 'name: "Nothing Mono"' "app/src/main/other/themes/Nothing Mono.tgx-theme"
+          test -f "app/src/main/other/themes/Night Blue.tgx-theme"
+
+          python3 - <<'PYEOF'
+          from pathlib import Path
+
+          # Preserve Telegram X ForceTouch preview, with a shorter hold threshold.
+          chat_view_path = Path("app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java")
+          chat_view = chat_view_path.read_text(encoding="utf-8")
+          preview_delay_anchor = "  public void setChat (TGChat chat) {"
+          preview_delay_override = """  @Override
+          public long getLongPressDuration () {
+            return Settings.instance().needPreviewChatOnHold() ? 350L : super.getLongPressDuration();
+          }
+
+          """
+          assert chat_view.count(preview_delay_anchor) == 1, "ChatView preview timing anchor changed"
+          assert "import org.thunderdog.challegram.unsorted.Settings;" in chat_view, "ChatView Settings import missing"
+          assert "getLongPressDuration ()" not in chat_view, "ChatView already has a custom long-press duration"
+          chat_view = chat_view.replace(preview_delay_anchor, preview_delay_override + preview_delay_anchor, 1)
+          chat_view_path.write_text(chat_view, encoding="utf-8")
+
+          chats_path = Path("app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java")
+          chats = chats_path.read_text(encoding="utf-8")
+          adapter_import = "import org.thunderdog.challegram.component.dialogs.ChatsAdapter;\n"
+          assert chats.count(adapter_import) == 1, "ChatsController import anchor changed"
+          chats = chats.replace(adapter_import,
+            adapter_import + "import org.thunderdog.challegram.component.dialogs.DotFlowChatDecoration;\n", 1)
+
+          decoration_anchor = "chatsView.addItemDecoration(new ChatPinSeparatorDecoration(this));"
+          assert chats.count(decoration_anchor) == 1, "chat-list decoration anchor changed"
+          chats = chats.replace(decoration_anchor,
+            decoration_anchor + "\n    chatsView.addItemDecoration(new DotFlowChatDecoration());", 1)
+
+          separator_anchor = "boolean needSeparator = true;"
+          assert chats.count(separator_anchor) == 1, "chat separator anchor changed"
+          chats = chats.replace(separator_anchor, "boolean needSeparator = false;", 1)
+          chats_path.write_text(chats, encoding="utf-8")
+
+          main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
+          main = main_path.read_text(encoding="utf-8")
+
+          # The Folder Orb replaces the hamburger; keep DrawerController for account management.
+          back_button_anchor = "  protected int getBackButton () {\n    return BackHeaderButton.TYPE_MENU;\n  }"
+          assert main.count(back_button_anchor) == 1, "MainController hamburger anchor changed"
+          main = main.replace(back_button_anchor,
+            "  protected int getBackButton () {\n    return BackHeaderButton.TYPE_NONE;\n  }", 1)
+
+          name_anchor = "return Lang.getString(R.string.Chats);"
+          assert main.count(name_anchor) == 1, "main header title anchor changed"
+          main = main.replace(name_anchor, 'return "DOT";', 1)
+
+          bottom_anchor = "return hasFolders() && !tdlib.settings().displayFoldersAtTop();"
+          assert main.count(bottom_anchor) == 1, "bottom navigation anchor changed"
+          main = main.replace(bottom_anchor, "return true;", 1)
+
+          filter_anchor = "private boolean useGlobalFilter () {\n    return displayTabsAtBottom();"
+          assert main.count(filter_anchor) == 1, "global filter anchor changed"
+          main = main.replace(filter_anchor,
+            "private boolean useGlobalFilter () {\n    return hasFolders() && displayTabsAtBottom();", 1)
+
+          header_height_edits = [
+            ("int marginBottom = top ? 0 : getHeaderHeight();", "int marginBottom = top ? 0 : getDotBottomBarHeight();"),
+            ("int paddingBottom = (displayTabsAtBottom() ? getHeaderHeight() : 0) + extraBottomInsetWithoutIme;", "int paddingBottom = (displayTabsAtBottom() ? getDotBottomBarHeight() : 0) + extraBottomInsetWithoutIme;"),
+            ("Views.setBottomMargin(getViewPager(), getHeaderHeight());", "Views.setBottomMargin(getViewPager(), getDotBottomBarHeight());"),
+            ("float bottomBarOffsetByScroll = (getHeaderHeight() + Screen.dp(2f) + Views.getBottomMargin(bottomBar))", "float bottomBarOffsetByScroll = (getDotBottomBarHeight() + Screen.dp(2f) + Views.getBottomMargin(bottomBar))"),
+            ("int headerHeight = getHeaderHeight();", "int headerHeight = getDotBottomBarHeight();"),
+            ("int bottomMargin = displayTabsAtBottom ? getHeaderHeight() : 0;", "int bottomMargin = displayTabsAtBottom ? getDotBottomBarHeight() : 0;"),
+          ]
+          for old, new in header_height_edits:
+            assert main.count(old) == 1, "header/bottom bar height anchor changed: " + old
+            main = main.replace(old, new, 1)
+
+          header_size_anchor = "  private boolean displayTabsAtBottom () {"
+          assert main.count(header_size_anchor) == 1, "custom header height insertion anchor changed"
+          main = main.replace(header_size_anchor,
+            "  private int getDotBottomBarHeight () { return Screen.dp(104f); }\n\n"
+            + "  @Override protected int getHeaderHeight () { return Screen.dp(300f); }\n"
+            + "  @Override protected int getCustomHeaderHeight () { return Screen.dp(300f); }\n\n"
+            + header_size_anchor, 1)
+
+          search_anchor = "  private void requestChatsFilter (@Filter int requestedFilter, long pagerItemId) {"
+          assert main.count(search_anchor) == 1, "native filter method anchor changed"
+          main = main.replace(search_anchor,
+            "  public void openDotSearch () {\n"
+            "    if (isFocused()) openSearchMode();\n"
+            "  }\n\n"
+            "  public void applyDotHomeFilter (int filter) {\n"
+            "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\n"
+            "      if (hasFolders() && globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);\n"
+            "      long targetPagerItemId = hasFolders() ? getCurrentPagerItemId() : MAIN_PAGER_ITEM_ID;\n"
+            "      if (targetPagerItemId == 0L) targetPagerItemId = MAIN_PAGER_ITEM_ID;\n"
+            "      requestChatsFilter(filter, targetPagerItemId);\n"
+            "      if (dotFlowHeaderView != null) dotFlowHeaderView.setSelectedFilter(filter);\n"
+            "    }\n"
+            "  }\n\n" + search_anchor, 1)
+
+          folder_methods = """  private boolean creatingDotSavedChat;
+
+          private int getDotUnreadCount (TdApi.ChatList chatList) {
+            if (chatList == null) return 0;
+            int badgeFlags = tdlib.settings().getChatFolderBadgeFlags();
+            boolean countMessages = BitwiseUtils.hasFlag(badgeFlags, Settings.BADGE_FLAG_MESSAGES);
+            boolean includeMuted = BitwiseUtils.hasFlag(badgeFlags, Settings.BADGE_FLAG_MUTED);
+            TdlibCounter counter = tdlib.getCounter(chatList);
+            if (counter == null) return 0;
+            int count = countMessages
+              ? (includeMuted ? counter.messageCount : counter.messageUnmutedCount)
+              : (includeMuted ? counter.chatCount : counter.chatUnmutedCount);
+            if (BitwiseUtils.hasFlag(badgeFlags, Settings.BADGE_FLAG_ARCHIVED) && TD.isChatListMain(chatList)) {
+              TdlibCounter archiveCounter = tdlib.getCounter(ChatPosition.CHAT_LIST_ARCHIVE);
+              if (archiveCounter != null) count += countMessages
+                ? (includeMuted ? archiveCounter.messageCount : archiveCounter.messageUnmutedCount)
+                : (includeMuted ? archiveCounter.chatCount : archiveCounter.chatUnmutedCount);
+            }
+            return Math.max(0, count);
+          }
+
+          private void refreshDotFocusCount () {
+            if (dotFocusTrayView == null) return;
+            TdApi.ChatList activeList = ChatPosition.CHAT_LIST_MAIN;
+            int currentPosition = getCurrentPagerItemPosition();
+            if (hasFolders() && pagerChatLists != null && currentPosition >= 0 && currentPosition < pagerChatLists.size()) {
+              activeList = pagerChatLists.get(currentPosition);
+            }
+            int unread = getDotUnreadCount(activeList);
+            dotFocusTrayView.setUnreadCount(unread);
+            long pagerItemId = hasFolders() && currentPosition >= 0 && currentPosition < getPagerItemCount() ? getPagerItemId(currentPosition) : MAIN_PAGER_ITEM_ID;
+            boolean focusActive = (hasFolders() || currentPosition == POSITION_CHATS) && getSelectedFilter(pagerItemId) == FILTER_UNREAD;
+            dotFocusTrayView.setActive(focusActive);
+          }
+
+          private void openDotFocus () {
+            int currentPosition = getCurrentPagerItemPosition();
+            long pagerItemId = hasFolders() && currentPosition >= 0 && currentPosition < getPagerItemCount() ? getPagerItemId(currentPosition) : MAIN_PAGER_ITEM_ID;
+            if (hasFolders() && globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);
+            requestChatsFilter(FILTER_UNREAD, pagerItemId);
+            if (dotFocusTrayView != null) dotFocusTrayView.setActive(true);
+          }
+
+          private void refreshDotFolders () {
+            if (dotFlowHeaderView == null) return;
+            ArrayList<DotFlowHeaderView.FolderItem> folders = new ArrayList<>();
+            if (!hasFolders() || pagerChatLists == null) {
+              int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID);
+              if (mainPosition != NO_POSITION) {
+                int mainUnread = getDotUnreadCount(ChatPosition.CHAT_LIST_MAIN);
+                folders.add(new DotFlowHeaderView.FolderItem("Telegram", mainPosition, false, mainUnread));
+              }
+              if (tdlib.myUserId() != 0L) folders.add(new DotFlowHeaderView.FolderItem("Saved", -1, true));
+              dotFlowHeaderView.setFolders(folders, getCurrentPagerItemPosition());
+              return;
+            }
+            for (int position = 0; position < getPagerItemCount(); position++) {
+              long pagerItemId = getPagerItemId(position);
+              TdApi.ChatList chatList = pagerChatLists.get(position);
+              CharSequence title;
+              if (TD.isChatListFolder(chatList)) {
+                TdApi.ChatFolderInfo folderInfo = tdlib.chatFolderInfo(((TdApi.ChatListFolder) chatList).chatFolderId);
+                if (folderInfo == null) continue;
+                title = TD.toCharSequence(folderInfo.name);
+              } else if (pagerItemId == MAIN_PAGER_ITEM_ID) {
+                title = "Telegram";
+              } else {
+                title = getMenuSectionName(pagerItemId, position, true, ChatFolderStyle.LABEL_ONLY, true);
+              }
+              if (!TextUtils.isEmpty(title)) {
+                int folderUnread = getDotUnreadCount(chatList);
+                folders.add(new DotFlowHeaderView.FolderItem(title.toString(), position, false, folderUnread));
+              }
+            }
+            if (tdlib.myUserId() != 0L) folders.add(new DotFlowHeaderView.FolderItem("Saved", -1, true));
+            dotFlowHeaderView.setFolders(folders, getCurrentPagerItemPosition());
+          }
+
+          private void selectDotFolder (int pagerPosition) {
+            if (pagerPosition == -1) {
+              openDotSavedMessages();
+              return;
+            }
+            if (pagerPosition < 0 || pagerPosition >= getPagerItemCount()) return;
+            if (hasFolders() && globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);
+            requestChatsFilter(FILTER_NONE, getPagerItemId(pagerPosition));
+            if (dotFlowHeaderView != null) {
+              dotFlowHeaderView.setSelectedFolderPosition(pagerPosition);
+              dotFlowHeaderView.setSelectedFilter(FILTER_NONE);
+            }
+          }
+
+          private void openDotSavedMessages () {
+            final long userId = tdlib.myUserId();
+            if (userId == 0 || creatingDotSavedChat) return;
+            TdApi.Chat savedChat = tdlib.chat(ChatId.fromUserId(userId));
+            if (savedChat != null) {
+              tdlib.ui().openChat(context.navigation().getCurrentStackItem(), savedChat.id, new TdlibUi.ChatOpenParameters());
+              return;
+            }
+            creatingDotSavedChat = true;
+            tdlib.send(new TdApi.CreatePrivateChat(userId, true), (remoteChat, error) -> {
+              if (error != null) {
+                tdlib.ui().post(() -> {
+                  creatingDotSavedChat = false;
+                  if (!isDestroyed() && isFocused()) UI.showError(error);
+                });
+                return;
+              }
+              final long chatId = remoteChat.id;
+              tdlib.ui().post(() -> {
+                creatingDotSavedChat = false;
+                if (!isDestroyed() && isFocused()) {
+                  tdlib.ui().openChat(context.navigation().getCurrentStackItem(), chatId, new TdlibUi.ChatOpenParameters());
+                }
+              });
+            });
+          }
+
+          """ 
+          folder_anchor = "  private void showGlobalFilter () {"
+          assert main.count(folder_anchor) == 1, "native folder popup insertion anchor changed"
+          main = main.replace(folder_anchor, folder_methods + folder_anchor, 1)
+
+          global_anchor = "  private void showGlobalFilter () {"
+          assert main.count(global_anchor) == 1, "global filter menu anchor changed"
+          main = main.replace(global_anchor,
+            "  public void showDotAdvancedFilters () {\n"
+            "    if (hasFolders()) showGlobalFilter();\n"
+            "  }\n\n"
+            "  public void showDotFolderHub () {\n"
+
+            "    if (headerView == null) return;\n"
+            "    MenuMoreWrap menu = new MenuMoreWrap(context, true);\n"
+            "    menu.init(getThemeListeners());\n"
+            "    View.OnClickListener onFolderClick = v -> {\n"
+            "      PopupLayout popup = PopupLayout.parentOf(v);\n"
+            "      if (popup != null) popup.hideWindow(true);\n"
+            "      int position = (int) v.getTag(R.id.btn_filter);\n"
+            "      selectDotFolder(position);\n"
+            "    };\n"
+            "    int nativeFolderCount = hasFolders() && pagerChatLists != null ? getPagerItemCount() : 0;\n"
+            "    for (int position = 0; position < nativeFolderCount; position++) {\n"
+            "      long pagerItemId = getPagerItemId(position);\n"
+            "      TdApi.ChatList chatList = pagerChatLists.get(position);\n"
+            "      CharSequence title;\n"
+            "      if (TD.isChatListFolder(chatList)) {\n"
+            "        TdApi.ChatFolderInfo folderInfo = tdlib.chatFolderInfo(((TdApi.ChatListFolder) chatList).chatFolderId);\n"
+            "        if (folderInfo == null) continue;\n"
+            "        title = TD.toCharSequence(folderInfo.name);\n"
+            "      } else if (pagerItemId == MAIN_PAGER_ITEM_ID) {\n"
+            "        title = \"Telegram\";\n"
+            "      } else {\n"
+            "        title = getMenuSectionName(pagerItemId, position, true, ChatFolderStyle.LABEL_ONLY, true);\n"
+            "      }\n"
+            "      if (TextUtils.isEmpty(title)) continue;\n"
+            "      TextView item = menu.addItem(View.NO_ID, title, 0, null, onFolderClick);\n"
+            "      item.setTag(R.id.btn_filter, position);\n"
+            "    }\n"
+            "    if (nativeFolderCount == 0) {\n"
+            "      int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID);\n"
+            "      if (mainPosition != NO_POSITION) { TextView item = menu.addItem(View.NO_ID, \"Telegram\", 0, null, onFolderClick); item.setTag(R.id.btn_filter, mainPosition); }\n"
+            "    }\n"
+            "    menu.addItem(View.NO_ID, Lang.getString(R.string.EditFolders), R.drawable.baseline_edit_folders_24, null, v -> { PopupLayout popup = PopupLayout.parentOf(v); if (popup != null) popup.hideWindow(true); showChatListOptions(ChatPosition.CHAT_LIST_MAIN); });\n"
+            "    if (tdlib.myUserId() != 0L) menu.addItem(View.NO_ID, Lang.getString(R.string.SavedMessages), 0, null, v -> { PopupLayout popup = PopupLayout.parentOf(v); if (popup != null) popup.hideWindow(true); openDotSavedMessages(); });\n"
+            "    menu.addItem(View.NO_ID, \"Manage accounts\", 0, null, v -> { PopupLayout popup = PopupLayout.parentOf(v); if (popup != null) popup.hideWindow(true); if (context.getDrawer() != null) { context.getDrawer().setShowAccounts(true); context.getDrawer().open(); } });\n"
+            "    menu.setAnchorMode(MenuMoreWrap.ANCHOR_MODE_HEADER);\n"
+            "    menu.setTranslationY(headerView.getTranslationY() + headerView.getCurrentHeaderOffset());\n"
+            "    globalFilterLayout = new PopupLayout(context);\n"
+            "    globalFilterLayout.init(true);\n"
+            "    globalFilterLayout.setNeedRootInsets();\n"
+            "    globalFilterLayout.setOverlayStatusBar(true);\n"
+            "    globalFilterLayout.setDismissListener((popup) -> globalFilterLayout = null);\n"
+            "    globalFilterLayout.showMoreView(menu);\n"
+            "  }\n\n" + global_anchor, 1)
+
+          counter_change_anchor = "    private void dispatchCounterChange (TdApi.ChatList chatList, TdlibCounter counter, boolean areMessages) {\n      runOnUiThreadOptional(() -> {"
+          assert main.count(counter_change_anchor) == 1, "unread counter listener anchor changed"
+          main = main.replace(counter_change_anchor,
+            counter_change_anchor + "\n        refreshDotFocusCount();\n        refreshDotFolders();", 1)
+
+          global_apply_anchor = "globalFilter = filterToApply;"
+          assert main.count(global_apply_anchor) == 1, "global filter state anchor changed"
+          main = main.replace(global_apply_anchor,
+            global_apply_anchor + "\n    if (dotFlowHeaderView != null) dotFlowHeaderView.setSelectedFilter(filterToApply);", 1)
+
+          bottom_container_anchor = "bottomBar = new FrameLayoutFix(context);"
+          assert main.count(bottom_container_anchor) == 1, "bottom bar container anchor changed"
+          main = main.replace(bottom_container_anchor,
+            bottom_container_anchor + "\n"
+            + "        bottomBar.setClipChildren(false);\n"
+            + "        bottomBar.setClipToPadding(false);\n"
+            + "        bottomBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);\n"
+            + "        shadowView.setVisibility(View.GONE);", 1)
+
+          bottom_child_anchor = "bottomBar.addView(headerCellView);"
+          assert main.count(bottom_child_anchor) == 1, "bottom bar child anchor changed"
+          main = main.replace(bottom_child_anchor,
+            "        bottomBar.addView(headerCellView, FrameLayoutFix.newParams(0, 0, Gravity.BOTTOM));\n"
+            + "        dotBottomNavigationView = new DotBottomNavigationView(context, index -> {\n"
+            + "          switch (index) {\n"
+            + "            case 0: { int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID); if (mainPosition != NO_POSITION) setCurrentPagerPosition(mainPosition, true); break; }\n"
+            + "            case 1: { if (!hasFolders()) setCurrentPagerPosition(POSITION_CALLS, true); else navigateTo(new CallListController(context, tdlib)); break; }\n"
+            + "            case 2: navigateTo(new PeopleController(context, tdlib)); break;\n"
+            + "            case 3: navigateTo(new SettingsController(context, tdlib)); break;\n"
+            + "          }\n"
+            + "        });\n"
+            + "        bottomBar.addView(dotBottomNavigationView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(56f), Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM));\n"
+            + "        dotFocusTrayView = new DotFocusTrayView(context, () -> openDotFocus());\n"
+            + "        bottomBar.addView(dotFocusTrayView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(44f), Gravity.CENTER_HORIZONTAL | Gravity.TOP));\n"
+            + "        refreshDotFocusCount();", 1)
+
+          header_import = "import org.thunderdog.challegram.navigation.HeaderView;\n"
+          assert main.count(header_import) == 1, "MainController header import anchor changed"
+          main = main.replace(header_import,
+            header_import + "import org.thunderdog.challegram.navigation.DotFlowHeaderView;\n"
+            + "import org.thunderdog.challegram.navigation.DotBottomNavigationView;\n"
+            + "import org.thunderdog.challegram.navigation.DotFocusTrayView;\n", 1)
+
+          field_anchor = "private @Nullable ToggleHeaderView2 toggleHeaderView;\n"
+          assert main.count(field_anchor) == 1, "MainController header field anchor changed"
+          main = main.replace(field_anchor,
+            field_anchor + "  private @Nullable DotFlowHeaderView dotFlowHeaderView;\n"
+            + "  private @Nullable DotFocusTrayView dotFocusTrayView;\n"
+            + "  private @Nullable DotBottomNavigationView dotBottomNavigationView;\n", 1)
+
+          custom_header_condition = "    if (displayTabsAtBottom()) {\n      if (useGlobalFilter()) {"
+          assert main.count(custom_header_condition) == 1, "custom header filter condition changed"
+          main = main.replace(custom_header_condition,
+            "    if (displayTabsAtBottom()) {\n      if (false && useGlobalFilter()) {", 1)
+
+          custom_header_anchor = "      return null;\n    }\n    if (headerCell != null) {"
+          assert main.count(custom_header_anchor) == 1, "MainController custom header anchor changed"
+          main = main.replace(custom_header_anchor,
+            "      if (dotFlowHeaderView == null) {\n"
+            "        dotFlowHeaderView = new DotFlowHeaderView(context, new DotFlowHeaderView.FilterListener() {\n"
+            "          @Override public void onFilterSelected (int filter) { applyDotHomeFilter(filter); }\n"
+            "          @Override public void onFolderSelected (int position) { selectDotFolder(position); }\n"
+            "          @Override public void onFolderLongPressed (int position) { if (hasFolders() && pagerChatLists != null && position >= 0 && position < pagerChatLists.size()) showChatListOptions(pagerChatLists.get(position)); }\n"
+            "          @Override public void onFolderHubRequested () { showDotFolderHub(); }\n"
+            "          @Override public void onSavedMessagesRequested () { openDotSavedMessages(); }\n"
+            "          @Override public void onMoreFiltersRequested () { showDotFolderHub(); }\n"
+            "          @Override public void onSearchRequested () { openDotSearch(); }\n"
+            "          @Override public void onAdvancedFiltersRequested () { showDotAdvancedFilters(); }\n"
+            "        });\n"
+            "        addThemeInvalidateListener(dotFlowHeaderView);\n"
+            "      }\n"
+            "      dotFlowHeaderView.setMoreFiltersVisible(false);\n"
+            "      refreshDotFolders();\n"
+            "      return dotFlowHeaderView;\n"
+            "    }\n"
+            "    if (headerCell != null) {", 1)
+
+          page_selected_anchor = "  public void onPageSelected (int position, int actualPosition) {"
+          assert main.count(page_selected_anchor) == 1, "pager selection anchor changed"
+          main = main.replace(page_selected_anchor,
+            page_selected_anchor + "\n    if (dotFlowHeaderView != null) {\n"
+            + "      dotFlowHeaderView.setSelectedFolderPosition(position);\n"
+            + "      long selectedPagerItemId = hasFolders() ? getPagerItemId(position) : MAIN_PAGER_ITEM_ID;\n"
+            + "      int selectedFilter = (!hasFolders() && position != POSITION_CHATS) ? FILTER_NONE : getSelectedFilter(selectedPagerItemId);\n"
+            + "      dotFlowHeaderView.setSelectedFilter(selectedFilter);\n"
+            + "      refreshDotFolders();\n"
+            + "      refreshDotFocusCount();\n"
+            + "    }\n"
+            + "    if (dotBottomNavigationView != null) dotBottomNavigationView.setSelectedIndex(!hasFolders() && position == POSITION_CALLS ? 1 : 0);", 1)
+
+          chat_folders_anchor = """  public void onChatFoldersChanged (TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
+    if (Settings.instance().chatFoldersEnabled()) {
+      runOnUiThreadOptional(() ->
+        updatePagerSections(false)
+      );
+    }
+  }"""
+          chat_folders_updated = """  public void onChatFoldersChanged (TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
+    if (Settings.instance().chatFoldersEnabled()) {
+      runOnUiThreadOptional(() -> {
+        updatePagerSections(false);
+        if (!hasFolders()) {
+          globalFilter = FILTER_NONE;
+          pagerChatListFilters.clear();
+          cancelPendingFilter();
+        }
+        refreshDotFolders();
+        refreshDotFocusCount();
+      });
+    }
+  }"""
+          assert main.count(chat_folders_anchor) == 1, "chat-folder change listener anchor changed"
+          main = main.replace(chat_folders_anchor, chat_folders_updated, 1)
+
+          chat_list_anchor = """    public void onChatListStateChanged (Tdlib tdlib, TdApi.ChatList chatList, boolean isEnabled) {
+      updatePagerSections(false);
+    }"""
+          chat_list_updated = """    public void onChatListStateChanged (Tdlib tdlib, TdApi.ChatList chatList, boolean isEnabled) {
+      updatePagerSections(false);
+      refreshDotFolders();
+    }"""
+          assert main.count(chat_list_anchor) == 1, "chat-list state listener anchor changed"
+          main = main.replace(chat_list_anchor, chat_list_updated, 1)
+
+          folders_style_anchor = """  private void onFoldersAppearanceChanged () {
+    if (hasFolders()) {
+      if (!displayTabsAtBottom() && globalFilter != FILTER_NONE) {
+        applyGlobalFilter(FILTER_NONE);
+      }
+      updatePagerSections(false);
+    }
+  }"""
+          folders_style_updated = """  private void onFoldersAppearanceChanged () {
+    if (hasFolders()) {
+      if (!displayTabsAtBottom() && globalFilter != FILTER_NONE) {
+        applyGlobalFilter(FILTER_NONE);
+      }
+      updatePagerSections(false);
+    } else {
+      globalFilter = FILTER_NONE;
+      pagerChatListFilters.clear();
+      cancelPendingFilter();
+    }
+    refreshDotFolders();
+    refreshDotFocusCount();
+  }"""
+          assert main.count(folders_style_anchor) == 1, "folder appearance listener anchor changed"
+          main = main.replace(folders_style_anchor, folders_style_updated, 1)
+
+          main_path.write_text(main, encoding="utf-8")
+          print("Dynamic Grid applied: two-line brand header, live search, native filters, four-icon navigation, folder picker, spaced chat cards, and Nothing Mono AMOLED palette.")
+          PYEOF
 
       - name: Nothing-style rounded badge corners
         working-directory: TGX
@@ -194,14 +792,24 @@ jobs:
           print("Dotted separator patched successfully")
           PYEOF
 
-      - name: Write local.properties (no keystore -> debug signing, experimental build)
+      - name: Write local.properties and fixed signing configuration
         working-directory: TGX
         run: |
           mkdir -p "$ANDROID_SDK_ROOT"
+          # TGX expects keystore.file in local.properties to point to a
+          # separate properties file, not directly to the binary keystore.
+          cat > keystore.properties <<EOF
+          keystore.file=$GITHUB_WORKSPACE/debug.keystore
+          keystore.password=android
+          key.alias=androiddebugkey
+          key.password=android
+          EOF
+
           cat > local.properties <<EOF
           sdk.dir=${ANDROID_HOME}
+          keystore.file=keystore.properties
           app.id=org.telegramx.nothing
-          app.name=N-Telegram
+          app.name=Telegram Dot
           app.download_url=https://github.com/TGX-Android/Telegram-X
           telegram.api_id=${{ secrets.TG_API_ID }}
           telegram.api_hash=${{ secrets.TG_API_HASH }}
@@ -274,6 +882,93 @@ jobs:
               print("google-services plugin already applied in app/build.gradle.kts")
           PYEOF
 
+      - name: Add one-time push re-registration and safe diagnostics
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+
+          def replace_once(path, old, new):
+              p = Path(path)
+              content = p.read_text(encoding="utf-8")
+              count = content.count(old)
+              if count != 1:
+                  raise SystemExit(f"ERROR: expected exactly one match in {path}, found {count}: {old[:100]!r}")
+              p.write_text(content.replace(old, new), encoding="utf-8")
+              print(f"Patched {path}")
+
+          # Force one fresh Telegram-side registration after the server-side FCM
+          # service-account credentials were added. Successful registration
+          # persists this revision, so it will not repeat on every launch.
+          settings = "app/src/main/java/org/thunderdog/challegram/telegram/TdlibSettingsManager.java"
+          replace_once(
+              settings,
+              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION);',
+              'pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION + "|telegram-dot-fcm-reg-v1");'
+          )
+          replace_once(
+              settings,
+              'BuildConfig.TDLIB_VERSION.equals(getRegisteredDeviceTdlibVersion2(accountId)) &&',
+              '(BuildConfig.TDLIB_VERSION + "|telegram-dot-fcm-reg-v1").equals(getRegisteredDeviceTdlibVersion2(accountId)) &&'
+          )
+
+          # Add privacy-safe FCM and Telegram registration diagnostics.
+          tdlib = "app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java"
+          replace_once(
+              tdlib,
+              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {',
+              'if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {\n      Log.i(Log.TAG_FCM, "Telegram Dot push: registration already current; accountId:%d", accountId);'
+          )
+          replace_once(
+              tdlib,
+              '    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);',
+              '    Log.i(Log.TAG_FCM, "Telegram Dot push: requesting Telegram device registration; accountId:%d", accountId);\n    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);'
+          )
+          replace_once(
+              tdlib,
+              '        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);',
+              '        Log.i(Log.TAG_FCM, "Telegram Dot push: Telegram device registration succeeded; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);\n        TDLib.Tag.notifications("Successfully registered device token; accountId:%d, otherUserIdsCount:%d", accountId, otherUserIds.length);'
+          )
+          replace_once(
+              tdlib,
+              '        if (seconds > 60 && isDebugInstance()) {',
+              '        Log.w(Log.TAG_FCM, "Telegram Dot push: Telegram device registration failed; code:%d, message:%s, retryIn:%d, accountId:%d", error.code, error.message, seconds, accountId);\n        if (seconds > 60 && isDebugInstance()) {'
+          )
+
+          listener = "app/src/google/java/org/thunderdog/challegram/service/FirebaseListenerService.java"
+          replace_once(
+              listener,
+              'import org.thunderdog.challegram.TDLib;',
+              'import org.thunderdog.challegram.Log;\nimport org.thunderdog.challegram.TDLib;'
+          )
+          replace_once(
+              listener,
+              '  public void onNewToken (@NonNull String newToken) {\n    PushManagerBridge.onNewToken',
+              '  public void onNewToken (@NonNull String newToken) {\n    Log.i(Log.TAG_FCM, "Telegram Dot FCM: new-token callback received (length:%d)", newToken.length());\n    PushManagerBridge.onNewToken'
+          )
+          replace_once(
+              listener,
+              '    final int ttl = remoteMessage.getTtl();\n    PushManagerBridge.onMessageReceived',
+              '    final int ttl = remoteMessage.getTtl();\n    Log.i(Log.TAG_FCM, "Telegram Dot FCM: message callback received (dataKeys:%s, sentTime:%d, ttl:%d)", remoteMessage.getData().keySet(), sentTime, ttl);\n    PushManagerBridge.onMessageReceived'
+          )
+
+          print("One-time re-registration and privacy-safe push diagnostics applied.")
+          PYEOF
+
+      - name: Disable upstream Telegram X update checks
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+          p = Path("app/src/main/java/org/thunderdog/challegram/util/AppUpdater.java")
+          s = p.read_text()
+          old = "  public void checkForUpdates () {"
+          assert s.count(old) == 1, "Updater entry point not found"
+          s = s.replace(old, old + chr(10) + "    // Telegram Dot is maintained separately." + chr(10) + "    if (true) return;")
+          p.write_text(s)
+          print("Upstream update checks disabled.")
+          PYEOF
+
       - name: Build debug APK
         working-directory: TGX
         env:
@@ -289,9 +984,52 @@ jobs:
             exit 1
           fi
           mkdir -p "$GITHUB_WORKSPACE/upload"
-          cp "$APK_PATH" "$GITHUB_WORKSPACE/upload/N-Telegram.apk"
+          cp "$APK_PATH" "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
           echo "APK copied from: $APK_PATH"
-          ls -lh "$GITHUB_WORKSPACE/upload/N-Telegram.apk"
+          ls -lh "$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+
+      - name: Verify APK signature matches the fixed keystore
+        working-directory: TGX
+        run: |
+          set -euo pipefail
+
+          APK_PATH="$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
+          test -f "$APK_PATH" || { echo "ERROR: APK missing before signature verification"; exit 1; }
+
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -n "$APKSIGNER" || { echo "ERROR: apksigner not found"; exit 1; }
+
+          EXPECTED_CERT_SHA256=$(keytool -exportcert -alias androiddebugkey \
+            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+            -storepass android | sha256sum | awk '{print toupper($1)}')
+
+          # Pin the known certificate so replacing debug.keystore cannot silently
+          # rotate the app signing identity and break in-place Android updates.
+          PINNED_CERT_SHA256="4F3CFF6EB34E1AAAD6E640A903E42D7284C4996AFCD17D88CA19164D3A03F66C"
+          if [ "$EXPECTED_CERT_SHA256" != "$PINNED_CERT_SHA256" ]; then
+            echo "ERROR: Fixed keystore certificate changed; refusing to publish this APK."
+            echo "Expected pinned certificate: $PINNED_CERT_SHA256"
+            echo "Actual keystore certificate: $EXPECTED_CERT_SHA256"
+            exit 1
+          fi
+
+          APK_CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" | \
+            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')
+
+          if [ -z "$APK_CERT_SHA256" ]; then
+            echo "ERROR: Could not read APK signer certificate"
+            exit 1
+          fi
+
+          echo "Expected signer SHA-256: $EXPECTED_CERT_SHA256"
+          echo "APK signer SHA-256:      $APK_CERT_SHA256"
+
+          if [ "$APK_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "ERROR: APK was not signed with the fixed Telegram Dot keystore"
+            exit 1
+          fi
+
+          echo "APK signature matches the fixed Telegram Dot keystore."
 
       - name: Debug - check generated Firebase resources
         working-directory: TGX
@@ -305,8 +1043,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: N-Telegram-debug
-          path: upload/N-Telegram.apk
+          name: Telegram-Dot-debug
+          path: upload/Telegram-Dot.apk
           archive: false
           if-no-files-found: error
 
