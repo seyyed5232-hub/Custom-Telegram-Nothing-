@@ -375,7 +375,7 @@ jobs:
             "  public void applyDotHomeFilter (int filter) {\n"
             "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\n"
             "      if (globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);\n"
-            "      long targetPagerItemId = getCurrentPagerItemId();\n"
+            "      long targetPagerItemId = hasFolders() ? getCurrentPagerItemId() : MAIN_PAGER_ITEM_ID;\n"
             "      if (targetPagerItemId == 0L) targetPagerItemId = MAIN_PAGER_ITEM_ID;\n"
             "      requestChatsFilter(filter, targetPagerItemId);\n"
             "      if (dotFlowHeaderView != null) dotFlowHeaderView.setSelectedFilter(filter);\n"
@@ -394,13 +394,13 @@ jobs:
             TdlibCounter counter = tdlib.getCounter(activeList);
             int unread = counter == null ? 0 : counter.chatCount + counter.markedAsUnreadCount;
             dotFocusTrayView.setUnreadCount(unread);
-            long pagerItemId = getCurrentPagerItemId();
+            long pagerItemId = hasFolders() && currentPosition >= 0 && currentPosition < getPagerItemCount() ? getPagerItemId(currentPosition) : MAIN_PAGER_ITEM_ID;
             dotFocusTrayView.setActive(getSelectedFilter(pagerItemId) == FILTER_UNREAD);
           }
 
           private void openDotFocus () {
-            long pagerItemId = getCurrentPagerItemId();
-            if (pagerItemId == 0L) pagerItemId = MAIN_PAGER_ITEM_ID;
+            int currentPosition = getCurrentPagerItemPosition();
+            long pagerItemId = hasFolders() && currentPosition >= 0 && currentPosition < getPagerItemCount() ? getPagerItemId(currentPosition) : MAIN_PAGER_ITEM_ID;
             applyGlobalFilter(FILTER_NONE);
             requestChatsFilter(FILTER_UNREAD, pagerItemId);
             if (dotFocusTrayView != null) dotFocusTrayView.setActive(true);
@@ -616,7 +616,8 @@ jobs:
           main = main.replace(page_selected_anchor,
             page_selected_anchor + "\n    if (dotFlowHeaderView != null) {\n"
             + "      dotFlowHeaderView.setSelectedFolderPosition(position);\n"
-            + "      dotFlowHeaderView.setSelectedFilter(getSelectedFilter(getPagerItemId(position)));\n"
+            + "      long selectedPagerItemId = hasFolders() ? getPagerItemId(position) : MAIN_PAGER_ITEM_ID;\n"
+            + "      dotFlowHeaderView.setSelectedFilter(getSelectedFilter(selectedPagerItemId));\n"
             + "      refreshDotFolders();\n"
             + "      refreshDotFocusCount();\n"
             + "    }", 1)
