@@ -41,11 +41,17 @@ public final class DotFlowHeaderView extends View {
     public final String title;
     public final int pagerPosition;
     public final boolean savedMessages;
+    public final int unreadCount;
 
     public FolderItem(String title, int pagerPosition, boolean savedMessages) {
+      this(title, pagerPosition, savedMessages, 0);
+    }
+
+    public FolderItem(String title, int pagerPosition, boolean savedMessages, int unreadCount) {
       this.title = title == null ? "" : title;
       this.pagerPosition = pagerPosition;
       this.savedMessages = savedMessages;
+      this.unreadCount = Math.max(0, unreadCount);
     }
   }
 
@@ -54,13 +60,13 @@ public final class DotFlowHeaderView extends View {
   private static final int RED = 0xFFD71920;
   private static final int CHIP = 0xFF191919;
   private static final int CHIP_ACTIVE = RED;
-  private static final float HEADER_HEIGHT_DP = 282f;
+  private static final float HEADER_HEIGHT_DP = 300f;
   private static final float HUB_CENTER_Y_DP = 49f;
-  private static final float FOLDER_LABEL_TOP_DP = 180f;
-  private static final float FOLDER_TOP_DP = 190f;
-  private static final float FOLDER_BOTTOM_DP = 230f;
-  private static final float FILTER_TOP_DP = 240f;
-  private static final float FILTER_BOTTOM_DP = 276f;
+  private static final float FOLDER_LABEL_TOP_DP = 178f;
+  private static final float FOLDER_TOP_DP = 186f;
+  private static final float FOLDER_BOTTOM_DP = 242f;
+  private static final float FILTER_TOP_DP = 252f;
+  private static final float FILTER_BOTTOM_DP = 288f;
 
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
   private final Paint spherePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -193,7 +199,10 @@ public final class DotFlowHeaderView extends View {
     paint.setTypeface(Fonts.getRobotoRegular());
     paint.setTextSize(Screen.dp(11f));
     for (int i = 0; i < folderItems.size(); i++) {
-      widths[i] = Math.max(Screen.dp(58f), paint.measureText(folderItems.get(i).title) + Screen.dp(26f));
+      FolderItem item = folderItems.get(i);
+      float badgeReserve = item.unreadCount > 0 ? Screen.dp(22f) : 0f;
+      widths[i] = Math.max(Screen.dp(116f),
+        Math.min(Screen.dp(140f), paint.measureText(item.title) + Screen.dp(52f) + badgeReserve));
       contentWidth += widths[i] + (i == folderItems.size() - 1 ? 0f : gap);
     }
     folderMaxScroll = Math.max(0f, contentWidth - viewportWidth);
@@ -222,18 +231,80 @@ public final class DotFlowHeaderView extends View {
       RectF bounds = new RectF(left, Screen.dp(FOLDER_TOP_DP), right, Screen.dp(FOLDER_BOTTOM_DP));
       folderBounds.add(bounds);
       chip.set(bounds);
+
       boolean selected = !item.savedMessages && item.pagerPosition == selectedFolderPosition;
       paint.setStyle(Paint.Style.FILL);
-      paint.setColor(selected ? CHIP_ACTIVE : CHIP);
-      canvas.drawRoundRect(chip, Screen.dp(17f), Screen.dp(17f), paint);
+      paint.setColor(selected ? 0xFF2B1114 : 0xFF151515);
+      canvas.drawRoundRect(chip, Screen.dp(13f), Screen.dp(13f), paint);
+      paint.setStyle(Paint.Style.STROKE);
+      paint.setStrokeWidth(Screen.dp(1f));
+      paint.setColor(selected ? RED : 0xFF303030);
+      canvas.drawRoundRect(chip, Screen.dp(13f), Screen.dp(13f), paint);
+      paint.setStyle(Paint.Style.FILL);
 
-      paint.setColor(selected ? WHITE : 0xFFCACACA);
+      float centerY = chip.centerY();
+      float iconCenterX = rtl ? chip.right - Screen.dp(20f) : chip.left + Screen.dp(20f);
+      paint.setStyle(Paint.Style.STROKE);
+      paint.setStrokeWidth(Screen.dp(1.35f));
+      paint.setStrokeCap(Paint.Cap.ROUND);
+      paint.setStrokeJoin(Paint.Join.ROUND);
+      paint.setColor(selected ? RED : 0xFF9A9A9A);
+
+      if (item.savedMessages) {
+        Path bookmark = new Path();
+        bookmark.moveTo(iconCenterX - Screen.dp(6f), centerY - Screen.dp(8f));
+        bookmark.lineTo(iconCenterX + Screen.dp(6f), centerY - Screen.dp(8f));
+        bookmark.lineTo(iconCenterX + Screen.dp(6f), centerY + Screen.dp(8f));
+        bookmark.lineTo(iconCenterX, centerY + Screen.dp(4f));
+        bookmark.lineTo(iconCenterX - Screen.dp(6f), centerY + Screen.dp(8f));
+        bookmark.close();
+        canvas.drawPath(bookmark, paint);
+      } else {
+        RectF folderIcon = new RectF(iconCenterX - Screen.dp(8f), centerY - Screen.dp(5f),
+          iconCenterX + Screen.dp(8f), centerY + Screen.dp(7f));
+        canvas.drawRoundRect(folderIcon, Screen.dp(2f), Screen.dp(2f), paint);
+        canvas.drawLine(iconCenterX - Screen.dp(7f), centerY - Screen.dp(5f),
+          iconCenterX - Screen.dp(3f), centerY - Screen.dp(8f), paint);
+        canvas.drawLine(iconCenterX - Screen.dp(3f), centerY - Screen.dp(8f),
+          iconCenterX + Screen.dp(2f), centerY - Screen.dp(8f), paint);
+      }
+
+      float textLeft = rtl ? chip.left + Screen.dp(10f) : chip.left + Screen.dp(36f);
+      float textRight = rtl ? chip.right - Screen.dp(36f) : chip.right - Screen.dp(10f);
+      if (item.unreadCount > 0) {
+        String badgeText = item.unreadCount > 99 ? "99+" : String.valueOf(item.unreadCount);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setTypeface(Fonts.getRobotoMedium());
+        paint.setTextSize(Screen.dp(9f));
+        float badgeWidth = Math.max(Screen.dp(18f), paint.measureText(badgeText) + Screen.dp(8f));
+        float badgeLeft = rtl ? chip.left + Screen.dp(7f) : chip.right - Screen.dp(7f) - badgeWidth;
+        float badgeRight = badgeLeft + badgeWidth;
+        RectF badge = new RectF(badgeLeft, centerY - Screen.dp(9f), badgeRight, centerY + Screen.dp(9f));
+        paint.setColor(selected ? RED : 0xFF302024);
+        canvas.drawRoundRect(badge, Screen.dp(9f), Screen.dp(9f), paint);
+        paint.setColor(selected ? WHITE : 0xFFE7A7AC);
+        paint.setTextAlign(Paint.Align.CENTER);
+        Paint.FontMetrics badgeMetrics = paint.getFontMetrics();
+        canvas.drawText(badgeText, badge.centerX(),
+          centerY - (badgeMetrics.ascent + badgeMetrics.descent) / 2f, paint);
+        if (rtl) textLeft = badge.right + Screen.dp(6f);
+        else textRight = badge.left - Screen.dp(6f);
+      }
+
+      paint.setStyle(Paint.Style.FILL);
       paint.setTypeface(selected ? Fonts.getRobotoMedium() : Fonts.getRobotoRegular());
       paint.setTextSize(Screen.dp(11f));
-      paint.setTextAlign(Paint.Align.CENTER);
+      paint.setColor(selected ? WHITE : 0xFFD0D0D0);
+      paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
+      float maxTextWidth = Math.max(Screen.dp(12f), textRight - textLeft);
+      int chars = paint.breakText(item.title, true, maxTextWidth, null);
+      String label = chars < item.title.length()
+        ? item.title.substring(0, Math.max(1, chars - 1)) + "…"
+        : item.title;
       Paint.FontMetrics metrics = paint.getFontMetrics();
-      canvas.drawText(item.title, chip.centerX(),
-        chip.centerY() - (metrics.ascent + metrics.descent) / 2f, paint);
+      float labelX = rtl ? textRight : textLeft;
+      canvas.drawText(label, labelX,
+        centerY - (metrics.ascent + metrics.descent) / 2f, paint);
     }
     canvas.restoreToCount(save);
   }
