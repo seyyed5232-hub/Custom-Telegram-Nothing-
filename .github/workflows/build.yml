@@ -651,61 +651,61 @@ jobs:
             + "    if (dotBottomNavigationView != null) dotBottomNavigationView.setSelectedIndex(!hasFolders() && position == POSITION_CALLS ? 1 : 0);", 1)
 
           chat_folders_anchor = """  public void onChatFoldersChanged (TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
-    if (Settings.instance().chatFoldersEnabled()) {
-      runOnUiThreadOptional(() ->
-        updatePagerSections(false)
-      );
-    }
-  }"""
+          if (Settings.instance().chatFoldersEnabled()) {
+          runOnUiThreadOptional(() ->
+          updatePagerSections(false)
+          );
+          }
+          }"""
           chat_folders_updated = """  public void onChatFoldersChanged (TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
-    if (Settings.instance().chatFoldersEnabled()) {
-      runOnUiThreadOptional(() -> {
-        updatePagerSections(false);
-        if (!hasFolders()) {
+          if (Settings.instance().chatFoldersEnabled()) {
+          runOnUiThreadOptional(() -> {
+          updatePagerSections(false);
+          if (!hasFolders()) {
           globalFilter = FILTER_NONE;
           pagerChatListFilters.clear();
           cancelPendingFilter();
-        }
-        refreshDotFolders();
-        refreshDotFocusCount();
-      });
-    }
-  }"""
+          }
+          refreshDotFolders();
+          refreshDotFocusCount();
+          });
+          }
+          }"""
           assert main.count(chat_folders_anchor) == 1, "chat-folder change listener anchor changed"
           main = main.replace(chat_folders_anchor, chat_folders_updated, 1)
 
           chat_list_anchor = """    public void onChatListStateChanged (Tdlib tdlib, TdApi.ChatList chatList, boolean isEnabled) {
-      updatePagerSections(false);
-    }"""
+          updatePagerSections(false);
+          }"""
           chat_list_updated = """    public void onChatListStateChanged (Tdlib tdlib, TdApi.ChatList chatList, boolean isEnabled) {
-      updatePagerSections(false);
-      refreshDotFolders();
-    }"""
+          updatePagerSections(false);
+          refreshDotFolders();
+          }"""
           assert main.count(chat_list_anchor) == 1, "chat-list state listener anchor changed"
           main = main.replace(chat_list_anchor, chat_list_updated, 1)
 
           folders_style_anchor = """  private void onFoldersAppearanceChanged () {
-    if (hasFolders()) {
-      if (!displayTabsAtBottom() && globalFilter != FILTER_NONE) {
-        applyGlobalFilter(FILTER_NONE);
-      }
-      updatePagerSections(false);
-    }
-  }"""
+          if (hasFolders()) {
+          if (!displayTabsAtBottom() && globalFilter != FILTER_NONE) {
+          applyGlobalFilter(FILTER_NONE);
+          }
+          updatePagerSections(false);
+          }
+          }"""
           folders_style_updated = """  private void onFoldersAppearanceChanged () {
-    if (hasFolders()) {
-      if (!displayTabsAtBottom() && globalFilter != FILTER_NONE) {
-        applyGlobalFilter(FILTER_NONE);
-      }
-      updatePagerSections(false);
-    } else {
-      globalFilter = FILTER_NONE;
-      pagerChatListFilters.clear();
-      cancelPendingFilter();
-    }
-    refreshDotFolders();
-    refreshDotFocusCount();
-  }"""
+          if (hasFolders()) {
+          if (!displayTabsAtBottom() && globalFilter != FILTER_NONE) {
+          applyGlobalFilter(FILTER_NONE);
+          }
+          updatePagerSections(false);
+          } else {
+          globalFilter = FILTER_NONE;
+          pagerChatListFilters.clear();
+          cancelPendingFilter();
+          }
+          refreshDotFolders();
+          refreshDotFocusCount();
+          }"""
           assert main.count(folders_style_anchor) == 1, "folder appearance listener anchor changed"
           main = main.replace(folders_style_anchor, folders_style_updated, 1)
 
