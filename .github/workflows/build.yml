@@ -428,7 +428,6 @@ jobs:
           main = main.replace(bottom_child_anchor,
             "        bottomBar.addView(headerCellView, FrameLayoutFix.newParams(0, 0, Gravity.BOTTOM));\n"
             + "        DotBottomNavigationView dotBottomNavigationView = new DotBottomNavigationView(context, index -> {\n"
-            + "        DotBottomNavigationView dotBottomNavigationView = new DotBottomNavigationView(context, index -> {\n"
             + "          switch (index) {\n"
             + "            case 0: { int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID); if (mainPosition != NO_POSITION) setCurrentPagerPosition(mainPosition, true); break; }\n"
             + "            case 1: navigateTo(new CallListController(context, tdlib)); break;\n"
