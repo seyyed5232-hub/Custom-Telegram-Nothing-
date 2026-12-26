@@ -290,6 +290,22 @@ jobs:
           python3 - <<'PYEOF'
           from pathlib import Path
 
+          # Preserve Telegram X ForceTouch preview, with a shorter hold threshold.
+          chat_view_path = Path("app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java")
+          chat_view = chat_view_path.read_text(encoding="utf-8")
+          preview_delay_anchor = "  public void setChat (TGChat chat) {"
+          preview_delay_override = """  @Override
+          public long getLongPressDuration () {
+            return Settings.instance().needPreviewChatOnHold() ? 350L : super.getLongPressDuration();
+          }
+
+          """
+          assert chat_view.count(preview_delay_anchor) == 1, "ChatView preview timing anchor changed"
+          assert "import org.thunderdog.challegram.unsorted.Settings;" in chat_view, "ChatView Settings import missing"
+          assert "getLongPressDuration ()" not in chat_view, "ChatView already has a custom long-press duration"
+          chat_view = chat_view.replace(preview_delay_anchor, preview_delay_override + preview_delay_anchor, 1)
+          chat_view_path.write_text(chat_view, encoding="utf-8")
+
           chats_path = Path("app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java")
           chats = chats_path.read_text(encoding="utf-8")
           adapter_import = "import org.thunderdog.challegram.component.dialogs.ChatsAdapter;\n"
@@ -309,6 +325,12 @@ jobs:
 
           main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
           main = main_path.read_text(encoding="utf-8")
+
+          # The Folder Orb replaces the hamburger; keep DrawerController for account management.
+          back_button_anchor = "  protected int getBackButton () {\n    return BackHeaderButton.TYPE_MENU;\n  }"
+          assert main.count(back_button_anchor) == 1, "MainController hamburger anchor changed"
+          main = main.replace(back_button_anchor,
+            "  protected int getBackButton () {\n    return BackHeaderButton.TYPE_NONE;\n  }", 1)
 
           name_anchor = "return Lang.getString(R.string.Chats);"
           assert main.count(name_anchor) == 1, "main header title anchor changed"
@@ -339,8 +361,8 @@ jobs:
           assert main.count(header_size_anchor) == 1, "custom header height insertion anchor changed"
           main = main.replace(header_size_anchor,
             "  private int getDotBottomBarHeight () { return Screen.dp(56f); }\n\n"
-            + "  @Override protected int getHeaderHeight () { return Screen.dp(254f); }\n"
-            + "  @Override protected int getCustomHeaderHeight () { return Screen.dp(254f); }\n\n"
+            + "  @Override protected int getHeaderHeight () { return Screen.dp(310f); }\n"
+            + "  @Override protected int getCustomHeaderHeight () { return Screen.dp(310f); }\n\n"
             + header_size_anchor, 1)
 
           search_anchor = "  private void requestChatsFilter (@Filter int requestedFilter, long pagerItemId) {"
@@ -352,10 +374,83 @@ jobs:
             "  public void applyDotHomeFilter (int filter) {\n"
             "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\n"
             "      if (globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);\n"
-            "      requestChatsFilter(filter, MAIN_PAGER_ITEM_ID);\n"
+            "      long targetPagerItemId = getCurrentPagerItemId();\n"
+            "      if (targetPagerItemId == 0L) targetPagerItemId = MAIN_PAGER_ITEM_ID;\n"
+            "      requestChatsFilter(filter, targetPagerItemId);\n"
             "      if (dotFlowHeaderView != null) dotFlowHeaderView.setSelectedFilter(filter);\n"
             "    }\n"
             "  }\n\n" + search_anchor, 1)
+
+          folder_methods = """  private boolean creatingDotSavedChat;
+
+          private void refreshDotFolders () {
+            if (dotFlowHeaderView == null || pagerChatLists == null) return;
+            ArrayList<DotFlowHeaderView.FolderItem> folders = new ArrayList<>();
+            for (int position = 0; position < getPagerItemCount(); position++) {
+              long pagerItemId = getPagerItemId(position);
+              TdApi.ChatList chatList = pagerChatLists.get(position);
+              CharSequence title;
+              if (TD.isChatListFolder(chatList)) {
+                TdApi.ChatFolderInfo folderInfo = tdlib.chatFolderInfo(((TdApi.ChatListFolder) chatList).chatFolderId);
+                if (folderInfo == null) continue;
+                title = TD.toCharSequence(folderInfo.name);
+              } else if (pagerItemId == MAIN_PAGER_ITEM_ID) {
+                title = "Telegram";
+              } else {
+                title = getMenuSectionName(pagerItemId, position, true, ChatFolderStyle.LABEL_ONLY, true);
+              }
+              if (!TextUtils.isEmpty(title)) {
+                folders.add(new DotFlowHeaderView.FolderItem(title.toString(), position, false));
+              }
+            }
+            folders.add(new DotFlowHeaderView.FolderItem("Saved", -1, true));
+            dotFlowHeaderView.setFolders(folders, getCurrentPagerItemPosition());
+          }
+
+          private void selectDotFolder (int pagerPosition) {
+            if (pagerPosition == -1) {
+              openDotSavedMessages();
+              return;
+            }
+            if (pagerPosition < 0 || pagerPosition >= getPagerItemCount()) return;
+            applyGlobalFilter(FILTER_NONE);
+            setCurrentPagerPosition(pagerPosition, true);
+            if (dotFlowHeaderView != null) {
+              dotFlowHeaderView.setSelectedFolderPosition(pagerPosition);
+            }
+          }
+
+          private void openDotSavedMessages () {
+            final long userId = tdlib.myUserId();
+            if (userId == 0 || creatingDotSavedChat) return;
+            TdApi.Chat savedChat = tdlib.chat(ChatId.fromUserId(userId));
+            if (savedChat != null) {
+              tdlib.ui().openChat(context.navigation().getCurrentStackItem(), savedChat.id, new TdlibUi.ChatOpenParameters());
+              return;
+            }
+            creatingDotSavedChat = true;
+            tdlib.send(new TdApi.CreatePrivateChat(userId, true), (remoteChat, error) -> {
+              if (error != null) {
+                tdlib.ui().post(() -> {
+                  creatingDotSavedChat = false;
+                  if (!isDestroyed()) UI.showError(error);
+                });
+                return;
+              }
+              final long chatId = remoteChat.id;
+              tdlib.ui().post(() -> {
+                creatingDotSavedChat = false;
+                if (!isDestroyed()) {
+                  tdlib.ui().openChat(context.navigation().getCurrentStackItem(), chatId, new TdlibUi.ChatOpenParameters());
+                }
+              });
+            });
+          }
+
+          """ 
+          folder_anchor = "  private void showGlobalFilter () {"
+          assert main.count(folder_anchor) == 1, "native folder popup insertion anchor changed"
+          main = main.replace(folder_anchor, folder_methods + folder_anchor, 1)
 
           global_anchor = "  private void showGlobalFilter () {"
           assert main.count(global_anchor) == 1, "global filter menu anchor changed"
@@ -363,7 +458,7 @@ jobs:
             "  public void showDotAdvancedFilters () {\n"
             "    if (hasFolders()) showGlobalFilter();\n"
             "  }\n\n"
-            "  public void showDotGlobalFilter () {\n"
+            "  public void showDotFolderHub () {\n"
             "    if (!hasFolders()) { showGlobalFilter(); return; }\n"
             "    if (headerView == null) return;\n"
             "    MenuMoreWrap menu = new MenuMoreWrap(context, true);\n"
@@ -389,6 +484,8 @@ jobs:
             "      TextView item = menu.addItem(View.NO_ID, title, 0, null, onFolderClick);\n"
             "      item.setTag(R.id.btn_filter, position);\n"
             "    }\n"
+            "    menu.addItem(View.NO_ID, Lang.getString(R.string.SavedMessages), 0, null, v -> { PopupLayout popup = PopupLayout.parentOf(v); if (popup != null) popup.hideWindow(true); openDotSavedMessages(); });\n"
+            "    menu.addItem(View.NO_ID, \"Manage accounts\", 0, null, v -> { PopupLayout popup = PopupLayout.parentOf(v); if (popup != null) popup.hideWindow(true); if (context.getDrawer() != null) { context.getDrawer().setShowAccounts(true); context.getDrawer().open(); } });\n"
             "    menu.setAnchorMode(MenuMoreWrap.ANCHOR_MODE_HEADER);\n"
             "    menu.setTranslationY(headerView.getTranslationY() + headerView.getCurrentHeaderOffset());\n"
             "    globalFilterLayout = new PopupLayout(context);\n"
@@ -449,16 +546,76 @@ jobs:
             "      if (dotFlowHeaderView == null) {\n"
             "        dotFlowHeaderView = new DotFlowHeaderView(context, new DotFlowHeaderView.FilterListener() {\n"
             "          @Override public void onFilterSelected (int filter) { applyDotHomeFilter(filter); }\n"
-            "          @Override public void onMoreFiltersRequested () { showDotGlobalFilter(); }\n"
+            "          @Override public void onFolderSelected (int position) { selectDotFolder(position); }\n"
+            "          @Override public void onFolderHubRequested () { showDotFolderHub(); }\n"
+            "          @Override public void onSavedMessagesRequested () { openDotSavedMessages(); }\n"
+            "          @Override public void onMoreFiltersRequested () { showDotFolderHub(); }\n"
             "          @Override public void onSearchRequested () { openDotSearch(); }\n"
             "          @Override public void onAdvancedFiltersRequested () { showDotAdvancedFilters(); }\n"
             "        });\n"
             "        addThemeInvalidateListener(dotFlowHeaderView);\n"
             "      }\n"
-            "      dotFlowHeaderView.setMoreFiltersVisible(hasFolders());\n"
+            "      dotFlowHeaderView.setMoreFiltersVisible(false);\n"
+            "      refreshDotFolders();\n"
             "      return dotFlowHeaderView;\n"
             "    }\n"
             "    if (headerCell != null) {", 1)
+
+          page_selected_anchor = "  public void onPageSelected (int position, int actualPosition) {"
+          assert main.count(page_selected_anchor) == 1, "pager selection anchor changed"
+          main = main.replace(page_selected_anchor,
+            page_selected_anchor + "\n    if (dotFlowHeaderView != null) {\n"
+            + "      dotFlowHeaderView.setSelectedFolderPosition(position);\n"
+            + "      refreshDotFolders();\n"
+            + "    }", 1)
+
+          chat_folders_anchor = """  public void onChatFoldersChanged (TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
+    if (Settings.instance().chatFoldersEnabled()) {
+      runOnUiThreadOptional(() ->
+        updatePagerSections(false)
+      );
+    }
+  }"""
+          chat_folders_updated = """  public void onChatFoldersChanged (TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
+    if (Settings.instance().chatFoldersEnabled()) {
+      runOnUiThreadOptional(() -> {
+        updatePagerSections(false);
+        refreshDotFolders();
+      });
+    }
+  }"""
+          assert main.count(chat_folders_anchor) == 1, "chat-folder change listener anchor changed"
+          main = main.replace(chat_folders_anchor, chat_folders_updated, 1)
+
+          chat_list_anchor = """    public void onChatListStateChanged (Tdlib tdlib, TdApi.ChatList chatList, boolean isEnabled) {
+      updatePagerSections(false);
+    }"""
+          chat_list_updated = """    public void onChatListStateChanged (Tdlib tdlib, TdApi.ChatList chatList, boolean isEnabled) {
+      updatePagerSections(false);
+      refreshDotFolders();
+    }"""
+          assert main.count(chat_list_anchor) == 1, "chat-list state listener anchor changed"
+          main = main.replace(chat_list_anchor, chat_list_updated, 1)
+
+          folders_style_anchor = """  private void onFoldersAppearanceChanged () {
+    if (hasFolders()) {
+      if (!displayTabsAtBottom() && globalFilter != FILTER_NONE) {
+        applyGlobalFilter(FILTER_NONE);
+      }
+      updatePagerSections(false);
+    }
+  }"""
+          folders_style_updated = """  private void onFoldersAppearanceChanged () {
+    if (hasFolders()) {
+      if (!displayTabsAtBottom() && globalFilter != FILTER_NONE) {
+        applyGlobalFilter(FILTER_NONE);
+      }
+      updatePagerSections(false);
+      refreshDotFolders();
+    }
+  }"""
+          assert main.count(folders_style_anchor) == 1, "folder appearance listener anchor changed"
+          main = main.replace(folders_style_anchor, folders_style_updated, 1)
 
           main_path.write_text(main, encoding="utf-8")
           print("Dynamic Grid applied: two-line brand header, live search, native filters, four-icon navigation, folder picker, spaced chat cards, and Nothing Mono AMOLED palette.")
