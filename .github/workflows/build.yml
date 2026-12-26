@@ -414,9 +414,10 @@ jobs:
             }
             if (pagerPosition < 0 || pagerPosition >= getPagerItemCount()) return;
             applyGlobalFilter(FILTER_NONE);
-            setCurrentPagerPosition(pagerPosition, true);
+            requestChatsFilter(FILTER_NONE, getPagerItemId(pagerPosition));
             if (dotFlowHeaderView != null) {
               dotFlowHeaderView.setSelectedFolderPosition(pagerPosition);
+              dotFlowHeaderView.setSelectedFilter(FILTER_NONE);
               dotFlowHeaderView.setSelectedFilter(FILTER_NONE);
             }
           }
@@ -478,9 +479,12 @@ jobs:
             "        TdApi.ChatFolderInfo folderInfo = tdlib.chatFolderInfo(((TdApi.ChatListFolder) chatList).chatFolderId);\n"
             "        if (folderInfo == null) continue;\n"
             "        title = TD.toCharSequence(folderInfo.name);\n"
+            "      } else if (pagerItemId == MAIN_PAGER_ITEM_ID) {\n"
+            "        title = \"Telegram\";\n"
             "      } else {\n"
             "        title = getMenuSectionName(pagerItemId, position, true, ChatFolderStyle.LABEL_ONLY, true);\n"
             "      }\n"
+            "      if (TextUtils.isEmpty(title)) continue;\n"
             "      TextView item = menu.addItem(View.NO_ID, title, 0, null, onFolderClick);\n"
             "      item.setTag(R.id.btn_filter, position);\n"
             "    }\n"
@@ -566,6 +570,7 @@ jobs:
           main = main.replace(page_selected_anchor,
             page_selected_anchor + "\n    if (dotFlowHeaderView != null) {\n"
             + "      dotFlowHeaderView.setSelectedFolderPosition(position);\n"
+            + "      dotFlowHeaderView.setSelectedFilter(getSelectedFilter(getPagerItemId(position)));\n"
             + "      refreshDotFolders();\n"
             + "    }", 1)
 
