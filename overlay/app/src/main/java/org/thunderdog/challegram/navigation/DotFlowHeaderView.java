@@ -30,6 +30,7 @@ public final class DotFlowHeaderView extends View {
   public interface FilterListener {
     void onFilterSelected(int filter);
     default void onFolderSelected(int pagerPosition) { }
+    default void onFolderLongPressed(int pagerPosition) { }
     default void onFolderHubRequested() { }
     default void onSavedMessagesRequested() { }
     default void onMoreFiltersRequested() { }
@@ -446,12 +447,18 @@ public final class DotFlowHeaderView extends View {
       case MotionEvent.ACTION_UP:
         if (folderRowPressed) {
           if (!folderRowDragged) {
+            long holdDuration = SystemClock.uptimeMillis() - touchDownAt;
             for (int i = 0; i < folderBounds.size() && i < folderItems.size(); i++) {
               if (folderBounds.get(i).contains(x, y)) {
                 FolderItem item = folderItems.get(i);
                 if (listener != null) {
-                  if (item.savedMessages) listener.onSavedMessagesRequested();
-                  else listener.onFolderSelected(item.pagerPosition);
+                  if (item.savedMessages) {
+                    listener.onSavedMessagesRequested();
+                  } else if (holdDuration >= 500L) {
+                    listener.onFolderLongPressed(item.pagerPosition);
+                  } else {
+                    listener.onFolderSelected(item.pagerPosition);
+                  }
                 }
                 performClick();
                 folderRowPressed = false;
