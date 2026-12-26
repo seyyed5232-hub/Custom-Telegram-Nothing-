@@ -466,7 +466,7 @@ jobs:
               return;
             }
             if (pagerPosition < 0 || pagerPosition >= getPagerItemCount()) return;
-            applyGlobalFilter(FILTER_NONE);
+            if (hasFolders() && globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);
             requestChatsFilter(FILTER_NONE, getPagerItemId(pagerPosition));
             if (dotFlowHeaderView != null) {
               dotFlowHeaderView.setSelectedFolderPosition(pagerPosition);
