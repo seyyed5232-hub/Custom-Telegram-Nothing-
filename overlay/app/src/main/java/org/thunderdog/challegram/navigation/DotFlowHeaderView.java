@@ -67,10 +67,8 @@ public final class DotFlowHeaderView extends View {
     if (w <= 0 || h <= 0) return;
     final boolean rtl = Lang.rtl();
     int save = canvas.save();
-    if (rtl) { canvas.translate(w, 0); canvas.scale(-1, 1); }
-
-    // Deep-black canvas with a luminous orbital object on the right.
-    float cx = w - Screen.dp(38), cy = Screen.dp(62), radius = Screen.dp(55);
+    // Deep-black canvas with a luminous orbital object opposite the wordmark.
+    float cx = rtl ? Screen.dp(38) : w - Screen.dp(38), cy = Screen.dp(62), radius = Screen.dp(55);
     spherePaint.setShader(new RadialGradient(cx - radius * .28f, cy - radius * .32f, radius * 1.65f,
       new int[] {0xFF5A5A5A, 0xFF242424, 0xFF090909, 0xFF000000},
       new float[] {0f, .28f, .72f, 1f}, Shader.TileMode.CLAMP));
@@ -90,34 +88,40 @@ public final class DotFlowHeaderView extends View {
     paint.setColor(RED);
     canvas.drawCircle(cx + radius + Screen.dp(4), cy - Screen.dp(4), Screen.dp(3.2f), paint);
     paint.setColor(0xFF454545);
-    for (int x = 0; x < 5; x++) for (int y = 0; y < 3; y++)
-      canvas.drawCircle(Screen.dp(24 + x * 7), Screen.dp(23 + y * 7), Screen.dp(1.1f), paint);
+    for (int x = 0; x < 5; x++) for (int y = 0; y < 3; y++) {
+      float dotX = rtl ? w - Screen.dp(24 + x * 7) : Screen.dp(24 + x * 7);
+      canvas.drawCircle(dotX, Screen.dp(23 + y * 7), Screen.dp(1.1f), paint);
+    }
 
     // Wordmark and small red signature dot.
     paint.setColor(WHITE);
     paint.setTypeface(Fonts.getRobotoBold());
     paint.setTextSize(Screen.dp(25));
-    paint.setTextAlign(Paint.Align.LEFT);
-    float titleX = Screen.dp(22), titleY = Screen.dp(72);
+    paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
+    float titleX = rtl ? w - Screen.dp(22) : Screen.dp(22), titleY = Screen.dp(72);
     canvas.drawText("Telegram Dot", titleX, titleY, paint);
     float titleWidth = paint.measureText("Telegram Dot");
     paint.setColor(RED);
-    canvas.drawCircle(titleX + titleWidth + Screen.dp(6), titleY - Screen.dp(7), Screen.dp(3), paint);
+    canvas.drawCircle(rtl ? titleX - titleWidth - Screen.dp(6) : titleX + titleWidth + Screen.dp(6),
+      titleY - Screen.dp(7), Screen.dp(3), paint);
 
     paint.setColor(MUTED);
     paint.setTypeface(Fonts.getRobotoRegular());
     paint.setTextSize(Screen.dp(9));
-    canvas.drawText("YOUR SPACE. YOUR SIGNAL.", Screen.dp(23), Screen.dp(91), paint);
+    paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
+    canvas.drawText("YOUR SPACE. YOUR SIGNAL.", rtl ? w - Screen.dp(23) : Screen.dp(23), Screen.dp(91), paint);
 
     String[] labels = {"All", "Groups", "Channels"};
     int[] filters = {0, 3, 4};
-    float x = Screen.dp(22);
+    float x = rtl ? w - Screen.dp(22) : Screen.dp(22);
     float gap = Screen.dp(8);
     float[] widths = {Screen.dp(55), Screen.dp(82), Screen.dp(91)};
     for (int i = 0; i < labels.length; i++) {
-      chipLeft[i] = x;
-      chipRight[i] = x + widths[i];
-      chip.set(x, chipTop, x + widths[i], chipBottom);
+      float left = rtl ? x - widths[i] : x;
+      float right = rtl ? x : x + widths[i];
+      chipLeft[i] = left;
+      chipRight[i] = right;
+      chip.set(left, chipTop, right, chipBottom);
       paint.setColor(selectedFilter == filters[i] ? CHIP_ACTIVE : CHIP);
       canvas.drawRoundRect(chip, Screen.dp(17), Screen.dp(17), paint);
       paint.setColor(selectedFilter == filters[i] ? WHITE : 0xFFB7B7B7);
@@ -126,7 +130,7 @@ public final class DotFlowHeaderView extends View {
       paint.setTextAlign(Paint.Align.CENTER);
       Paint.FontMetrics fm = paint.getFontMetrics();
       canvas.drawText(labels[i], x + widths[i] / 2, chip.centerY() - (fm.ascent + fm.descent) / 2, paint);
-      x += widths[i] + gap;
+      x += rtl ? -(widths[i] + gap) : widths[i] + gap;
     }
     canvas.restoreToCount(save);
   }
@@ -135,7 +139,6 @@ public final class DotFlowHeaderView extends View {
     if (event.getAction() == MotionEvent.ACTION_UP) {
       float x = event.getX();
       float y = event.getY();
-      if (Lang.rtl()) x = getWidth() - x;
       if (y >= chipTop && y <= chipBottom) {
         int[] filters = {0, 3, 4};
         for (int i = 0; i < 3; i++) {
