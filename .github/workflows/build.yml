@@ -407,8 +407,17 @@ jobs:
           }
 
           private void refreshDotFolders () {
-            if (dotFlowHeaderView == null || pagerChatLists == null) return;
+            if (dotFlowHeaderView == null) return;
             ArrayList<DotFlowHeaderView.FolderItem> folders = new ArrayList<>();
+            if (!hasFolders() || pagerChatLists == null) {
+              int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID);
+              if (mainPosition != NO_POSITION) {
+                folders.add(new DotFlowHeaderView.FolderItem("Telegram", mainPosition, false));
+              }
+              folders.add(new DotFlowHeaderView.FolderItem("Saved", -1, true));
+              dotFlowHeaderView.setFolders(folders, getCurrentPagerItemPosition());
+              return;
+            }
             for (int position = 0; position < getPagerItemCount(); position++) {
               long pagerItemId = getPagerItemId(position);
               TdApi.ChatList chatList = pagerChatLists.get(position);
@@ -494,7 +503,8 @@ jobs:
             "      int position = (int) v.getTag(R.id.btn_filter);\n"
             "      selectDotFolder(position);\n"
             "    };\n"
-            "    for (int position = 0; position < getPagerItemCount(); position++) {\n"
+            "    int nativeFolderCount = hasFolders() && pagerChatLists != null ? getPagerItemCount() : 0;\n"
+            "    for (int position = 0; position < nativeFolderCount; position++) {\n"
             "      long pagerItemId = getPagerItemId(position);\n"
             "      TdApi.ChatList chatList = pagerChatLists.get(position);\n"
             "      CharSequence title;\n"
@@ -510,6 +520,10 @@ jobs:
             "      if (TextUtils.isEmpty(title)) continue;\n"
             "      TextView item = menu.addItem(View.NO_ID, title, 0, null, onFolderClick);\n"
             "      item.setTag(R.id.btn_filter, position);\n"
+            "    }\n"
+            "    if (nativeFolderCount == 0) {\n"
+            "      int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID);\n"
+            "      if (mainPosition != NO_POSITION) { TextView item = menu.addItem(View.NO_ID, \"Telegram\", 0, null, onFolderClick); item.setTag(R.id.btn_filter, mainPosition); }\n"
             "    }\n"
             "    menu.addItem(View.NO_ID, Lang.getString(R.string.SavedMessages), 0, null, v -> { PopupLayout popup = PopupLayout.parentOf(v); if (popup != null) popup.hideWindow(true); openDotSavedMessages(); });\n"
             "    menu.addItem(View.NO_ID, \"Manage accounts\", 0, null, v -> { PopupLayout popup = PopupLayout.parentOf(v); if (popup != null) popup.hideWindow(true); if (context.getDrawer() != null) { context.getDrawer().setShowAccounts(true); context.getDrawer().open(); } });\n"
