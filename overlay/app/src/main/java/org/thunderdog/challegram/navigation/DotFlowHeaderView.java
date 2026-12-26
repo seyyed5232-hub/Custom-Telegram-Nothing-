@@ -155,7 +155,7 @@ public final class DotFlowHeaderView extends View {
       moreLeft = rtl ? x - moreWidth : x;
       moreRight = rtl ? x : x + moreWidth;
       chip.set(moreLeft, chipTop, moreRight, chipBottom);
-      paint.setColor(CHIP);
+      paint.setColor(selectedFilter != 0 && selectedFilter != 3 && selectedFilter != 4 ? CHIP_ACTIVE : CHIP);
       canvas.drawRoundRect(chip, Screen.dp(15), Screen.dp(15), paint);
       paint.setColor(WHITE);
       float moreCenter = chip.centerX();
