@@ -1,0 +1,99 @@
+package org.thunderdog.challegram.navigation;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
+import android.view.MotionEvent;
+import android.view.View;
+
+import org.thunderdog.challegram.R;
+import org.thunderdog.challegram.core.Lang;
+import org.thunderdog.challegram.tool.Screen;
+
+public final class DotBottomNavigationView extends View {
+  public interface Listener { void onItemSelected(int index); }
+
+  private static final int ACTIVE = 0xFFD71920;
+  private static final int INACTIVE = 0xFF8B8B8B;
+  private static final int SURFACE = 0xFF101010;
+  private static final int OUTLINE = 0xFF282828;
+  private static final int[] ICONS = {
+    R.drawable.baseline_chat_bubble_24,
+    R.drawable.baseline_phone_24,
+    R.drawable.baseline_group_24,
+    R.drawable.baseline_settings_24
+  };
+
+  private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final RectF pill = new RectF();
+  private final Listener listener;
+  private int selectedIndex;
+
+  public DotBottomNavigationView(Context context, Listener listener) {
+    super(context);
+    this.listener = listener;
+    setClickable(true);
+    setFocusable(true);
+    setContentDescription("Telegram Dot navigation");
+  }
+
+  public void setSelectedIndex(int index) {
+    if (index >= 0 && index < ICONS.length) {
+      selectedIndex = index;
+      invalidate();
+    }
+  }
+
+  @Override protected void onDraw(Canvas canvas) {
+    super.onDraw(canvas);
+    float inset = Screen.dp(18f);
+    float top = Screen.dp(4f);
+    float bottom = getHeight() - Screen.dp(4f);
+    pill.set(inset, top, getWidth() - inset, bottom);
+    paint.setStyle(Paint.Style.FILL);
+    paint.setColor(SURFACE);
+    canvas.drawRoundRect(pill, Screen.dp(28f), Screen.dp(28f), paint);
+    paint.setStyle(Paint.Style.STROKE);
+    paint.setStrokeWidth(Screen.dp(1f));
+    paint.setColor(OUTLINE);
+    canvas.drawRoundRect(pill, Screen.dp(28f), Screen.dp(28f), paint);
+    paint.setStyle(Paint.Style.FILL);
+
+    float slotWidth = pill.width() / ICONS.length;
+    for (int i = 0; i < ICONS.length; i++) {
+      int slot = Lang.rtl() ? ICONS.length - 1 - i : i;
+      float cx = pill.left + slotWidth * (slot + .5f);
+      int size = Screen.dp(24f);
+      Drawable icon = getResources().getDrawable(ICONS[i]).mutate();
+      icon.setTint(i == selectedIndex ? ACTIVE : INACTIVE);
+      icon.setBounds(Math.round(cx - size / 2f), Math.round(pill.centerY() - size / 2f),
+        Math.round(cx + size / 2f), Math.round(pill.centerY() + size / 2f));
+      icon.draw(canvas);
+    }
+  }
+
+  @Override public boolean onTouchEvent(MotionEvent event) {
+    if (event.getAction() == MotionEvent.ACTION_UP) {
+      float inset = Screen.dp(18f);
+      if (event.getY() >= Screen.dp(4f) && event.getY() <= getHeight() - Screen.dp(4f)
+          && event.getX() >= inset && event.getX() <= getWidth() - inset) {
+        float slotWidth = (getWidth() - inset * 2f) / ICONS.length;
+        int slot = Math.min(ICONS.length - 1, (int) ((event.getX() - inset) / slotWidth));
+        int index = Lang.rtl() ? ICONS.length - 1 - slot : slot;
+        selectedIndex = index;
+        invalidate();
+        if (listener != null) listener.onItemSelected(index);
+        performClick();
+        return true;
+      }
+    }
+    return true;
+  }
+
+  @Override public boolean performClick() {
+    super.performClick();
+    return true;
+  }
+}
