@@ -373,7 +373,7 @@ jobs:
           bottom_child_anchor = "bottomBar.addView(headerCellView);"
           assert main.count(bottom_child_anchor) == 1, "bottom bar child anchor changed"
           main = main.replace(bottom_child_anchor,
-            "bottomBar.addView(headerCellView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.WRAP_CONTENT, "
+            "bottomBar.addView(headerCellView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, "
             + "Screen.dp(54f), Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, Screen.dp(18f), 0, Screen.dp(18f), Screen.dp(8f)));", 1)
 
           main_path.write_text(main, encoding="utf-8")
