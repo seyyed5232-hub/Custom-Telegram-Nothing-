@@ -272,7 +272,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
           echo "ProgressComponent files replaced successfully"
 
-      - name: Apply Abstract Flow chat list and navigation
+      - name: Apply Telegram Dot Dynamic Grid home and navigation
         working-directory: TGX
         run: |
           set -euo pipefail
@@ -334,6 +334,15 @@ jobs:
           # Keep tab labels readable while using Dot red for the active indicator.
           main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
           main = main_path.read_text(encoding="utf-8")
+          filter_method_anchor = "  private void requestChatsFilter (@Filter int requestedFilter, long pagerItemId) {"
+          assert main.count(filter_method_anchor) == 1, "native filter method anchor changed"
+          main = main.replace(filter_method_anchor,
+            "  public void applyDotHomeFilter (int filter) {\\n"
+            "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\\n"
+            "      requestChatsFilter(filter, MAIN_PAGER_ITEM_ID);\\n"
+            "    }\\n"
+            "  }\\n\\n" + filter_method_anchor, 1)
+          main_path.write_text(main, encoding="utf-8")
           selection_anchor = "headerCell.getTopView().setSelectionColorId(ColorId.headerLightText, .9f);"
           assert main.count(selection_anchor) == 1, "bottom-tab selection color anchor changed"
           main = main.replace(
@@ -343,7 +352,7 @@ jobs:
           )
           main_path.write_text(main, encoding="utf-8")
 
-          # Replace the plain home title with a draw-only Abstract Flow header.
+          # Replace the plain home title with the interactive Dynamic Grid header.
           header_import = "import org.thunderdog.challegram.navigation.HeaderView;\n"
           assert main.count(header_import) == 1, "MainController header import anchor changed"
           main = main.replace(
@@ -365,7 +374,7 @@ jobs:
           main = main.replace(
               custom_header_anchor,
               "      if (dotFlowHeaderView == null) {\n"
-              "        dotFlowHeaderView = new DotFlowHeaderView(context);\n"
+              "        dotFlowHeaderView = new DotFlowHeaderView(context, filter -> applyDotHomeFilter(filter));\n"
               "        addThemeInvalidateListener(dotFlowHeaderView);\n"
               "      }\n"
               "      return dotFlowHeaderView;\n"
@@ -375,7 +384,7 @@ jobs:
           )
 
           main_path.write_text(main, encoding="utf-8")
-          print("Abstract Flow applied: custom header, curved chat-list spine, no ordinary row separators, and red-accent native bottom tabs.")
+          print("Dynamic Grid applied: orbital header, native All/Groups/Channels filters, separated chat cards, and red-accent native bottom tabs.")
           PYEOF
 
       - name: Nothing-style rounded badge corners
