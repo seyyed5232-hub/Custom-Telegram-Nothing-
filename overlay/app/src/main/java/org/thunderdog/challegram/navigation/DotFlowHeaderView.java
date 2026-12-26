@@ -61,6 +61,7 @@ public final class DotFlowHeaderView extends View {
       Gravity.TOP
     ));
     setWillNotDraw(false);
+    setContentDescription("Telegram Dot");
   }
 
   @Override
