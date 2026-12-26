@@ -49,10 +49,11 @@ public final class DotBottomNavigationView extends View {
 
   @Override protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
-    float inset = Screen.dp(18f);
+    float pillWidth = Math.min(Screen.dp(240f), getWidth() - Screen.dp(36f));
+    float inset = (getWidth() - pillWidth) / 2f;
     float top = Screen.dp(4f);
     float bottom = getHeight() - Screen.dp(4f);
-    pill.set(inset, top, getWidth() - inset, bottom);
+    pill.set(inset, top, inset + pillWidth, bottom);
     paint.setStyle(Paint.Style.FILL);
     paint.setColor(SURFACE);
     canvas.drawRoundRect(pill, Screen.dp(28f), Screen.dp(28f), paint);
@@ -77,10 +78,11 @@ public final class DotBottomNavigationView extends View {
 
   @Override public boolean onTouchEvent(MotionEvent event) {
     if (event.getAction() == MotionEvent.ACTION_UP) {
-      float inset = Screen.dp(18f);
+      float pillWidth = Math.min(Screen.dp(240f), getWidth() - Screen.dp(36f));
+      float inset = (getWidth() - pillWidth) / 2f;
       if (event.getY() >= Screen.dp(4f) && event.getY() <= getHeight() - Screen.dp(4f)
-          && event.getX() >= inset && event.getX() <= getWidth() - inset) {
-        float slotWidth = (getWidth() - inset * 2f) / ICONS.length;
+          && event.getX() >= inset && event.getX() <= inset + pillWidth) {
+        float slotWidth = pillWidth / ICONS.length;
         int slot = Math.min(ICONS.length - 1, (int) ((event.getX() - inset) / slotWidth));
         int index = Lang.rtl() ? ICONS.length - 1 - slot : slot;
         if (index == 0) {
