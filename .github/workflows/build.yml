@@ -374,7 +374,7 @@ jobs:
             "  }\n\n"
             "  public void applyDotHomeFilter (int filter) {\n"
             "    if (filter == FILTER_NONE || filter == FILTER_GROUPS || filter == FILTER_CHANNELS) {\n"
-            "      if (globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);\n"
+            "      if (hasFolders() && globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);\n"
             "      long targetPagerItemId = hasFolders() ? getCurrentPagerItemId() : MAIN_PAGER_ITEM_ID;\n"
             "      if (targetPagerItemId == 0L) targetPagerItemId = MAIN_PAGER_ITEM_ID;\n"
             "      requestChatsFilter(filter, targetPagerItemId);\n"
@@ -390,12 +390,13 @@ jobs:
             boolean countMessages = BitwiseUtils.hasFlag(badgeFlags, Settings.BADGE_FLAG_MESSAGES);
             boolean includeMuted = BitwiseUtils.hasFlag(badgeFlags, Settings.BADGE_FLAG_MUTED);
             TdlibCounter counter = tdlib.getCounter(chatList);
+            if (counter == null) return 0;
             int count = countMessages
               ? (includeMuted ? counter.messageCount : counter.messageUnmutedCount)
               : (includeMuted ? counter.chatCount : counter.chatUnmutedCount);
             if (BitwiseUtils.hasFlag(badgeFlags, Settings.BADGE_FLAG_ARCHIVED) && TD.isChatListMain(chatList)) {
               TdlibCounter archiveCounter = tdlib.getCounter(ChatPosition.CHAT_LIST_ARCHIVE);
-              count += countMessages
+              if (archiveCounter != null) count += countMessages
                 ? (includeMuted ? archiveCounter.messageCount : archiveCounter.messageUnmutedCount)
                 : (includeMuted ? archiveCounter.chatCount : archiveCounter.chatUnmutedCount);
             }
@@ -419,7 +420,7 @@ jobs:
           private void openDotFocus () {
             int currentPosition = getCurrentPagerItemPosition();
             long pagerItemId = hasFolders() && currentPosition >= 0 && currentPosition < getPagerItemCount() ? getPagerItemId(currentPosition) : MAIN_PAGER_ITEM_ID;
-            applyGlobalFilter(FILTER_NONE);
+            if (hasFolders() && globalFilter != FILTER_NONE) applyGlobalFilter(FILTER_NONE);
             requestChatsFilter(FILTER_UNREAD, pagerItemId);
             if (dotFocusTrayView != null) dotFocusTrayView.setActive(true);
           }
@@ -656,7 +657,13 @@ jobs:
     if (Settings.instance().chatFoldersEnabled()) {
       runOnUiThreadOptional(() -> {
         updatePagerSections(false);
+        if (!hasFolders()) {
+          globalFilter = FILTER_NONE;
+          pagerChatListFilters.clear();
+          cancelPendingFilter();
+        }
         refreshDotFolders();
+        refreshDotFocusCount();
       });
     }
   }"""
@@ -687,8 +694,13 @@ jobs:
         applyGlobalFilter(FILTER_NONE);
       }
       updatePagerSections(false);
-      refreshDotFolders();
+    } else {
+      globalFilter = FILTER_NONE;
+      pagerChatListFilters.clear();
+      cancelPendingFilter();
     }
+    refreshDotFolders();
+    refreshDotFocusCount();
   }"""
           assert main.count(folders_style_anchor) == 1, "folder appearance listener anchor changed"
           main = main.replace(folders_style_anchor, folders_style_updated, 1)
