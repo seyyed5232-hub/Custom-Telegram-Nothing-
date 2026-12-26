@@ -337,7 +337,13 @@ jobs:
           # Keep tab labels readable while using Dot red for the active indicator.
           main_path = Path("app/src/main/java/org/thunderdog/challegram/ui/MainController.java")
           main = main_path.read_text(encoding="utf-8")
-          filter_method_anchor = "  private void requestChatsFilter (@Filter int requestedFilter, long pagerItemId) {"
+          search_method_anchor = "  private void requestChatsFilter (@Filter int requestedFilter, long pagerItemId) {"
+          assert main.count(search_method_anchor) == 1, "native filter method anchor changed"
+          main = main.replace(search_method_anchor,
+            "  public void openDotSearch () {\n"
+            "    if (isFocused()) openSearchMode();\n"
+            "  }\n\n" + search_method_anchor, 1)
+          filter_method_anchor = search_method_anchor
           assert main.count(filter_method_anchor) == 1, "native filter method anchor changed"
           main = main.replace(filter_method_anchor,
             "  public void applyDotHomeFilter (int filter) {\n"
@@ -425,6 +431,7 @@ jobs:
               "        dotFlowHeaderView = new DotFlowHeaderView(context, new DotFlowHeaderView.FilterListener() {\n"
               + "          @Override public void onFilterSelected (int filter) { applyDotHomeFilter(filter); }\n"
               + "          @Override public void onMoreFiltersRequested () { showDotGlobalFilter(); }\n"
+              + "          @Override public void onSearchRequested () { openDotSearch(); }\n"
               + "        });\n"
               "        addThemeInvalidateListener(dotFlowHeaderView);\n"
               "      }\n"
