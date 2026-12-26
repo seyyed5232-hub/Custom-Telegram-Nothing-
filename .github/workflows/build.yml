@@ -412,15 +412,12 @@ jobs:
           main_path.write_text(main, encoding="utf-8")
 
           # Replace the plain home title with the interactive Dynamic Grid header.
-          nav_import = "import org.thunderdog.challegram.navigation.DotFlowHeaderView;\n"
-          assert main.count(nav_import) == 1, "Dynamic Grid header import anchor changed"
-          main = main.replace(nav_import, nav_import + "import org.thunderdog.challegram.navigation.DotBottomNavigationView;\n", 1)
-
           header_import = "import org.thunderdog.challegram.navigation.HeaderView;\n"
           assert main.count(header_import) == 1, "MainController header import anchor changed"
           main = main.replace(
               header_import,
-              header_import + "import org.thunderdog.challegram.navigation.DotFlowHeaderView;\n",
+              header_import + "import org.thunderdog.challegram.navigation.DotFlowHeaderView;\n"
+              + "import org.thunderdog.challegram.navigation.DotBottomNavigationView;\n",
               1
           )
 
