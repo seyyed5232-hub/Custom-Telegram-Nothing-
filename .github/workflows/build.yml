@@ -365,8 +365,6 @@ jobs:
             "    if (hasFolders()) showGlobalFilter();\n"
             "  }\n\n" + global_filter_method_anchor, 1)
           assert main.count(global_filter_method_anchor) == 1, "global filter menu anchor changed"
-          main = main.replace(global_filter_method_anchor, global_filter_method_anchor, 1)
-          assert main.count(global_filter_method_anchor) == 1, "global filter menu anchor changed"
           main = main.replace(global_filter_method_anchor,
             "  public void showDotGlobalFilter () {\n"
             "    if (!hasFolders()) { showGlobalFilter(); return; }\n"
