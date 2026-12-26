@@ -26,6 +26,7 @@ public final class DotFlowHeaderView extends View {
   public interface FilterListener {
     void onFilterSelected(int filter);
     default void onMoreFiltersRequested() { }
+    default void onSearchRequested() { }
   }
 
   private static final int WHITE = 0xFFF4F4F4;
@@ -45,6 +46,8 @@ public final class DotFlowHeaderView extends View {
   private final float[] chipRight = new float[3];
   private float moreLeft;
   private float moreRight;
+  private float searchLeft;
+  private float searchRight;
   private boolean moreFiltersVisible;
   private final float chipTop;
   private final float chipBottom;
@@ -52,10 +55,10 @@ public final class DotFlowHeaderView extends View {
   public DotFlowHeaderView(Context context, FilterListener listener) {
     super(context);
     this.listener = listener;
-    chipTop = Screen.dp(116f);
-    chipBottom = Screen.dp(150f);
+    chipTop = Screen.dp(204f);
+    chipBottom = Screen.dp(240f);
     setLayoutParams(FrameLayoutFix.newParams(
-      ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(166f), Gravity.TOP
+      ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(254f), Gravity.TOP
     ));
     setWillNotDraw(false);
     setClickable(true);
@@ -81,7 +84,7 @@ public final class DotFlowHeaderView extends View {
     final boolean rtl = Lang.rtl();
     int save = canvas.save();
     // Deep-black canvas with a luminous orbital object opposite the wordmark.
-    float cx = rtl ? Screen.dp(38) : w - Screen.dp(38), cy = Screen.dp(62), radius = Screen.dp(55);
+    float cx = rtl ? -Screen.dp(34) : w + Screen.dp(34), cy = Screen.dp(178), radius = Screen.dp(116);
     spherePaint.setShader(new RadialGradient(cx, cy, radius * 1.55f,
       new int[] {0x35D71920, 0x18D71920, 0x00000000},
       new float[] {0f, .58f, 1f}, Shader.TileMode.CLAMP));
@@ -107,7 +110,7 @@ public final class DotFlowHeaderView extends View {
     paint.setColor(0xFF454545);
     for (int x = 0; x < 5; x++) for (int y = 0; y < 3; y++) {
       float dotX = rtl ? w - Screen.dp(24 + x * 7) : Screen.dp(24 + x * 7);
-      canvas.drawCircle(dotX, Screen.dp(23 + y * 7), Screen.dp(1.1f), paint);
+      canvas.drawCircle(dotX, Screen.dp(64 + y * 7), Screen.dp(1.1f), paint);
     }
 
     // Wordmark and small red signature dot.
@@ -115,18 +118,33 @@ public final class DotFlowHeaderView extends View {
     paint.setTypeface(Fonts.getRobotoBold());
     paint.setTextSize(Screen.dp(25));
     paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-    float titleX = rtl ? w - Screen.dp(22) : Screen.dp(22), titleY = Screen.dp(72);
-    canvas.drawText("Telegram Dot", titleX, titleY, paint);
-    float titleWidth = paint.measureText("Telegram Dot");
-    paint.setColor(RED);
-    canvas.drawCircle(rtl ? titleX - titleWidth - Screen.dp(6) : titleX + titleWidth + Screen.dp(6),
-      titleY - Screen.dp(7), Screen.dp(3), paint);
-
-    paint.setColor(MUTED);
+    float titleX = rtl ? w - Screen.dp(22) : Screen.dp(22);
     paint.setTypeface(Fonts.getRobotoRegular());
-    paint.setTextSize(Screen.dp(9));
+    paint.setTextSize(Screen.dp(25));
     paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-    canvas.drawText("YOUR SPACE. YOUR SIGNAL.", rtl ? w - Screen.dp(23) : Screen.dp(23), Screen.dp(91), paint);
+    canvas.drawText("Telegram", titleX, Screen.dp(111), paint);
+
+    paint.setColor(WHITE);
+    paint.setTypeface(Fonts.getRobotoBold());
+    paint.setTextSize(Screen.dp(53));
+    canvas.drawText("Dot", titleX, Screen.dp(174), paint);
+    float dotWidth = paint.measureText("Dot");
+    paint.setColor(RED);
+    canvas.drawCircle(rtl ? titleX - dotWidth - Screen.dp(7) : titleX + dotWidth + Screen.dp(7),
+      Screen.dp(157), Screen.dp(5), paint);
+
+    // Search remains a real native action, not a decorative glyph.
+    searchLeft = rtl ? Screen.dp(12) : w - Screen.dp(56);
+    searchRight = rtl ? Screen.dp(56) : w - Screen.dp(12);
+    paint.setColor(WHITE);
+    paint.setStyle(Paint.Style.STROKE);
+    paint.setStrokeWidth(Screen.dp(1.8f));
+    float searchCx = rtl ? Screen.dp(34) : w - Screen.dp(34);
+    float searchCy = Screen.dp(53);
+    canvas.drawCircle(searchCx, searchCy, Screen.dp(6), paint);
+    canvas.drawLine(searchCx + (rtl ? Screen.dp(4) : Screen.dp(4)), searchCy + Screen.dp(4),
+      searchCx + Screen.dp(10), searchCy + Screen.dp(10), paint);
+    paint.setStyle(Paint.Style.FILL);
 
     String[] labels = {"All", "Groups", "Channels"};
     int[] filters = {0, 3, 4};
@@ -170,6 +188,11 @@ public final class DotFlowHeaderView extends View {
     if (event.getAction() == MotionEvent.ACTION_UP) {
       float x = event.getX();
       float y = event.getY();
+      if (y >= Screen.dp(30) && y <= Screen.dp(78) && x >= searchLeft && x <= searchRight) {
+        if (listener != null) listener.onSearchRequested();
+        performClick();
+        return true;
+      }
       if (y >= chipTop && y <= chipBottom) {
         int[] filters = {0, 3, 4};
         for (int i = 0; i < 3; i++) {
