@@ -279,6 +279,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java" app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFlowChatDecoration.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotFlowHeaderView.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotBottomNavigationView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotBottomNavigationView.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/navigation/DotFocusTrayView.java" app/src/main/java/org/thunderdog/challegram/navigation/DotFocusTrayView.java
 
           # Install Nothing Mono as its own selectable theme. Never overwrite upstream Night Blue:
           # Telegram X generates ThemeNightBlue/ThemeId.NIGHT_BLUE from that built-in theme source.
@@ -360,7 +361,7 @@ jobs:
           header_size_anchor = "  private boolean displayTabsAtBottom () {"
           assert main.count(header_size_anchor) == 1, "custom header height insertion anchor changed"
           main = main.replace(header_size_anchor,
-            "  private int getDotBottomBarHeight () { return Screen.dp(56f); }\n\n"
+            "  private int getDotBottomBarHeight () { return Screen.dp(96f); }\n\n"
             + "  @Override protected int getHeaderHeight () { return Screen.dp(310f); }\n"
             + "  @Override protected int getCustomHeaderHeight () { return Screen.dp(310f); }\n\n"
             + header_size_anchor, 1)
@@ -382,6 +383,28 @@ jobs:
             "  }\n\n" + search_anchor, 1)
 
           folder_methods = """  private boolean creatingDotSavedChat;
+
+          private void refreshDotFocusCount () {
+            if (dotFocusTrayView == null) return;
+            TdApi.ChatList activeList = ChatPosition.CHAT_LIST_MAIN;
+            int currentPosition = getCurrentPagerItemPosition();
+            if (hasFolders() && pagerChatLists != null && currentPosition >= 0 && currentPosition < pagerChatLists.size()) {
+              activeList = pagerChatLists.get(currentPosition);
+            }
+            TdlibCounter counter = tdlib.getCounter(activeList);
+            int unread = counter == null ? 0 : counter.chatCount + counter.markedAsUnreadCount;
+            dotFocusTrayView.setUnreadCount(unread);
+            long pagerItemId = getCurrentPagerItemId();
+            dotFocusTrayView.setActive(getSelectedFilter(pagerItemId) == FILTER_UNREAD);
+          }
+
+          private void openDotFocus () {
+            long pagerItemId = getCurrentPagerItemId();
+            if (pagerItemId == 0L) pagerItemId = MAIN_PAGER_ITEM_ID;
+            applyGlobalFilter(FILTER_NONE);
+            requestChatsFilter(FILTER_UNREAD, pagerItemId);
+            if (dotFocusTrayView != null) dotFocusTrayView.setActive(true);
+          }
 
           private void refreshDotFolders () {
             if (dotFlowHeaderView == null || pagerChatLists == null) return;
@@ -500,6 +523,11 @@ jobs:
             "    globalFilterLayout.showMoreView(menu);\n"
             "  }\n\n" + global_anchor, 1)
 
+          counter_anchor = "        dispatchCounter(chatList, counter);"
+          assert main.count(counter_anchor) == 1, "unread counter update anchor changed"
+          main = main.replace(counter_anchor,
+            counter_anchor + "\n        refreshDotFocusCount();", 1)
+
           global_apply_anchor = "globalFilter = filterToApply;"
           assert main.count(global_apply_anchor) == 1, "global filter state anchor changed"
           main = main.replace(global_apply_anchor,
@@ -526,18 +554,23 @@ jobs:
             + "            case 3: navigateTo(new SettingsController(context, tdlib)); break;\n"
             + "          }\n"
             + "        });\n"
-            + "        bottomBar.addView(dotBottomNavigationView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(56f), Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM));", 1)
+            + "        bottomBar.addView(dotBottomNavigationView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(56f), Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM));\n"
+            + "        dotFocusTrayView = new DotFocusTrayView(context, () -> openDotFocus());\n"
+            + "        bottomBar.addView(dotFocusTrayView, FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(36f), Gravity.CENTER_HORIZONTAL | Gravity.TOP));\n"
+            + "        refreshDotFocusCount();", 1)
 
           header_import = "import org.thunderdog.challegram.navigation.HeaderView;\n"
           assert main.count(header_import) == 1, "MainController header import anchor changed"
           main = main.replace(header_import,
             header_import + "import org.thunderdog.challegram.navigation.DotFlowHeaderView;\n"
-            + "import org.thunderdog.challegram.navigation.DotBottomNavigationView;\n", 1)
+            + "import org.thunderdog.challegram.navigation.DotBottomNavigationView;\n"
+            + "import org.thunderdog.challegram.navigation.DotFocusTrayView;\n", 1)
 
           field_anchor = "private @Nullable ToggleHeaderView2 toggleHeaderView;\n"
           assert main.count(field_anchor) == 1, "MainController header field anchor changed"
           main = main.replace(field_anchor,
-            field_anchor + "  private @Nullable DotFlowHeaderView dotFlowHeaderView;\n", 1)
+            field_anchor + "  private @Nullable DotFlowHeaderView dotFlowHeaderView;\n"
+            + "  private @Nullable DotFocusTrayView dotFocusTrayView;\n", 1)
 
           custom_header_condition = "    if (displayTabsAtBottom()) {\n      if (useGlobalFilter()) {"
           assert main.count(custom_header_condition) == 1, "custom header filter condition changed"
@@ -572,6 +605,7 @@ jobs:
             + "      dotFlowHeaderView.setSelectedFolderPosition(position);\n"
             + "      dotFlowHeaderView.setSelectedFilter(getSelectedFilter(getPagerItemId(position)));\n"
             + "      refreshDotFolders();\n"
+            + "      refreshDotFocusCount();\n"
             + "    }", 1)
 
           chat_folders_anchor = """  public void onChatFoldersChanged (TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
