@@ -45,7 +45,7 @@ public final class DotFlowHeaderView extends View {
 
     subtitlePaint.setColor(SUBTITLE_COLOR);
     subtitlePaint.setTextSize(Screen.dp(8f));
-    subtitlePaint.setTypeface(Fonts.getRobotoMono());
+    subtitlePaint.setTypeface(Fonts.getRobotoRegular());
 
     flowPaint.setColor(FLOW_COLOR);
     flowPaint.setStyle(Paint.Style.STROKE);
