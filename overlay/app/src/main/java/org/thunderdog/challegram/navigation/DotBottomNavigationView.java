@@ -10,6 +10,7 @@ import android.view.View;
 
 import org.thunderdog.challegram.R;
 import org.thunderdog.challegram.core.Lang;
+import org.thunderdog.challegram.tool.Fonts;
 import org.thunderdog.challegram.tool.Screen;
 
 public final class DotBottomNavigationView extends View {
@@ -49,46 +50,46 @@ public final class DotBottomNavigationView extends View {
 
   @Override protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
-    float pillWidth = Math.min(Screen.dp(240f), getWidth() - Screen.dp(36f));
+    float pillWidth = Math.min(Screen.dp(292f), getWidth() - Screen.dp(24f));
     float inset = (getWidth() - pillWidth) / 2f;
-    float top = Screen.dp(4f);
-    float bottom = getHeight() - Screen.dp(4f);
-    pill.set(inset, top, inset + pillWidth, bottom);
+    pill.set(inset, Screen.dp(3f), inset + pillWidth, getHeight() - Screen.dp(3f));
     paint.setStyle(Paint.Style.FILL);
     paint.setColor(SURFACE);
-    canvas.drawRoundRect(pill, Screen.dp(28f), Screen.dp(28f), paint);
+    canvas.drawRoundRect(pill, Screen.dp(19f), Screen.dp(19f), paint);
     paint.setStyle(Paint.Style.STROKE);
     paint.setStrokeWidth(Screen.dp(1f));
     paint.setColor(OUTLINE);
-    canvas.drawRoundRect(pill, Screen.dp(28f), Screen.dp(28f), paint);
+    canvas.drawRoundRect(pill, Screen.dp(19f), Screen.dp(19f), paint);
     paint.setStyle(Paint.Style.FILL);
 
-    // Small Nothing-style dot matrix balances the floating bar.
-    paint.setColor(0xFF414141);
-    float matrixStart = Lang.rtl() ? getWidth() - Screen.dp(36f) : Screen.dp(24f);
-    for (int row = 0; row < 4; row++) {
-      for (int column = 0; column < 3; column++) {
-        canvas.drawCircle(matrixStart + (Lang.rtl() ? -1 : 1) * Screen.dp(column * 6f),
-          Screen.dp(15f + row * 7f), Screen.dp(1.1f), paint);
-      }
-    }
-
     float slotWidth = pill.width() / ICONS.length;
+    String[] labels = {"CHATS", "CALLS", "PEOPLE", "SETTINGS"};
     for (int i = 0; i < ICONS.length; i++) {
       int slot = Lang.rtl() ? ICONS.length - 1 - i : i;
       float cx = pill.left + slotWidth * (slot + .5f);
-      int size = Screen.dp(24f);
+      int tint = i == selectedIndex ? ACTIVE : INACTIVE;
+      if (i == selectedIndex) {
+        paint.setColor(0xFF292929);
+        canvas.drawRoundRect(cx - Screen.dp(19f), Screen.dp(5f),
+          cx + Screen.dp(19f), getHeight() - Screen.dp(5f), Screen.dp(13f), Screen.dp(13f), paint);
+      }
+      int size = Screen.dp(19f);
       Drawable icon = getResources().getDrawable(ICONS[i]).mutate();
-      icon.setTint(i == selectedIndex ? ACTIVE : INACTIVE);
-      icon.setBounds(Math.round(cx - size / 2f), Math.round(pill.centerY() - size / 2f),
-        Math.round(cx + size / 2f), Math.round(pill.centerY() + size / 2f));
+      icon.setTint(tint);
+      icon.setBounds(Math.round(cx-size/2f), Screen.dp(7f),
+        Math.round(cx+size/2f), Screen.dp(7f)+size);
       icon.draw(canvas);
+      paint.setTypeface(Fonts.getRobotoMedium());
+      paint.setTextSize(Screen.dp(7f));
+      paint.setTextAlign(Paint.Align.CENTER);
+      paint.setColor(tint);
+      canvas.drawText(labels[i], cx, getHeight()-Screen.dp(10f), paint);
     }
   }
 
   @Override public boolean onTouchEvent(MotionEvent event) {
     if (event.getAction() == MotionEvent.ACTION_UP) {
-      float pillWidth = Math.min(Screen.dp(240f), getWidth() - Screen.dp(36f));
+      float pillWidth = Math.min(Screen.dp(292f), getWidth() - Screen.dp(24f));
       float inset = (getWidth() - pillWidth) / 2f;
       if (event.getY() >= Screen.dp(4f) && event.getY() <= getHeight() - Screen.dp(4f)
           && event.getX() >= inset && event.getX() <= inset + pillWidth) {
