@@ -473,6 +473,35 @@ jobs:
             }
           }
 
+          private void openDotMusic () {
+            final long userId = tdlib.myUserId();
+            if (userId == 0L || creatingDotSavedChat) return;
+            TdApi.Chat savedChat = tdlib.chat(ChatId.fromUserId(userId));
+            if (savedChat != null) {
+              SharedCommonController music = new SharedCommonController(context, tdlib)
+                .setFilter(new TdApi.SearchMessagesFilterAudio());
+              music.setArguments(new SharedBaseController.Args(savedChat.id, null));
+              navigateTo(music);
+              return;
+            }
+            creatingDotSavedChat = true;
+            tdlib.send(new TdApi.CreatePrivateChat(userId, true), (remoteChat, error) -> {
+              tdlib.ui().post(() -> {
+                creatingDotSavedChat = false;
+                if (error != null) {
+                  if (!isDestroyed() && isFocused()) UI.showError(error);
+                  return;
+                }
+                if (!isDestroyed() && isFocused()) {
+                  SharedCommonController music = new SharedCommonController(context, tdlib)
+                    .setFilter(new TdApi.SearchMessagesFilterAudio());
+                  music.setArguments(new SharedBaseController.Args(remoteChat.id, null));
+                  navigateTo(music);
+                }
+              });
+            });
+          }
+
           private void openDotSavedMessages () {
             final long userId = tdlib.myUserId();
             if (userId == 0 || creatingDotSavedChat) return;
@@ -618,6 +647,15 @@ jobs:
             "      if (dotFlowHeaderView == null) {\n"
             "        dotFlowHeaderView = new DotFlowHeaderView(context, new DotFlowHeaderView.FilterListener() {\n"
             "          @Override public void onFilterSelected (int filter) { applyDotHomeFilter(filter); }\n"
+            "          @Override public void onHomeAction (int action) {\n"
+            "            switch (action) {\n"
+            "              case 0: { int mainPosition = getPagerItemPosition(MAIN_PAGER_ITEM_ID); if (mainPosition != NO_POSITION) selectDotFolder(mainPosition); else applyDotHomeFilter(FILTER_NONE); break; }\n"
+            "              case 1: openDotSavedMessages(); break;\n"
+            "              case 2: openDotMusic(); break;\n"
+            "              case 3: applyDotHomeFilter(FILTER_CHANNELS); break;\n"
+            "              case 4: applyDotHomeFilter(FILTER_GROUPS); break;\n"
+            "            }\n"
+            "          }\n"
             "          @Override public void onFolderSelected (int position) { selectDotFolder(position); }\n"
             "          @Override public void onFolderLongPressed (int position) { if (hasFolders() && pagerChatLists != null && position >= 0 && position < pagerChatLists.size()) showChatListOptions(pagerChatLists.get(position)); }\n"
             "          @Override public void onFolderHubRequested () { showDotFolderHub(); }\n"
