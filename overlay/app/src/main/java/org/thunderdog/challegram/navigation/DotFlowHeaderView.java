@@ -53,6 +53,7 @@ public final class DotFlowHeaderView extends View {
   }
 
   private static final int WHITE = 0xFFF2F2F2;
+  private static final int MUTED = 0xFF858585;
   private static final int SURFACE = 0xFF111111;
   private static final int SURFACE_ALT = 0xFF171717;
   private static final int BORDER = 0xFF292929;
