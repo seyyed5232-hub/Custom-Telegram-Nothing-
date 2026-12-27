@@ -402,6 +402,8 @@ public final class DotFlowHeaderView extends View {
         touchDownY = y;
         folderRowPressed = y >= Screen.dp(FOLDER_TOP_DP - 3f) && y <= Screen.dp(FOLDER_BOTTOM_DP + 3f);
         folderRowDragged = false;
+        // Keep horizontal folder scrolling out of the parent drawer/pager gesture.
+        if (folderRowPressed && getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
         return true;
 
       case MotionEvent.ACTION_MOVE:
@@ -419,6 +421,7 @@ public final class DotFlowHeaderView extends View {
         return true;
 
       case MotionEvent.ACTION_UP:
+        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
         if (folderRowPressed) {
           if (!folderRowDragged) {
             long holdDuration = SystemClock.uptimeMillis() - touchDownAt;
@@ -482,6 +485,7 @@ public final class DotFlowHeaderView extends View {
         return true;
 
       case MotionEvent.ACTION_CANCEL:
+        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
         folderRowPressed = false;
         folderRowDragged = false;
         return true;
