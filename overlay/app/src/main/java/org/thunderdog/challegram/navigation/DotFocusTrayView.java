@@ -23,7 +23,7 @@ public final class DotFocusTrayView extends View {
   private static final int OUTLINE = 0xFF303030;
   private static final int WHITE = 0xFFF4F4F4;
   private static final int MUTED = 0xFF969696;
-  private static final int RED = 0xFFD71920;
+  private static final int ACCENT = 0xFFB7B7B7;
 
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
   private final RectF pill = new RectF();
@@ -72,17 +72,17 @@ public final class DotFocusTrayView extends View {
     pill.set(left, Screen.dp(3f), left + pillWidth, getHeight() - Screen.dp(3f));
 
     paint.setStyle(Paint.Style.FILL);
-    paint.setColor(active ? 0xFF361216 : SURFACE);
+    paint.setColor(active ? 0xFF242424 : SURFACE);
     canvas.drawRoundRect(pill, Screen.dp(17f), Screen.dp(17f), paint);
     paint.setStyle(Paint.Style.STROKE);
     paint.setStrokeWidth(Screen.dp(1f));
-    paint.setColor(active ? 0xFF6D1A22 : OUTLINE);
+    paint.setColor(active ? 0xFF555555 : OUTLINE);
     canvas.drawRoundRect(pill, Screen.dp(17f), Screen.dp(17f), paint);
     paint.setStyle(Paint.Style.FILL);
 
     float dotX = pill.left + Screen.dp(15f);
     float centerY = pill.centerY();
-    paint.setColor(unreadCount > 0 ? RED : MUTED);
+    paint.setColor(unreadCount > 0 ? ACCENT : MUTED);
     canvas.drawCircle(dotX, centerY, Screen.dp(3.2f), paint);
 
     paint.setTypeface(Fonts.getRobotoMedium());
