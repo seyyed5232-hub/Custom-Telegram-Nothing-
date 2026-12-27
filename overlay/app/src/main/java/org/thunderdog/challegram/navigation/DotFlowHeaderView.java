@@ -235,10 +235,27 @@ public final class DotFlowHeaderView extends View {
       case MotionEvent.ACTION_DOWN:
         downX=lastX=x;downY=y;downAt=SystemClock.uptimeMillis();
         folderPressed=y>=Screen.dp(FOLDER_TOP-3)&&y<=Screen.dp(FOLDER_BOTTOM+3);folderDragged=false;
-        if(folderPressed&&getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
-        return true;
+        // Let the parent list own vertical drags so the Workspace header can collapse.
+        // Claim only actual controls; folder scrolling is claimed after horizontal intent is clear.
+        if (folderPressed) return true;
+        if (searchBounds.contains(x,y)) return true;
+        for (RectF bounds : homeBounds) if (bounds.contains(x,y)) return true;
+        return false;
       case MotionEvent.ACTION_MOVE:
-        if(folderPressed){float dx=x-lastX;if(Math.abs(x-downX)>=Screen.dp(5))folderDragged=true;if(folderDragged){folderScroll+=rtl?dx:-dx;folderScroll=Math.max(0,Math.min(folderScroll,folderMaxScroll));invalidate();}lastX=x;}
+        if(folderPressed){
+          float totalX=Math.abs(x-downX), totalY=Math.abs(y-downY);
+          if(!folderDragged && totalX>Screen.dp(7f) && totalX>totalY*1.2f){
+            folderDragged=true;
+            if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
+          }
+          if(folderDragged){
+            float dx=x-lastX;
+            folderScroll+=rtl?dx:-dx;
+            folderScroll=Math.max(0,Math.min(folderScroll,folderMaxScroll));
+            invalidate();
+          }
+          lastX=x;
+        }
         return true;
       case MotionEvent.ACTION_UP:
         if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
