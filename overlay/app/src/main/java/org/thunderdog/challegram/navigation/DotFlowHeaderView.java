@@ -57,13 +57,13 @@ public final class DotFlowHeaderView extends View {
   private static final int SURFACE = 0xFF111111;
   private static final int SURFACE_ALT = 0xFF171717;
   private static final int BORDER = 0xFF292929;
-  private static final float HEADER_HEIGHT_DP = 438f;
+  private static final float HEADER_HEIGHT_DP = 402f;
   private static final float TILE_TOP = 111f;
   private static final float TILE_GAP = 9f;
   private static final float TILE_H = 67f;
-  private static final float FOLDER_LABEL_TOP = 392f;
-  private static final float FOLDER_TOP = 402f;
-  private static final float FOLDER_BOTTOM = 434f;
+  private static final float FOLDER_LABEL_TOP = 354f;
+  private static final float FOLDER_TOP = 364f;
+  private static final float FOLDER_BOTTOM = 396f;
 
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
   private final RectF rect = new RectF();
