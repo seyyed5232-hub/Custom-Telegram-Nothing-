@@ -1,6 +1,6 @@
 /*
- * Telegram Dot — Dynamic Grid home header.
- * Native Telegram X folders, filters and search are supplied by MainController.
+ * Telegram Dot — independent workspace home.
+ * Native Telegram X chat lists and folder data remain the source of truth.
  */
 package org.thunderdog.challegram.navigation;
 
@@ -8,11 +8,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RadialGradient;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.os.SystemClock;
-import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,6 +26,7 @@ import me.vkryl.android.widget.FrameLayoutFix;
 public final class DotFlowHeaderView extends View {
   public interface FilterListener {
     void onFilterSelected(int filter);
+    default void onHomeAction(int action) { }
     default void onFolderSelected(int pagerPosition) { }
     default void onFolderLongPressed(int pagerPosition) { }
     default void onFolderHubRequested() { }
@@ -43,11 +41,9 @@ public final class DotFlowHeaderView extends View {
     public final int pagerPosition;
     public final boolean savedMessages;
     public final int unreadCount;
-
     public FolderItem(String title, int pagerPosition, boolean savedMessages) {
       this(title, pagerPosition, savedMessages, 0);
     }
-
     public FolderItem(String title, int pagerPosition, boolean savedMessages, int unreadCount) {
       this.title = title == null ? "" : title;
       this.pagerPosition = pagerPosition;
@@ -56,445 +52,213 @@ public final class DotFlowHeaderView extends View {
     }
   }
 
-  private static final int WHITE = 0xFFF4F4F4;
+  private static final int WHITE = 0xFFF2F2F2;
   private static final int MUTED = 0xFF858585;
-  private static final int RED = 0xFFD71920;
-  private static final int CHIP = 0xFF191919;
-  private static final int CHIP_ACTIVE = 0xFF383838;
-  private static final float HEADER_HEIGHT_DP = 300f;
-  private static final float HUB_CENTER_Y_DP = 49f;
-  private static final float FOLDER_LABEL_TOP_DP = 178f;
-  private static final float FOLDER_TOP_DP = 186f;
-  private static final float FOLDER_BOTTOM_DP = 242f;
-  private static final float FILTER_TOP_DP = 252f;
-  private static final float FILTER_BOTTOM_DP = 288f;
+  private static final int SURFACE = 0xFF111111;
+  private static final int SURFACE_ALT = 0xFF171717;
+  private static final int BORDER = 0xFF292929;
+  private static final float HEADER_HEIGHT_DP = 438f;
+  private static final float TILE_TOP = 111f;
+  private static final float TILE_GAP = 9f;
+  private static final float TILE_H = 67f;
+  private static final float FOLDER_LABEL_TOP = 392f;
+  private static final float FOLDER_TOP = 402f;
+  private static final float FOLDER_BOTTOM = 434f;
 
-  private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-  private final Paint spherePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-  private final Paint orbitPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-  private final Path orbit = new Path();
-  private final RectF chip = new RectF();
-  private final RectF folderHubBounds = new RectF();
+  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+  private final RectF rect = new RectF();
+  private final RectF searchBounds = new RectF();
+  private final RectF[] homeBounds = {new RectF(),new RectF(),new RectF(),new RectF(),new RectF()};
   private final ArrayList<FolderItem> folderItems = new ArrayList<>();
   private final ArrayList<RectF> folderBounds = new ArrayList<>();
   private final FilterListener listener;
-
   private int selectedFilter;
   private int selectedFolderPosition;
-  private float folderViewportLeft;
-  private float folderViewportRight;
-  private float folderScroll;
-  private float folderMaxScroll;
-  private float lastTouchX;
-  private float touchDownX;
-  private float touchDownY;
-  private long touchDownAt;
-  private boolean folderRowPressed;
-  private boolean folderRowDragged;
-
-  private final float[] filterLeft = new float[3];
-  private final float[] filterRight = new float[3];
-  private float searchLeft;
-  private float searchRight;
+  private float folderViewportLeft, folderViewportRight, folderScroll, folderMaxScroll;
+  private float downX, downY, lastX;
+  private long downAt;
+  private boolean folderPressed, folderDragged;
 
   public DotFlowHeaderView(Context context, FilterListener listener) {
     super(context);
     this.listener = listener;
-    setLayoutParams(FrameLayoutFix.newParams(
-      ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(HEADER_HEIGHT_DP), Gravity.TOP
-    ));
+    setLayoutParams(FrameLayoutFix.newParams(ViewGroup.LayoutParams.MATCH_PARENT,
+      Screen.dp(HEADER_HEIGHT_DP), android.view.Gravity.TOP));
     setWillNotDraw(false);
     setClickable(true);
     setFocusable(true);
-    setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-    setContentDescription("Telegram Dot home");
+    setContentDescription("Dot workspace");
   }
 
-  /** Kept for workflow compatibility; the dedicated Folder Orb now owns folder navigation. */
-  public void setMoreFiltersVisible(boolean visible) {
-    invalidate();
-  }
-
+  public void setMoreFiltersVisible(boolean visible) { invalidate(); }
   public void setFolders(List<FolderItem> items, int selectedPagerPosition) {
     folderItems.clear();
-    if (items != null) {
-      for (FolderItem item : items) {
-        if (item != null && !item.title.isEmpty()) folderItems.add(item);
-      }
-    }
+    if (items != null) for (FolderItem item : items)
+      if (item != null && !item.title.isEmpty() && !item.savedMessages) folderItems.add(item);
     selectedFolderPosition = selectedPagerPosition;
-    folderScroll = Math.min(folderScroll, folderMaxScroll);
     invalidate();
   }
-
   public void setSelectedFolderPosition(int position) {
-    if (selectedFolderPosition != position) {
-      selectedFolderPosition = position;
-      invalidate();
-    }
+    if (selectedFolderPosition != position) { selectedFolderPosition = position; invalidate(); }
   }
-
   public void setSelectedFilter(int filter) {
-    if (selectedFilter != filter) {
-      selectedFilter = filter;
-      invalidate();
-    }
+    if (selectedFilter != filter) { selectedFilter = filter; invalidate(); }
   }
 
-  private void drawFolderOrb(Canvas canvas, boolean rtl, float width) {
-    float cx = rtl ? width - Screen.dp(34f) : Screen.dp(34f);
-    float cy = Screen.dp(HUB_CENTER_Y_DP);
-    float radius = Screen.dp(21f);
-    folderHubBounds.set(cx - radius, cy - radius, cx + radius, cy + radius);
-
-    paint.setStyle(Paint.Style.FILL);
-    paint.setColor(0xFF111111);
-    canvas.drawCircle(cx, cy, radius, paint);
-    paint.setStyle(Paint.Style.STROKE);
-    paint.setStrokeWidth(Screen.dp(1f));
-    paint.setColor(0xFF343434);
-    canvas.drawCircle(cx, cy, radius, paint);
-
-    // Two offset folder outlines form a compact "space switcher" mark.
-    float direction = rtl ? -1f : 1f;
-    RectF back = new RectF(cx - Screen.dp(9f), cy - Screen.dp(7f),
-      cx + Screen.dp(8f), cy + Screen.dp(6f));
-    canvas.drawRoundRect(back, Screen.dp(2f), Screen.dp(2f), paint);
-    Path front = new Path();
-    front.moveTo(cx - direction * Screen.dp(9f), cy - Screen.dp(3f));
-    front.lineTo(cx - direction * Screen.dp(3f), cy - Screen.dp(3f));
-    front.lineTo(cx - direction * Screen.dp(1f), cy - Screen.dp(1f));
-    front.lineTo(cx + direction * Screen.dp(9f), cy - Screen.dp(1f));
-    front.lineTo(cx + direction * Screen.dp(9f), cy + Screen.dp(8f));
-    front.quadTo(cx + direction * Screen.dp(9f), cy + Screen.dp(10f),
-      cx + direction * Screen.dp(7f), cy + Screen.dp(10f));
-    front.lineTo(cx - direction * Screen.dp(7f), cy + Screen.dp(10f));
-    front.quadTo(cx - direction * Screen.dp(9f), cy + Screen.dp(10f),
-      cx - direction * Screen.dp(9f), cy + Screen.dp(8f));
-    front.close();
-    paint.setColor(WHITE);
-    canvas.drawPath(front, paint);
-
-    paint.setStyle(Paint.Style.FILL);
-    paint.setColor(RED);
-    canvas.drawCircle(cx + direction * Screen.dp(11f), cy - Screen.dp(12f),
-      Screen.dp(3f), paint);
-    paint.setStyle(Paint.Style.FILL);
+  private void text(Canvas c, String value, float x, float y, float size, int color, Paint.Align align, boolean bold) {
+    p.setStyle(Paint.Style.FILL);
+    p.setTypeface(bold ? Fonts.getRobotoBold() : Fonts.getRobotoRegular());
+    p.setTextSize(Screen.dp(size));
+    p.setTextAlign(align);
+    p.setColor(color);
+    c.drawText(value, x, y, p);
   }
 
-  private void drawFolderRow(Canvas canvas, boolean rtl, float width) {
-    paint.setTypeface(Fonts.getRobotoMedium());
-    paint.setTextSize(Screen.dp(9f));
-    paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-    paint.setColor(0xFF777777);
-    canvas.drawText("YOUR SPACES", rtl ? width - Screen.dp(22f) : Screen.dp(22f),
-      Screen.dp(FOLDER_LABEL_TOP_DP), paint);
+  private void drawTile(Canvas c, int index, float l, float t, float r, float b,
+                        String title, String subtitle, String mark, boolean active) {
+    rect.set(l,t,r,b);
+    p.setStyle(Paint.Style.FILL);
+    p.setColor(active ? 0xFF202020 : (index == 0 ? 0xFF1B1B1B : SURFACE));
+    c.drawRoundRect(rect, Screen.dp(index == 0 ? 18f : 15f), Screen.dp(index == 0 ? 18f : 15f), p);
+    p.setStyle(Paint.Style.STROKE);
+    p.setStrokeWidth(Screen.dp(1f));
+    p.setColor(active ? 0xFF555555 : BORDER);
+    c.drawRoundRect(rect, Screen.dp(index == 0 ? 18f : 15f), Screen.dp(index == 0 ? 18f : 15f), p);
+    p.setStyle(Paint.Style.FILL);
 
-    folderViewportLeft = Screen.dp(16f);
-    folderViewportRight = width - Screen.dp(16f);
-    float viewportWidth = Math.max(0f, folderViewportRight - folderViewportLeft);
-    float gap = Screen.dp(7f);
-    float[] widths = new float[folderItems.size()];
-    float contentWidth = 0f;
-
-    paint.setTypeface(Fonts.getRobotoRegular());
-    paint.setTextSize(Screen.dp(11f));
-    for (int i = 0; i < folderItems.size(); i++) {
-      FolderItem item = folderItems.get(i);
-      float badgeReserve = item.unreadCount > 0 ? Screen.dp(22f) : 0f;
-      widths[i] = Math.max(Screen.dp(116f),
-        Math.min(Screen.dp(140f), paint.measureText(item.title) + Screen.dp(52f) + badgeReserve));
-      contentWidth += widths[i] + (i == folderItems.size() - 1 ? 0f : gap);
+    float pad = Screen.dp(15f);
+    float iconX = Lang.rtl() ? r - pad : l + pad;
+    float cy = (t+b)/2f;
+    p.setColor(index == 0 ? 0xFFBDBDBD : 0xFF777777);
+    p.setStyle(Paint.Style.STROKE);
+    p.setStrokeWidth(Screen.dp(1.6f));
+    p.setStrokeCap(Paint.Cap.ROUND);
+    p.setStrokeJoin(Paint.Join.ROUND);
+    if (index == 0) {
+      c.drawRoundRect(iconX-Screen.dp(7),cy-Screen.dp(7),iconX+Screen.dp(7),cy+Screen.dp(7),Screen.dp(3),Screen.dp(3),p);
+      c.drawLine(iconX-Screen.dp(4),cy-Screen.dp(2),iconX+Screen.dp(4),cy-Screen.dp(2),p);
+      c.drawLine(iconX-Screen.dp(4),cy+Screen.dp(2),iconX+Screen.dp(2),cy+Screen.dp(2),p);
+    } else if (index == 1) {
+      Path path = new Path(); path.moveTo(iconX-Screen.dp(6),cy-Screen.dp(8));
+      path.lineTo(iconX+Screen.dp(6),cy-Screen.dp(8)); path.lineTo(iconX+Screen.dp(6),cy+Screen.dp(8));
+      path.lineTo(iconX,cy+Screen.dp(4)); path.lineTo(iconX-Screen.dp(6),cy+Screen.dp(8)); path.close(); c.drawPath(path,p);
+    } else if (index == 2) {
+      c.drawLine(iconX+Screen.dp(2),cy-Screen.dp(8),iconX+Screen.dp(2),cy+Screen.dp(5),p);
+      c.drawLine(iconX+Screen.dp(2),cy-Screen.dp(8),iconX+Screen.dp(7),cy-Screen.dp(6),p);
+      c.drawOval(iconX-Screen.dp(7),cy+Screen.dp(2),iconX+Screen.dp(1),cy+Screen.dp(9),p);
+    } else if (index == 3) {
+      c.drawRoundRect(iconX-Screen.dp(8),cy-Screen.dp(7),iconX+Screen.dp(8),cy+Screen.dp(7),Screen.dp(3),Screen.dp(3),p);
+      c.drawLine(iconX-Screen.dp(8),cy-Screen.dp(2),iconX+Screen.dp(8),cy-Screen.dp(2),p);
+    } else {
+      c.drawCircle(iconX,cy-Screen.dp(4),Screen.dp(4),p);
+      c.drawArc(iconX-Screen.dp(9),cy,iconX+Screen.dp(9),cy+Screen.dp(12),180,180,false,p);
     }
-    folderMaxScroll = Math.max(0f, contentWidth - viewportWidth);
-    folderScroll = Math.max(0f, Math.min(folderScroll, folderMaxScroll));
+    p.setStyle(Paint.Style.FILL);
+    float tx = Lang.rtl() ? r-pad-Screen.dp(28) : l+pad+Screen.dp(28);
+    Paint.Align a = Lang.rtl() ? Paint.Align.RIGHT : Paint.Align.LEFT;
+    text(c,title,tx,cy-Screen.dp(1),index==0?16:13,WHITE,a,true);
+    text(c,subtitle,tx,cy+Screen.dp(15),9,MUTED,a,false);
+    float arrowX = Lang.rtl() ? l+pad : r-pad;
+    p.setColor(0xFF686868);
+    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Screen.dp(1.4f));
+    float d = Lang.rtl() ? -1f : 1f;
+    c.drawLine(arrowX-d*Screen.dp(3),cy-Screen.dp(3),arrowX,cy,p);
+    c.drawLine(arrowX,cy,arrowX-d*Screen.dp(3),cy+Screen.dp(3),p);
+    p.setStyle(Paint.Style.FILL);
+  }
 
+  private void drawFolders(Canvas c, boolean rtl, float width) {
+    text(c,"YOUR FOLDERS",rtl?width-Screen.dp(20):Screen.dp(20),Screen.dp(FOLDER_LABEL_TOP),
+      9,MUTED,rtl?Paint.Align.RIGHT:Paint.Align.LEFT,true);
+    folderViewportLeft=Screen.dp(16);
+    folderViewportRight=width-Screen.dp(16);
+    float gap=Screen.dp(7), x=rtl?folderViewportRight+folderScroll:folderViewportLeft-folderScroll;
+    p.setTypeface(Fonts.getRobotoRegular()); p.setTextSize(Screen.dp(10));
+    float[] widths=new float[folderItems.size()]; float total=0;
+    for(int i=0;i<folderItems.size();i++){widths[i]=Math.max(Screen.dp(68),Math.min(Screen.dp(126),p.measureText(folderItems.get(i).title)+Screen.dp(30)));total+=widths[i]+(i==folderItems.size()-1?0:gap);}
+    folderMaxScroll=Math.max(0,total-(folderViewportRight-folderViewportLeft));
+    folderScroll=Math.max(0,Math.min(folderScroll,folderMaxScroll));
     folderBounds.clear();
-    int save = canvas.save();
-    canvas.clipRect(folderViewportLeft, Screen.dp(FOLDER_TOP_DP - 2f),
-      folderViewportRight, Screen.dp(FOLDER_BOTTOM_DP + 2f));
-    float cursor = rtl ? folderViewportRight + folderScroll : folderViewportLeft - folderScroll;
-
-    for (int i = 0; i < folderItems.size(); i++) {
-      FolderItem item = folderItems.get(i);
-      float left;
-      float right;
-      if (rtl) {
-        right = cursor;
-        left = right - widths[i];
-        cursor = left - gap;
-      } else {
-        left = cursor;
-        right = left + widths[i];
-        cursor = right + gap;
-      }
-
-      RectF bounds = new RectF(left, Screen.dp(FOLDER_TOP_DP), right, Screen.dp(FOLDER_BOTTOM_DP));
-      folderBounds.add(bounds);
-      chip.set(bounds);
-
-      boolean selected = !item.savedMessages && item.pagerPosition == selectedFolderPosition;
-      paint.setStyle(Paint.Style.FILL);
-      paint.setColor(selected ? 0xFF292929 : 0xFF151515);
-      canvas.drawRoundRect(chip, Screen.dp(13f), Screen.dp(13f), paint);
-      paint.setStyle(Paint.Style.STROKE);
-      paint.setStrokeWidth(Screen.dp(1f));
-      paint.setColor(selected ? 0xFF777777 : 0xFF303030);
-      canvas.drawRoundRect(chip, Screen.dp(13f), Screen.dp(13f), paint);
-      paint.setStyle(Paint.Style.FILL);
-
-      float centerY = chip.centerY();
-      float iconCenterX = rtl ? chip.right - Screen.dp(20f) : chip.left + Screen.dp(20f);
-      paint.setStyle(Paint.Style.STROKE);
-      paint.setStrokeWidth(Screen.dp(1.35f));
-      paint.setStrokeCap(Paint.Cap.ROUND);
-      paint.setStrokeJoin(Paint.Join.ROUND);
-      paint.setColor(selected ? WHITE : 0xFF9A9A9A);
-
-      if (item.savedMessages) {
-        Path bookmark = new Path();
-        bookmark.moveTo(iconCenterX - Screen.dp(6f), centerY - Screen.dp(8f));
-        bookmark.lineTo(iconCenterX + Screen.dp(6f), centerY - Screen.dp(8f));
-        bookmark.lineTo(iconCenterX + Screen.dp(6f), centerY + Screen.dp(8f));
-        bookmark.lineTo(iconCenterX, centerY + Screen.dp(4f));
-        bookmark.lineTo(iconCenterX - Screen.dp(6f), centerY + Screen.dp(8f));
-        bookmark.close();
-        canvas.drawPath(bookmark, paint);
-      } else {
-        RectF folderIcon = new RectF(iconCenterX - Screen.dp(8f), centerY - Screen.dp(5f),
-          iconCenterX + Screen.dp(8f), centerY + Screen.dp(7f));
-        canvas.drawRoundRect(folderIcon, Screen.dp(2f), Screen.dp(2f), paint);
-        canvas.drawLine(iconCenterX - Screen.dp(7f), centerY - Screen.dp(5f),
-          iconCenterX - Screen.dp(3f), centerY - Screen.dp(8f), paint);
-        canvas.drawLine(iconCenterX - Screen.dp(3f), centerY - Screen.dp(8f),
-          iconCenterX + Screen.dp(2f), centerY - Screen.dp(8f), paint);
-      }
-
-      float textLeft = rtl ? chip.left + Screen.dp(10f) : chip.left + Screen.dp(36f);
-      float textRight = rtl ? chip.right - Screen.dp(36f) : chip.right - Screen.dp(10f);
-      if (item.unreadCount > 0) {
-        String badgeText = item.unreadCount > 99 ? "99+" : String.valueOf(item.unreadCount);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setTypeface(Fonts.getRobotoMedium());
-        paint.setTextSize(Screen.dp(9f));
-        float badgeWidth = Math.max(Screen.dp(18f), paint.measureText(badgeText) + Screen.dp(8f));
-        float badgeLeft = rtl ? chip.left + Screen.dp(7f) : chip.right - Screen.dp(7f) - badgeWidth;
-        float badgeRight = badgeLeft + badgeWidth;
-        RectF badge = new RectF(badgeLeft, centerY - Screen.dp(9f), badgeRight, centerY + Screen.dp(9f));
-        paint.setColor(selected ? 0xFF555555 : 0xFF303030);
-        canvas.drawRoundRect(badge, Screen.dp(9f), Screen.dp(9f), paint);
-        paint.setColor(selected ? WHITE : 0xFFD0D0D0);
-        paint.setTextAlign(Paint.Align.CENTER);
-        Paint.FontMetrics badgeMetrics = paint.getFontMetrics();
-        canvas.drawText(badgeText, badge.centerX(),
-          centerY - (badgeMetrics.ascent + badgeMetrics.descent) / 2f, paint);
-        if (rtl) textLeft = badge.right + Screen.dp(6f);
-        else textRight = badge.left - Screen.dp(6f);
-      }
-
-      paint.setStyle(Paint.Style.FILL);
-      paint.setTypeface(selected ? Fonts.getRobotoMedium() : Fonts.getRobotoRegular());
-      paint.setTextSize(Screen.dp(11f));
-      paint.setColor(selected ? WHITE : 0xFFD0D0D0);
-      paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-      float maxTextWidth = Math.max(Screen.dp(12f), textRight - textLeft);
-      int chars = paint.breakText(item.title, true, maxTextWidth, null);
-      String label = chars < item.title.length()
-        ? item.title.substring(0, Math.max(1, chars - 1)) + "…"
-        : item.title;
-      Paint.FontMetrics metrics = paint.getFontMetrics();
-      float labelX = rtl ? textRight : textLeft;
-      canvas.drawText(label, labelX,
-        centerY - (metrics.ascent + metrics.descent) / 2f, paint);
+    int save=c.save(); c.clipRect(folderViewportLeft,Screen.dp(FOLDER_TOP-2),folderViewportRight,Screen.dp(FOLDER_BOTTOM+2));
+    for(int i=0;i<folderItems.size();i++){
+      FolderItem item=folderItems.get(i); float l,r;
+      if(rtl){r=x;l=r-widths[i];x=l-gap;}else{l=x;r=l+widths[i];x=r+gap;}
+      RectF b=new RectF(l,Screen.dp(FOLDER_TOP),r,Screen.dp(FOLDER_BOTTOM));folderBounds.add(b);
+      rect.set(b);boolean active=item.pagerPosition==selectedFolderPosition;
+      p.setStyle(Paint.Style.FILL);p.setColor(active?0xFF292929:0xFF121212);c.drawRoundRect(rect,Screen.dp(10),Screen.dp(10),p);
+      p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Screen.dp(1));p.setColor(active?0xFF555555:BORDER);c.drawRoundRect(rect,Screen.dp(10),Screen.dp(10),p);
+      text(c,item.title,b.centerX(),b.centerY()+Screen.dp(3),10,active?WHITE:0xFFB5B5B5,Paint.Align.CENTER,active);
+      if(item.unreadCount>0){p.setStyle(Paint.Style.FILL);p.setColor(0xFFBEBEBE);float dx=rtl?b.left+Screen.dp(8):b.right-Screen.dp(8);c.drawCircle(dx,b.centerY(),Screen.dp(2),p);}
     }
-    canvas.restoreToCount(save);
-  }
-
-  private void drawFilterRow(Canvas canvas, boolean rtl, float width) {
-    String[] labels = {"All", "Groups", "Channels"};
-    int[] filters = {0, 3, 4};
-    float x = rtl ? width - Screen.dp(22f) : Screen.dp(22f);
-    float gap = Screen.dp(8f);
-    float[] widths = {Screen.dp(48f), Screen.dp(70f), Screen.dp(80f)};
-    paint.setTypeface(Fonts.getRobotoRegular());
-    paint.setTextSize(Screen.dp(11f));
-
-    for (int i = 0; i < labels.length; i++) {
-      float left = rtl ? x - widths[i] : x;
-      float right = rtl ? x : x + widths[i];
-      filterLeft[i] = left;
-      filterRight[i] = right;
-      chip.set(left, Screen.dp(FILTER_TOP_DP), right, Screen.dp(FILTER_BOTTOM_DP));
-      boolean selected = selectedFilter == filters[i];
-      paint.setStyle(Paint.Style.FILL);
-      paint.setColor(selected ? CHIP_ACTIVE : CHIP);
-      canvas.drawRoundRect(chip, Screen.dp(18f), Screen.dp(18f), paint);
-      paint.setColor(selected ? WHITE : 0xFFB7B7B7);
-      paint.setTypeface(selected ? Fonts.getRobotoMedium() : Fonts.getRobotoRegular());
-      paint.setTextAlign(Paint.Align.CENTER);
-      Paint.FontMetrics metrics = paint.getFontMetrics();
-      canvas.drawText(labels[i], chip.centerX(),
-        chip.centerY() - (metrics.ascent + metrics.descent) / 2f, paint);
-      x += rtl ? -(widths[i] + gap) : widths[i] + gap;
-    }
+    c.restoreToCount(save);
   }
 
   @Override protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
-    final float width = getWidth();
-    if (width <= 0f || getHeight() <= 0f) return;
-    final boolean rtl = Lang.rtl();
-    int save = canvas.save();
-
-    // Quiet monochrome surface; no decorative globe or orbital glow.
+    float w=getWidth(); if(w<=0||getHeight()<=0)return;
     canvas.drawColor(0xFF000000);
+    boolean rtl=Lang.rtl();
+    float left=Screen.dp(21), right=w-Screen.dp(21);
+    text(canvas,"DOT",rtl?right:left,Screen.dp(48),13,0xFF9A9A9A,rtl?Paint.Align.RIGHT:Paint.Align.LEFT,true);
+    text(canvas,"Your conversations,",rtl?right:left,Screen.dp(81),25,WHITE,rtl?Paint.Align.RIGHT:Paint.Align.LEFT,true);
+    text(canvas,"without the noise.",rtl?right:left,Screen.dp(108),25,WHITE,rtl?Paint.Align.RIGHT:Paint.Align.LEFT,true);
 
-    drawFolderOrb(canvas, rtl, width);
+    float sx=rtl?Screen.dp(15):w-Screen.dp(51), ex=rtl?Screen.dp(51):w-Screen.dp(15);
+    searchBounds.set(sx,Screen.dp(16),ex,Screen.dp(58));
+    float scx=searchBounds.centerX(),scy=searchBounds.centerY();
+    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Screen.dp(1.7f));p.setColor(0xFFB8B8B8);
+    canvas.drawCircle(scx,scy,Screen.dp(6),p);
+    canvas.drawLine(scx+Screen.dp(4),scy+Screen.dp(4),scx+Screen.dp(10),scy+Screen.dp(10),p);
+    p.setStyle(Paint.Style.FILL);
 
-    // Wordmark and small red signature dot.
-    paint.setColor(WHITE);
-    paint.setTypeface(Fonts.getRobotoRegular());
-    paint.setTextSize(Screen.dp(25f));
-    paint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-    float titleX = rtl ? width - Screen.dp(22f) : Screen.dp(22f);
-    canvas.drawText("Telegram", titleX, Screen.dp(101f), paint);
-
-    paint.setColor(WHITE);
-    paint.setTypeface(Fonts.getRobotoBold());
-    paint.setTextSize(Screen.dp(53f));
-    canvas.drawText("Dot", titleX, Screen.dp(155f), paint);
-    float dotWidth = paint.measureText("Dot");
-    paint.setColor(RED);
-    canvas.drawCircle(rtl ? titleX - dotWidth - Screen.dp(7f) : titleX + dotWidth + Screen.dp(7f),
-      Screen.dp(147f), Screen.dp(5f), paint);
-
-    // Search remains a real native action.
-    searchLeft = rtl ? Screen.dp(12f) : width - Screen.dp(56f);
-    searchRight = rtl ? Screen.dp(56f) : width - Screen.dp(12f);
-    paint.setColor(WHITE);
-    paint.setStyle(Paint.Style.STROKE);
-    paint.setStrokeWidth(Screen.dp(1.8f));
-    float searchCx = rtl ? Screen.dp(34f) : width - Screen.dp(34f);
-    float searchCy = Screen.dp(HUB_CENTER_Y_DP);
-    canvas.drawCircle(searchCx, searchCy, Screen.dp(6f), paint);
-    canvas.drawLine(searchCx + (rtl ? -Screen.dp(4f) : Screen.dp(4f)), searchCy + Screen.dp(4f),
-      searchCx + (rtl ? -Screen.dp(10f) : Screen.dp(10f)), searchCy + Screen.dp(10f), paint);
-    paint.setStyle(Paint.Style.FILL);
-
-    drawFolderRow(canvas, rtl, width);
-    drawFilterRow(canvas, rtl, width);
-    canvas.restoreToCount(save);
-  }
-
-  private void clampFolderScroll() {
-    folderScroll = Math.max(0f, Math.min(folderScroll, folderMaxScroll));
+    float gap=Screen.dp(TILE_GAP), l=Screen.dp(16), r=w-Screen.dp(16), half=(r-l-gap)/2;
+    float t=Screen.dp(TILE_TOP), h=Screen.dp(TILE_H);
+    homeBounds[0].set(l,t,r,t+h);
+    drawTile(canvas,0,l,t,r,t+h,"Telegram","ALL CONVERSATIONS","",selectedFilter==0);
+    float row2=t+h+gap, row3=row2+h*.78f+gap;
+    float smallH=h*.78f;
+    float l1=rtl?l+half+gap:l, r1=l1+half, l2=rtl?l:l+half+gap, r2=l2+half;
+    homeBounds[1].set(l1,row2,r1,row2+smallH);
+    homeBounds[2].set(l2,row2,r2,row2+smallH);
+    homeBounds[3].set(l1,row3,r1,row3+smallH);
+    homeBounds[4].set(l2,row3,r2,row3+smallH);
+    drawTile(canvas,1,l1,row2,r1,row2+smallH,"Saved Messages","YOUR PRIVATE SPACE","",false);
+    drawTile(canvas,2,l2,row2,r2,row2+smallH,"Music","AUDIO & PLAYBACK","",false);
+    drawTile(canvas,3,l1,row3,r1,row3+smallH,"Channels","BROADCASTS","",selectedFilter==4);
+    drawTile(canvas,4,l2,row3,r2,row3+smallH,"Groups","COMMUNITIES","",selectedFilter==3);
+    drawFolders(canvas,rtl,w);
   }
 
   @Override public boolean onTouchEvent(MotionEvent event) {
-    final float x = event.getX();
-    final float y = event.getY();
-    final boolean rtl = Lang.rtl();
-
-    switch (event.getActionMasked()) {
+    float x=event.getX(), y=event.getY(); boolean rtl=Lang.rtl();
+    switch(event.getActionMasked()){
       case MotionEvent.ACTION_DOWN:
-        touchDownAt = SystemClock.uptimeMillis();
-        touchDownX = lastTouchX = x;
-        touchDownY = y;
-        folderRowPressed = y >= Screen.dp(FOLDER_TOP_DP - 3f) && y <= Screen.dp(FOLDER_BOTTOM_DP + 3f);
-        folderRowDragged = false;
-        // Keep horizontal folder scrolling out of the parent drawer/pager gesture.
-        if (folderRowPressed && getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+        downX=lastX=x;downY=y;downAt=SystemClock.uptimeMillis();
+        folderPressed=y>=Screen.dp(FOLDER_TOP-3)&&y<=Screen.dp(FOLDER_BOTTOM+3);folderDragged=false;
+        if(folderPressed&&getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
         return true;
-
       case MotionEvent.ACTION_MOVE:
-        if (folderRowPressed) {
-          float delta = x - lastTouchX;
-          if (Math.abs(x - touchDownX) >= Screen.dp(5f)) folderRowDragged = true;
-          if (folderRowDragged) {
-            folderScroll += rtl ? delta : -delta;
-            clampFolderScroll();
-            invalidate();
-          }
-          lastTouchX = x;
-          return true;
-        }
+        if(folderPressed){float dx=x-lastX;if(Math.abs(x-downX)>=Screen.dp(5))folderDragged=true;if(folderDragged){folderScroll+=rtl?dx:-dx;folderScroll=Math.max(0,Math.min(folderScroll,folderMaxScroll));invalidate();}lastX=x;}
         return true;
-
       case MotionEvent.ACTION_UP:
-        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
-        if (folderRowPressed) {
-          if (!folderRowDragged) {
-            long holdDuration = SystemClock.uptimeMillis() - touchDownAt;
-            for (int i = 0; i < folderBounds.size() && i < folderItems.size(); i++) {
-              if (folderBounds.get(i).contains(x, y)) {
-                FolderItem item = folderItems.get(i);
-                if (listener != null) {
-                  if (item.savedMessages) {
-                    listener.onSavedMessagesRequested();
-                  } else if (holdDuration >= 500L) {
-                    listener.onFolderLongPressed(item.pagerPosition);
-                  } else {
-                    listener.onFolderSelected(item.pagerPosition);
-                  }
-                }
-                performClick();
-                folderRowPressed = false;
-                return true;
-              }
-            }
+        if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
+        if(folderPressed){
+          if(!folderDragged)for(int i=0;i<folderBounds.size()&&i<folderItems.size();i++)if(folderBounds.get(i).contains(x,y)){
+            FolderItem item=folderItems.get(i);if(listener!=null){if(SystemClock.uptimeMillis()-downAt>=500&&item.pagerPosition>=0)listener.onFolderLongPressed(item.pagerPosition);else listener.onFolderSelected(item.pagerPosition);}performClick();folderPressed=false;return true;
           }
-          folderRowPressed = false;
-          performClick();
-          return true;
+          folderPressed=false;performClick();return true;
         }
-
-        // Hold on All opens Telegram X's advanced native filter controls.
-        if (y >= Screen.dp(FILTER_TOP_DP) && y <= Screen.dp(FILTER_BOTTOM_DP)
-            && touchDownY >= Screen.dp(FILTER_TOP_DP) && touchDownY <= Screen.dp(FILTER_BOTTOM_DP)
-            && SystemClock.uptimeMillis() - touchDownAt >= 500L
-            && touchDownX >= filterLeft[0] && touchDownX <= filterRight[0]) {
-          if (listener != null) listener.onAdvancedFiltersRequested();
-          performClick();
-          return true;
-        }
-
-        if (folderHubBounds.contains(x, y)) {
-          if (listener != null) listener.onFolderHubRequested();
-          performClick();
-          return true;
-        }
-
-        if (y >= Screen.dp(30f) && y <= Screen.dp(78f) && x >= searchLeft && x <= searchRight) {
-          if (listener != null) listener.onSearchRequested();
-          performClick();
-          return true;
-        }
-
-        if (y >= Screen.dp(FILTER_TOP_DP) && y <= Screen.dp(FILTER_BOTTOM_DP)) {
-          int[] filters = {0, 3, 4};
-          for (int i = 0; i < 3; i++) {
-            if (x >= filterLeft[i] && x <= filterRight[i]) {
-              selectedFilter = filters[i];
-              invalidate();
-              if (listener != null) listener.onFilterSelected(filters[i]);
-              performClick();
-              return true;
-            }
-          }
+        if(searchBounds.contains(x,y)){if(listener!=null)listener.onSearchRequested();performClick();return true;}
+        for(int i=0;i<homeBounds.length;i++)if(homeBounds[i].contains(x,y)){
+          if(listener!=null)listener.onHomeAction(i);performClick();return true;
         }
         return true;
-
       case MotionEvent.ACTION_CANCEL:
-        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
-        folderRowPressed = false;
-        folderRowDragged = false;
-        return true;
+        if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
+        folderPressed=false;folderDragged=false;return true;
     }
     return true;
   }
 
-  @Override public boolean performClick() {
-    super.performClick();
-    return true;
-  }
+  @Override public boolean performClick(){super.performClick();return true;}
 }
