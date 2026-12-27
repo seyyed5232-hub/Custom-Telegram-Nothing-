@@ -60,7 +60,7 @@ public final class DotFlowHeaderView extends View {
   private static final int MUTED = 0xFF858585;
   private static final int RED = 0xFFD71920;
   private static final int CHIP = 0xFF191919;
-  private static final int CHIP_ACTIVE = RED;
+  private static final int CHIP_ACTIVE = 0xFF383838;
   private static final float HEADER_HEIGHT_DP = 300f;
   private static final float HUB_CENTER_Y_DP = 49f;
   private static final float FOLDER_LABEL_TOP_DP = 178f;
@@ -235,11 +235,11 @@ public final class DotFlowHeaderView extends View {
 
       boolean selected = !item.savedMessages && item.pagerPosition == selectedFolderPosition;
       paint.setStyle(Paint.Style.FILL);
-      paint.setColor(selected ? 0xFF2B1114 : 0xFF151515);
+      paint.setColor(selected ? 0xFF292929 : 0xFF151515);
       canvas.drawRoundRect(chip, Screen.dp(13f), Screen.dp(13f), paint);
       paint.setStyle(Paint.Style.STROKE);
       paint.setStrokeWidth(Screen.dp(1f));
-      paint.setColor(selected ? RED : 0xFF303030);
+      paint.setColor(selected ? 0xFF777777 : 0xFF303030);
       canvas.drawRoundRect(chip, Screen.dp(13f), Screen.dp(13f), paint);
       paint.setStyle(Paint.Style.FILL);
 
@@ -249,7 +249,7 @@ public final class DotFlowHeaderView extends View {
       paint.setStrokeWidth(Screen.dp(1.35f));
       paint.setStrokeCap(Paint.Cap.ROUND);
       paint.setStrokeJoin(Paint.Join.ROUND);
-      paint.setColor(selected ? RED : 0xFF9A9A9A);
+      paint.setColor(selected ? WHITE : 0xFF9A9A9A);
 
       if (item.savedMessages) {
         Path bookmark = new Path();
@@ -281,9 +281,9 @@ public final class DotFlowHeaderView extends View {
         float badgeLeft = rtl ? chip.left + Screen.dp(7f) : chip.right - Screen.dp(7f) - badgeWidth;
         float badgeRight = badgeLeft + badgeWidth;
         RectF badge = new RectF(badgeLeft, centerY - Screen.dp(9f), badgeRight, centerY + Screen.dp(9f));
-        paint.setColor(selected ? RED : 0xFF302024);
+        paint.setColor(selected ? 0xFF555555 : 0xFF303030);
         canvas.drawRoundRect(badge, Screen.dp(9f), Screen.dp(9f), paint);
-        paint.setColor(selected ? WHITE : 0xFFE7A7AC);
+        paint.setColor(selected ? WHITE : 0xFFD0D0D0);
         paint.setTextAlign(Paint.Align.CENTER);
         Paint.FontMetrics badgeMetrics = paint.getFontMetrics();
         canvas.drawText(badgeText, badge.centerX(),
@@ -346,34 +346,8 @@ public final class DotFlowHeaderView extends View {
     final boolean rtl = Lang.rtl();
     int save = canvas.save();
 
-    // Deep-black canvas with the existing luminous orbital object.
-    float cx = rtl ? -Screen.dp(8f) : width + Screen.dp(8f);
-    float cy = Screen.dp(165f);
-    float radius = Screen.dp(120f);
-    spherePaint.setShader(new RadialGradient(cx, cy, radius * 1.55f,
-      new int[] {0x35D71920, 0x18D71920, 0x00000000},
-      new float[] {0f, .58f, 1f}, Shader.TileMode.CLAMP));
-    canvas.drawCircle(cx, cy, radius * 1.55f, spherePaint);
-    spherePaint.setShader(new RadialGradient(cx - radius * .28f, cy - radius * .32f, radius * 1.65f,
-      new int[] {0xFF5A5A5A, 0xFF242424, 0xFF090909, 0xFF000000},
-      new float[] {0f, .28f, .72f, 1f}, Shader.TileMode.CLAMP));
-    canvas.drawCircle(cx, cy, radius, spherePaint);
-    spherePaint.setShader(null);
-
-    orbit.reset();
-    orbit.addOval(cx - radius - Screen.dp(18f), cy - Screen.dp(17f),
-      cx + radius + Screen.dp(18f), cy + Screen.dp(17f), Path.Direction.CW);
-    orbitPaint.setStyle(Paint.Style.STROKE);
-    orbitPaint.setStrokeWidth(Screen.dp(1.7f));
-    orbitPaint.setColor(0xFF8F1820);
-    canvas.save();
-    canvas.rotate(-27f, cx, cy);
-    canvas.drawPath(orbit, orbitPaint);
-    canvas.restore();
-    paint.setStyle(Paint.Style.FILL);
-    paint.setColor(RED);
-    canvas.drawCircle(cx + radius + Screen.dp(4f), cy - Screen.dp(4f),
-      Screen.dp(3.2f), paint);
+    // Quiet monochrome surface; no decorative globe or orbital glow.
+    canvas.drawColor(0xFF000000);
 
     drawFolderOrb(canvas, rtl, width);
 
