@@ -15,10 +15,10 @@ import org.thunderdog.challegram.tool.Screen;
 public final class DotBottomNavigationView extends View {
   public interface Listener { void onItemSelected(int index); }
 
-  private static final int ACTIVE = 0xFFD71920;
-  private static final int INACTIVE = 0xFF8B8B8B;
-  private static final int SURFACE = 0xFF101010;
-  private static final int OUTLINE = 0xFF282828;
+  private static final int ACTIVE = 0xFFEAEAEA;
+  private static final int INACTIVE = 0xFF777777;
+  private static final int SURFACE = 0xFF141414;
+  private static final int OUTLINE = 0xFF303030;
   private static final int[] ICONS = {
     R.drawable.baseline_chat_bubble_24,
     R.drawable.baseline_phone_24,
