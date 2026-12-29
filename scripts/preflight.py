@@ -432,6 +432,7 @@ chat_listener_source = source("app/src/main/java/org/thunderdog/challegram/teleg
 tdlib_source = source("app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java")
 tdlib_listeners_source = source("app/src/main/java/org/thunderdog/challegram/telegram/TdlibListeners.java")
 td_data_source = source("app/src/main/java/org/thunderdog/challegram/data/TD.java")
+tdlib_settings_source = source("app/src/main/java/org/thunderdog/challegram/telegram/TdlibSettingsManager.java")
 check("loadAll (" in tdlib_chat_list_source, "Pinned TdlibChatList.loadAll API changed")
 check("subscribeToUpdates (" in tdlib_chat_list_source, "Pinned TdlibChatList update subscription API changed")
 check("onChatAdded (" in chat_list_listener_source and "onChatListItemChanged (" in chat_list_listener_source,
@@ -441,6 +442,8 @@ check("onChatReadInbox (" in chat_listener_source and "onChatTopMessageChanged (
       "Pinned ChatListener callbacks changed")
 check("runOnTdlibThread (" in tdlib_source and "chatList (" in tdlib_source and "chat (long chatId)" in tdlib_source,
       "Pinned Tdlib access APIs changed")
+check("chatFolders ()" in tdlib_source and "public boolean isChatListEnabled (TdApi.ChatList chatList)" in tdlib_settings_source,
+      "Pinned TGX chat-folder and enabled-list APIs changed")
 check("subscribeToChatUpdates (" in tdlib_listeners_source and "subscribeToChatFoldersUpdates (" in tdlib_listeners_source,
       "Pinned TdlibListeners subscription APIs changed")
 check("makeChatListKey (" in td_data_source, "Pinned TD chat-list key helper changed")
