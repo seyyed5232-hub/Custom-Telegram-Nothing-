@@ -52,10 +52,13 @@ check(not re.search(r"(?m)^  (push|pull_request|schedule):\s*$", build),
 check("if: github.event_name == 'workflow_dispatch'" in build, "APK job must be guarded to manual dispatch")
 check("scripts/install_assets.py" in build, "Dot icon installer is not called by build workflow")
 check("scripts/apply_patches.py" in build, "Scoped TGX patch script is not called by build workflow")
+check("scripts/install_sounds.py" in build, "Dot sound installer is not called by build workflow")
 check("app.id=org.telegramx.nothing" in build, "Telegram Dot application id missing from local.properties")
 check("app.name=Telegram Dot" in build, "Telegram Dot application name missing from local.properties")
 check("keystore.file=keystore.properties" in build, "Fixed keystore.properties indirection missing")
 check("scripts/setup.sh" in build, "Official TGX setup step missing")
+check("getDotSoundOrFallback" in patch_source, "In-app Dot sound routing patch missing")
+check("dot_mech_notify" in patch_source, "Dot notification sound routing patch missing")
 check("Apply Google Services plugin" in build, "Google Services plugin step missing")
 check("PINNED_CERT_SHA256=" in build, "APK signer certificate pin missing")
 check(not re.search(r"Focus|DotNavigation|apply_dot_navigation|fix_dot_focus_navigation", build),
@@ -76,7 +79,7 @@ patches = []
 if match:
     try:
         patches = ast.literal_eval("[" + match.group(1) + "]")
-        check(isinstance(patches, list) and len(patches) >= 20,
+        check(isinstance(patches, list) and len(patches) >= 27,
               f"Unexpected workflow patch count: {len(patches)}")
     except (SyntaxError, ValueError) as exc:
         errors.append(f"Could not parse patch table: {exc}")
@@ -237,6 +240,8 @@ if pin and keystore.is_file():
     except (OSError, subprocess.CalledProcessError) as exc:
         check(False, f"Could not verify debug.keystore: {exc}")
 
+sound_installer = ROOT / "scripts/install_sounds.py"
+check(sound_installer.is_file(), "Approved WAV installer script missing")
 for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav"):
     if not (ROOT / "assets/sounds" / sound_name).is_file():
         warnings.append(f"Approved temporary sound asset is not in repo yet: {sound_name}")
