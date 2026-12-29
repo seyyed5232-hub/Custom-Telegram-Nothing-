@@ -262,6 +262,37 @@ jobs:
           python3 "$GITHUB_WORKSPACE/scripts/install_assets.py"
           python3 "$GITHUB_WORKSPACE/scripts/apply_patches.py"
 
+      - name: Nothing-style sequential typing indicator dots
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int minRadius = Screen.dp(1.25f);\n        int maxRadius = Screen.dp(2.5f);\n        int spacing = Screen.dp(6.5f);\n        cx += (minRadius * 2) * direction;\n        for (int i = 0; i < 3; i++) {\n          long time = (now - TYPING_DURATION_STEP * i) % TYPING_DURATION;\n          float factor = time < TYPING_DURATION_STEP_TIME ? (float) time / (float) TYPING_DURATION_STEP_TIME : 1f - (float) (time - TYPING_DURATION_STEP_TIME) / (float) TYPING_DURATION_STEP_TIME;\n          c.drawCircle(cx, cy, minRadius + (maxRadius - minRadius) * factor, Paints.fillingPaint(color));\n          cx += (spacing) * direction;\n        }\n        return Screen.dp(24f);\n      }"
+
+          new = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int dotSize = Screen.dp(1.5f);\n        int rowGap = Screen.dp(2.5f);\n        int columnGap = Screen.dp(5f);\n        long stepDuration = 180l;\n        int activeColumn = (int) ((now / stepDuration) % 3);\n        int startX = (int) cx + direction * Screen.dp(3f);\n        for (int column = 0; column < 3; column++) {\n          int relative = (column - activeColumn + 3) % 3;\n          float alpha = relative == 0 ? 1f : (relative == 1 ? 0.52f : 0.22f);\n          int dotColor = ColorUtils.alphaColor(alpha, color);\n          for (int row = 0; row < 3; row++) {\n            float x = startX + direction * column * columnGap;\n            float y = cy + (row - 1) * rowGap;\n            c.drawRect(x - dotSize, y - dotSize, x + dotSize, y + dotSize, Paints.fillingPaint(dotColor));\n          }\n        }\n        return Screen.dp(24f);\n      }"
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match for typing indicator block, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("Sequential typing indicator patched successfully")
+          PYEOF
+
+      - name: Replace ProgressComponent with dot-matrix version
+        working-directory: TGX
+        run: |
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
+          echo "ProgressComponent files replaced successfully"
+
       - name: Add one-time push re-registration and safe diagnostics
         working-directory: TGX
         run: |
