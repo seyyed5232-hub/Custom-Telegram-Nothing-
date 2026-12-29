@@ -20,6 +20,9 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.navigation.ViewController;
+import org.thunderdog.challegram.data.MediaStack;
+import org.thunderdog.challegram.mediaview.MediaViewController;
+import org.thunderdog.challegram.mediaview.data.MediaItem;
 import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.tool.UI;
@@ -204,14 +207,44 @@ public final class DotTimelineController extends ViewController<Void> {
           .format(new Date(entry.date * 1000L)));
       holder.touchLayer.setPreviewChatId(null, entry.chatId, null,
           new MessageId(entry.chatId, entry.messageId), null);
-      holder.touchLayer.setOnClickListener(v ->
-          tdlib.ui().openMessage(context(), message, null));
+      holder.touchLayer.setOnClickListener(v -> {
+        if (openMedia(message)) {
+          return;
+        }
+        tdlib.ui().openMessage(context(), message, null);
+      });
       holder.touchLayer.setContentDescription("بازکردن پیام؛ نگه‌داشتن برای پیش‌نمایش");
       holder.itemView.setTranslationX(0f);
       holder.itemView.setAlpha(1f);
     }
 
-    private String previewText(TdApi.Message message) {
+    /**
+   * Opens supported media in Telegram X's native fullscreen viewer without
+   * navigating through a chat viewport. The source message is attached to the
+   * MediaItem so view-once content keeps TGX's native consume-on-close rules.
+   */
+  private boolean openMedia(TdApi.Message message) {
+    switch (message.content.getConstructor()) {
+      case TdApi.MessagePhoto.CONSTRUCTOR:
+      case TdApi.MessageVideo.CONSTRUCTOR:
+      case TdApi.MessageAnimation.CONSTRUCTOR:
+      case TdApi.MessageDocument.CONSTRUCTOR: {
+        MediaItem item = MediaItem.valueOf(context(), tdlib, message);
+        if (item == null || item.isSecret()) {
+          return false;
+        }
+        item.setSourceMessage(message);
+        MediaStack stack = new MediaStack(context(), tdlib);
+        stack.set(item);
+        MediaViewController.openWithStack(this, stack, null, null, true);
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
+  private String previewText(TdApi.Message message) {
       TdApi.MessageContent content = message.content;
       if (content instanceof TdApi.MessageText) {
         return ((TdApi.MessageText) content).text.text;
