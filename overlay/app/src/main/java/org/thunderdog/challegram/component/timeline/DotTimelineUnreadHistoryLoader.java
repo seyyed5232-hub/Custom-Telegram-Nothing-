@@ -55,7 +55,7 @@ public final class DotTimelineUnreadHistoryLoader {
       callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);
       return;
     }
-    if (chat.type != null && chat.type.getConstructor() == TdApi.ChatTypeSecret.CONSTRUCTOR) {
+    if (chat.type == null) {\n      callback.onResult(chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);\n      return;\n    }\n    if (chat.type.getConstructor() == TdApi.ChatTypeSecret.CONSTRUCTOR) {
       callback.onResult(chat.id, Collections.emptyList(), false, Failure.SECRET_CHAT_UNSUPPORTED);
       return;
     }
@@ -109,9 +109,18 @@ public final class DotTimelineUnreadHistoryLoader {
             long oldestMessageId = Long.MAX_VALUE;
             boolean crossedReadMarker = false;
             for (TdApi.Message message : page.messages) {
-              if (message == null || message.chatId != chatId || message.id <= 0L) {
+              if (message == null || message.chatId != chatId) {
                 finish(false, Failure.INVALID_HISTORY_RESPONSE);
                 return;
+              }
+              // Locally pending outgoing messages may have non-positive ids;
+              // they are not inbox-unread messages and cannot be pagination cursors.
+              if (message.id <= 0L) {
+                if (!message.isOutgoing) {
+                  finish(false, Failure.INVALID_HISTORY_RESPONSE);
+                  return;
+                }
+                continue;
               }
               oldestMessageId = Math.min(oldestMessageId, message.id);
               if (message.id <= readMarker) {
