@@ -719,10 +719,24 @@ public final class DotTimelineController extends ViewController<Void> {
           if (success) {
             // The repository publishes an optimistic read-through snapshot;
             // RecyclerView removes the selected and older unread entries.
-            if (plan != null && plan.getMessagesMarkedReadCount() > 1) {
-              Toast.makeText(context(), "این پیام و " +
-                  (plan.getMessagesMarkedReadCount() - 1) + " پیام قدیمی‌تر خوانده شدند",
-                  Toast.LENGTH_SHORT).show();
+            if (plan != null) {
+              final String feedback;
+              switch (plan.feedback) {
+                case FIRST_MESSAGE_IN_CHAT:
+                  feedback = "اولین پیام این گفتگو خوانده شد";
+                  break;
+                case ONLY_THIS_MESSAGE:
+                  feedback = "فقط این پیام خوانده شد";
+                  break;
+                case THIS_AND_OLDER_MESSAGES:
+                  feedback = "این پیام و " +
+                      (plan.getMessagesMarkedReadCount() - 1) + " پیام قدیمی‌تر خوانده شدند";
+                  break;
+                default:
+                  feedback = "پیام خوانده شد";
+                  break;
+              }
+              Toast.makeText(context(), feedback, Toast.LENGTH_SHORT).show();
             }
           } else {
             row.animate().translationX(0f).alpha(1f).setDuration(160L).start();
