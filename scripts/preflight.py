@@ -458,7 +458,7 @@ check("subscribeToChatFoldersUpdates(this)" in collector_source,
       "Timeline collector must observe folder-list changes")
 check("subscribeToChatUpdates(chat.id, this)" in collector_source,
       "Timeline collector must observe per-chat unread and top-message changes")
-"default void onChatNoLongerUnread(long chatId)" in collector_source
+check("default void onChatNoLongerUnread(long chatId)" in collector_source
       and "listener.onChatNoLongerUnread(chat.id)" in collector_source
       and "listener.onChatNoLongerUnread(chatId)" in collector_source,
       "Timeline collector must notify explicit zero-unread transitions without copying every loaded chat")
