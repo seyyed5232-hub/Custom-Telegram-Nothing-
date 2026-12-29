@@ -20,7 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.navigation.ViewController;
-import org.thunderdog.challegram.data.MediaStack;
+import org.thunderdog.challegram.mediaview.data.MediaStack;
 import org.thunderdog.challegram.mediaview.MediaViewController;
 import org.thunderdog.challegram.mediaview.data.MediaItem;
 import org.thunderdog.challegram.core.Lang;
