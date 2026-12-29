@@ -241,7 +241,7 @@ check("timelineController.setTimelineActive(selected)" in timeline_home_overlay_
       and "repositoryGeneration != generation" in timeline_controller_source
       and "repository.close()" in timeline_controller_source,
       "Timeline collection must follow tab visibility and reject stale callbacks")
-check('"dotTimelineHomeOverlay.destroy();"' in patch_source
+check("dotTimelineHomeOverlay.destroy();" in patch_source
       and "dotTimelineHomeOverlay = null;" in patch_source,
       "MainController must dispose the Timeline overlay before its own destruction")
 check("setPreviewChatId(null, entry.chatId, null" in timeline_controller_source
