@@ -120,6 +120,10 @@ check("source.loadAll(onChat, onBatchFinished)" in collector_source,
       "Timeline collector must use the pinned incremental chat-list loader")
 check("chatIds.size() >= expectedCount" in collector_source,
       "Timeline collector completeness must compare loaded chats with TDLib totals")
+check("hasUnreadChats(source.chatList())" in collector_source,
+      "Timeline collector must not accept an empty total while TDLib reports unread chats")
+check("tdlib.runOnTdlibThread(() -> {" in collector_source,
+      "Timeline collector must defer folder-list restarts outside update dispatch")
 check("subscribeToChatFoldersUpdates(this)" in collector_source,
       "Timeline collector must observe folder-list changes")
 check("subscribeToChatUpdates(chat.id, this)" in collector_source,
