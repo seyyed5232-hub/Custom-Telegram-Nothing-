@@ -262,6 +262,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/assets/icons/mic.xml" app/src/main/res/drawable/dot_baseline_msg_voice_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/paperclip.xml" app/src/main/res/drawable/dot_baseline_attach_26.xml
           cp "$GITHUB_WORKSPACE/assets/icons/camera.xml" app/src/main/res/drawable/dot_baseline_camera_26.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/video.xml" app/src/main/res/drawable/dot_baseline_msg_video_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/search.xml" app/src/main/res/drawable/dot_baseline_search_24.xml
           
           cp "$GITHUB_WORKSPACE/assets/icons/tick_single.xml" app/src/main/res/drawable/deproko_baseline_check_single_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/tick_double.xml" app/src/main/res/drawable/deproko_baseline_check_double_24.xml
@@ -283,6 +285,16 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
         "micIcon = Drawables.get(getResources(), R.drawable.deproko_baseline_msg_voice_24);",
         "micIcon = Drawables.get(getResources(), R.drawable.dot_baseline_msg_voice_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
+        "videoIcon = Drawables.get(getResources(), R.drawable.deproko_baseline_msg_video_24);",
+        "videoIcon = Drawables.get(getResources(), R.drawable.dot_baseline_msg_video_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
+        "searchIcon = Drawables.get(getResources(), R.drawable.baseline_search_24);",
+        "searchIcon = Drawables.get(getResources(), R.drawable.dot_baseline_search_24);"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
