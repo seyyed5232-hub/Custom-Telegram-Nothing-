@@ -338,6 +338,12 @@ if not errors and patches:
             check(file.is_file() and token in file.read_text(encoding="utf-8"),
                   f"Patched clone missing expected result: {rel} :: {token}")
 
+        send_button_source = (TGX / "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java").read_text(encoding="utf-8")
+        check("Theme.chatSendButtonColor()" not in send_button_source,
+              "Legacy accent color remains in SendButton")
+        check("ColorId.fillingPressed" in send_button_source and "isPressed() ? 0.96f : 1f" in send_button_source,
+              "Dot send surface or tactile press scale is missing")
+
         drawable_dir = TGX / "app/src/main/res/drawable"
         check((drawable_dir / "dot_baseline_send_24.xml").is_file(),
               "Dot send drawable was not installed into clean clone")
