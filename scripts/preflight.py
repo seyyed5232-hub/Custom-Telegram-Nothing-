@@ -211,7 +211,7 @@ except (OSError, zipfile.BadZipFile) as exc:
 launcher = ROOT / "assets/icons/dot_launcher.png"
 try:
     data = launcher.read_bytes()
-    valid_png = data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(data) >= 24
+    valid_png = data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) >= 24
     check(valid_png, "Nova launcher source is not a valid PNG")
     if valid_png:
         width, height = struct.unpack(">II", data[16:24])
