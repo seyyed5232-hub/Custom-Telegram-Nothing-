@@ -504,7 +504,10 @@ public final class DotTimelineController extends ViewController<Void> {
         return;
       }
       MediaItem item = MediaItem.valueOf(context(), tdlib, message);
-      if (item == null || item.isSecret()) {
+      // Never reveal a view-once payload in the Timeline thumbnail. The
+      // native fullscreen viewer still receives the original message and
+      // applies Telegram X's OpenMessageContent lifecycle when it is closed.
+      if (item == null || item.isSecret() || item.isViewOnce()) {
         mediaThumb.getReceiver().requestFile(null);
         mediaThumb.setVisibility(View.GONE);
         return;
