@@ -211,7 +211,7 @@ public final class DotTimelineUnreadHistoryLoader {
             // This probe only classifies feedback; a failed probe is treated
             // conservatively as "older history may exist" and does not make
             // an otherwise complete unread range unsafe to read.
-            boolean hasOlderHistory = error != null;
+            boolean hasOlderHistory = error != null || page == null || page.messages == null;
             if (page != null && page.messages != null) {
               for (TdApi.Message message : page.messages) {
                 if (message != null && message.chatId == chatId && message.id > 0L
