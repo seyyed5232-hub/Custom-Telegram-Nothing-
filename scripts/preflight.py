@@ -346,7 +346,7 @@ check("new TdApi.ViewMessages" not in history_loader_source and "attachViewportT
 check("validateCurrentChatState()" in history_loader_source,
       "Timeline unread loader must reject stale chat read markers/counts")
 check("probeOlderHistory()" in history_loader_source
-      and "new TdApi.GetChatHistory(chatId, oldestUnreadId, -1, 2, false)" in history_loader_source,
+      and "new TdApi.GetChatHistory(chatId, oldestUnreadId, 0, 2, false)" in history_loader_source,
       "Timeline unread loader must determine whether history exists before the unread range")
 check("boolean hasOlderHistory, Failure failure" in history_loader_source
       and "olderHistoryByChat.put(chatId, hasOlderHistory)" in repository_source,
