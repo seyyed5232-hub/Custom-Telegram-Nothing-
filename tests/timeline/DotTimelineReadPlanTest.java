@@ -56,6 +56,15 @@ public final class DotTimelineReadPlanTest {
     }
     check(rejectedCountMismatch, "TDLib unreadCount mismatch must be rejected");
 
-    System.out.println("DotTimelineReadPlan: 8 scenarios passed");
+
+    boolean rejectedDuplicateId = false;
+    try {
+      DotTimelineReadPlan.evaluate(1, 10, 6, 3, new long[] {7, 7, 10}, true, true);
+    } catch (IllegalArgumentException expected) {
+      rejectedDuplicateId = true;
+    }
+    check(rejectedDuplicateId, "duplicate unread ids must be rejected");
+
+    System.out.println("DotTimelineReadPlan: 9 scenarios passed");
   }
 }
