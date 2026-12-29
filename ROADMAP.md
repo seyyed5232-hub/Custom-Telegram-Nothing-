@@ -588,3 +588,31 @@
 - [x] بررسی قراردادهای save/restore و مشخص‌شدن اینکه NavigationController stack persistence فعلاً غیرفعال/کامنت است.
 - [ ] ردیابی فراخواننده‌های واقعی ViewController.saveInstanceState/restoreInstanceState در BaseActivity و تکمیل طرح restoration.
 - [ ] پیاده‌سازی snapshotهای مستقل برای Chats و Focus و تست process death/account switch.
+
+
+### تکمیل ردیابی واقعی Activity state restoration — 2026-12-29
+
+بررسی مستقیم سورس upstream دقیقاً روی commit پایهٔ `4ac597cae8d66bd4520f039e7757f131f4f34833` (tag `v0.28.3.1785`) انجام شد. این یافته، توضیح قبلی دربارهٔ غیرفعال‌بودن کامل restoration را دقیق‌تر می‌کند:
+
+- `BaseActivity.onSaveInstanceState()` فقط gesture را cancel می‌کند و سپس به Android super می‌رسد؛ ذخیرهٔ stack در این کلاس انجام نمی‌شود.
+- `MainActivity.onSaveInstanceState()` یک مسیر دستی و محدود دارد: اگر stack فقط یک controller داشته باشد، نوع restore را NONE ثبت می‌کند. در stack بزرگ‌تر، controllerها را از بالا به پایین بررسی می‌کند و فقط controllerهایی را ذخیره می‌کند که در `canSaveController()` مجازند یا `saveInstanceState()` آن‌ها true برگرداند.
+- whitelist مستقیم `canSaveController()` فقط Settings، Wallpaper، Font Size و Storage Settings است. سایر controllerها تنها در صورت پیاده‌سازی save موفق ذخیره می‌شوند.
+- `MainController` در فهرست controllerهای قابل ساخت `restoreController()` وجود ندارد. پس خود MainController و state داخلی Chats/Focus با این سازوکار به‌صورت کامل بازسازی نمی‌شوند.
+- `MessagesController` در `restoreController()` قابل ساخت است؛ در نتیجه برخی مسیرهای پیام می‌توانند با state controller خود بازیابی شوند، اما این به معنی ذخیره‌شدن ریشهٔ MainController یا state صفحهٔ اصلی نیست.
+- در restore، account ID ذخیره‌شده با حساب فعلی مقایسه می‌شود؛ اگر برابر نباشد restoration رد می‌شود. این محافظت مانع انتقال stack به حساب اشتباه است، اما snapshot مجزای هر حساب را ایجاد نمی‌کند.
+- پس از restore موفق stack پیچیده، اگر لازم باشد `insertMainController()` فراخوانی می‌شود؛ این MainController تازه‌ساخته‌شده است و state داخلی قبلی Chats در این مسیر تضمین نشده است.
+- مسیر قدیمی `NavigationController.saveInstanceState/restoreStack` واقعاً کامنت است؛ مسیر فعال، پیاده‌سازی محدود `MainActivity` است، نه آن API عمومی.
+- `onAccountSwitched()` ابتدا `this.account` و TDLib فعالیت را به حساب جدید تغییر می‌دهد؛ سپس بر اساس دلیل switch برخی مسیرها را ادامه می‌دهد و controllerهای پیام نامرتبط را پاک‌سازی می‌کند. هیچ سازوکار snapshot مستقل Focus/Chats در این callback وجود ندارد.
+
+**نتیجهٔ فنی برای Dot**
+1. Bundle فعلی را می‌توان برای بازیابی بعضی صفحه‌های native موجود استفاده کرد، اما نباید آن را راه‌حل restoration صفحهٔ اصلی فرض کرد.
+2. مقصد فعال، Focus section، task selection و scroll anchor باید در state اختصاصی Dot ذخیره شوند؛ برای بازسازی بعد از process death، PMC/LevelDB حساب‌محور گزینهٔ اصلی باقی می‌ماند، مشروط به اتصال lifecycle و تست واقعی.
+3. وضعیت folder/filter/scroll در Chats نیز باید جداگانه snapshot شود؛ چون MainController فعلی در مسیر restore عمومی بازسازی نمی‌شود.
+4. هنگام account switch باید snapshot حساب قبلی حفظ و snapshot حساب جدید بارگذاری شود؛ صرف مقایسهٔ account ID در Bundle کافی نیست.
+5. این مرحله فقط ممیزی سورس است؛ هیچ کد اجرایی، workflow یا build تغییر نکرده است.
+
+- [x] ردیابی caller واقعی save/restore در BaseActivity و MainActivity.
+- [x] تعیین whitelist، محدودیت controllerهای قابل restore و شرط account ID.
+- [x] بررسی مسیر account switch در MainActivity.
+- [ ] طراحی قرارداد نهایی snapshot برای Chats و Focus با کلیدهای account-scoped و schema version.
+- [ ] شروع پیاده‌سازی native پس از تکمیل قرارداد و بازبینی patch plan.
