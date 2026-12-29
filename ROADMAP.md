@@ -878,3 +878,16 @@
 - [ ] کامپایل Gradle و تست lifecycle؛ بیلد APK و تست دستگاه همچنان فقط با اجازهٔ جداگانه انجام می‌شود.
 
 **وضعیت فعلی:** اصلاح anchor ثبت شده است. actionlint و بررسی syntax پایتون در runهای اخیر موفق بوده‌اند؛ clone تمیز نسخهٔ pinned هنوز نتیجهٔ نهایی نداده است. هیچ Gradle build یا APK build اجرا نشده است.
+
+
+### نتیجهٔ اعتبارسنجی سورس تمیز — 2026-12-29
+
+- [x] اجرای `actionlint` روی workflowهای Build و Diagnostic.
+- [x] بررسی syntax اسکریپت‌های Python با `py_compile`.
+- [x] دریافت سورس تمیز Telegram X در tag ثابت `v0.28.3.1785` بدون submoduleهای غیرضروری.
+- [x] کپی کلاس‌های Dot و اجرای `apply_dot_navigation.py` و `fix_dot_focus_navigation.py` روی clone تمیز؛ همهٔ پیش‌شرط‌های patch برقرار و اجرا موفق بود.
+- [x] اجرای موفق GitHub Actions، run شمارهٔ 112، commit `d9d43a6`.
+- [ ] بازبینی نهایی رفتار و سازگاری lifecycle، سپس تصمیم دربارهٔ اجازهٔ کامپایل.
+- [ ] کامپایل Gradle و تست دستی روی دستگاه؛ هنوز اجرا نشده‌اند.
+
+**مرز اعتبار این نتیجه:** موفقیت run شمارهٔ 112 فقط lint، syntax و اعمال patch روی سورس pinned را ثابت می‌کند؛ کامپایل Java/Gradle یا صحت runtime را ثابت نمی‌کند. workflow بیلد همچنان فقط با `workflow_dispatch` اجرا می‌شود و هیچ APK ساخته نشده است.
