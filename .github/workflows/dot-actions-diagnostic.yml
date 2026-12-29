@@ -32,7 +32,7 @@ jobs:
         run: go run github.com/rhysd/actionlint/cmd/actionlint@latest -color .github/workflows/build.yml .github/workflows/dot-actions-diagnostic.yml
 
       - name: Check preflight script syntax
-        run: python3 -m py_compile scripts/preflight.py scripts/apply_patches.py scripts/install_assets.py
+        run: python3 -m py_compile scripts/preflight.py scripts/apply_patches.py scripts/install_assets.py scripts/install_sounds.py
 
       - name: Checkout exact Telegram X source
         run: git clone --branch v0.28.3.1785 --depth 1 --no-recurse-submodules https://github.com/TGX-Android/Telegram-X.git TGX
