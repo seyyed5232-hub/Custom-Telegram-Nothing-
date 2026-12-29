@@ -18,7 +18,7 @@ jobs:
       - name: Check Python patch syntax
         run: python3 -m py_compile scripts/apply_dot_navigation.py scripts/fix_dot_focus_navigation.py
       - name: Checkout pinned Telegram X source
-        run: git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 https://github.com/TGX-Android/Telegram-X.git TGX
+        run: git clone --branch v0.28.3.1785 --depth 1 --no-recurse-submodules https://github.com/TGX-Android/Telegram-X.git TGX
       - name: Apply Dot navigation patches to clean upstream source
         working-directory: TGX
         run: |
