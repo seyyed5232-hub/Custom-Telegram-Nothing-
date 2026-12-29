@@ -2,6 +2,7 @@ package org.thunderdog.challegram.dot;
 
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.graphics.Color;
@@ -24,6 +25,7 @@ import org.thunderdog.challegram.tool.Screen;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -202,7 +204,21 @@ public final class DotFocusDeskView extends FrameLayout {
     if (task.dueAt > 0) {
       meta += "  ·  " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(task.dueAt));
     }
-    TextView source = text(meta, 10, MUTED, false);
+    TextView source = text(meta + (task.dueAt > 0 ? "" : "  ·  ADD DUE DATE"), 10, MUTED, false);
+    source.setOnClickListener(v -> editDueDate(task));
+    source.setOnLongClickListener(v -> {
+      if (task.dueAt > 0) {
+        new AlertDialog.Builder(getContext())
+          .setTitle("Remove due date?")
+          .setNegativeButton("Cancel", null)
+          .setPositiveButton("Remove", (dialog, which) -> {
+            repository.save(task.withDueAt(0));
+            render();
+          })
+          .show();
+      }
+      return true;
+    });
     card.addView(source, params(MATCH, WRAP, 0, 0, 0, Screen.dp(14)));
 
     LinearLayout actions = new LinearLayout(getContext());
@@ -253,6 +269,19 @@ public final class DotFocusDeskView extends FrameLayout {
       return true;
     });
     return card;
+  }
+
+  private void editDueDate (DotFocusRepository.Task task) {
+    Calendar calendar = Calendar.getInstance();
+    if (task.dueAt > 0) calendar.setTimeInMillis(task.dueAt);
+    DatePickerDialog picker = new DatePickerDialog(getContext(), (view, year, month, day) -> {
+      Calendar due = Calendar.getInstance();
+      due.set(year, month, day, 23, 59, 59);
+      due.set(Calendar.MILLISECOND, 999);
+      repository.save(task.withDueAt(due.getTimeInMillis()));
+      render();
+    }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH));
+    picker.show();
   }
 
   private Button action (String label) {
