@@ -94,7 +94,17 @@ public final class DotTimelineRepository {
       closeOnTdlibThread();
       active = true;
       this.listener = listener;
-      chatCollector.start(this::onChatsChanged);
+      chatCollector.start(new DotTimelineChatCollector.Listener() {
+        @Override
+        public void onChatsChanged(List<TdApi.Chat> chats, boolean complete) {
+          DotTimelineRepository.this.onChatsChanged(chats, complete);
+        }
+
+        @Override
+        public void onChatNoLongerUnread(long chatId) {
+          removeChatFromTimeline(chatId);
+        }
+      });
     });
   }
 
@@ -208,6 +218,24 @@ public final class DotTimelineRepository {
     listener = null;
   }
 
+  private void removeChatFromTimeline(long chatId) {
+    if (!active || chatId == 0L) {
+      return;
+    }
+    activeChats.remove(chatId);
+    chatVersions.remove(chatId);
+    pendingChatIds.remove(chatId);
+    incompleteChatIds.remove(chatId);
+    messagesByChat.remove(chatId);
+    olderHistoryByChat.remove(chatId);
+    CancellationSignal signal = requestSignals.remove(chatId);
+    if (signal != null) {
+      signal.cancel();
+    }
+    requestTokens.remove(chatId);
+    publish();
+  }
+
   private void onChatsChanged(List<TdApi.Chat> chats, boolean complete) {
     if (!active) {
       return;
@@ -223,23 +251,10 @@ public final class DotTimelineRepository {
       if (currentChat != null) {
         chat = currentChat;
       }
-      present.add(chat.id);
       if (chat.unreadCount <= 0) {
-        // A loaded chat with an explicit zero-unread update is authoritative
-        // even while another list is still paging; remove its stale rows now.
-        activeChats.remove(chat.id);
-        chatVersions.remove(chat.id);
-        pendingChatIds.remove(chat.id);
-        incompleteChatIds.remove(chat.id);
-        messagesByChat.remove(chat.id);
-        olderHistoryByChat.remove(chat.id);
-        CancellationSignal readSignal = requestSignals.remove(chat.id);
-        if (readSignal != null) {
-          readSignal.cancel();
-        }
-        requestTokens.remove(chat.id);
         continue;
       }
+      present.add(chat.id);
       activeChats.put(chat.id, chat);
 
       ChatVersion version = new ChatVersion(chat);
