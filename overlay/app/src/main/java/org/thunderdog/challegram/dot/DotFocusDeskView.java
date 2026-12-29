@@ -148,7 +148,7 @@ public final class DotFocusDeskView extends FrameLayout {
       if (task.section == selectedSection && task.isCompleted() == showCompleted) visible.add(task);
     }
 
-""    TextView count = text(String.format("%02d  /  %s", visible.size(),
+    TextView count = text(String.format("%02d  /  %s", visible.size(),
       showCompleted ? "COMPLETED" : "OPEN TASKS"), 11, MUTED, true);
     count.setOnClickListener(v -> {
       showCompleted = !showCompleted;
