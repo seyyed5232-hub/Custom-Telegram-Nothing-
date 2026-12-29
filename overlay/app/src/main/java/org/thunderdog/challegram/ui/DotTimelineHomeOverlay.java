@@ -12,7 +12,7 @@ import android.widget.TextView;
 
 import org.thunderdog.challegram.navigation.ViewController;
 import org.thunderdog.challegram.tool.Screen;
-import org.thunderdog.challegram.widget.FrameLayoutFix;
+import me.vkryl.android.widget.FrameLayoutFix;
 
 /**
  * Adds tap-only outer Timeline / All Chats tabs around the native MainController.
