@@ -1,6 +1,8 @@
 package org.thunderdog.challegram.component.timeline;
 
-import android.os.CancellationSignal;\n\nimport org.drinkless.tdlib.TdApi;
+import android.os.CancellationSignal;
+
+import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.telegram.Tdlib;
 
 import java.util.ArrayList;
@@ -24,7 +26,8 @@ public final class DotTimelineUnreadHistoryLoader {
     INVALID_HISTORY_RESPONSE,
     HISTORY_ENDED_BEFORE_UNREAD_RANGE,
     HISTORY_DID_NOT_ADVANCE,
-    PAGE_LIMIT_REACHED
+    PAGE_LIMIT_REACHED,
+    CANCELLED
   }
 
   public interface Callback {
@@ -89,6 +92,7 @@ public final class DotTimelineUnreadHistoryLoader {
     final long latestMessageId;
     final int expectedUnreadCount;
     final Callback callback;
+    final CancellationSignal cancellationSignal;
     final ArrayList<TdApi.Message> unreadMessages = new ArrayList<>();
     final Set<Long> seenMessageIds = new HashSet<>();
     int pageCount;
@@ -99,10 +103,15 @@ public final class DotTimelineUnreadHistoryLoader {
       this.readMarker = chat.lastReadInboxMessageId;
       this.latestMessageId = chat.lastMessage == null ? 0L : chat.lastMessage.id;
       this.expectedUnreadCount = chat.unreadCount;
+      this.cancellationSignal = cancellationSignal;
       this.callback = callback;
     }
 
     void fetch(long fromMessageId) {
+      if (cancellationSignal.isCanceled()) {
+        finish(false, Failure.CANCELLED);
+        return;
+      }
       if (++pageCount > MAX_PAGES) {
         finish(false, Failure.PAGE_LIMIT_REACHED);
         return;
@@ -110,6 +119,10 @@ public final class DotTimelineUnreadHistoryLoader {
 
       tdlib.send(new TdApi.GetChatHistory(chatId, fromMessageId, 0, PAGE_SIZE, false),
           (TdApi.Messages page, TdApi.Error error) -> {
+            if (cancellationSignal.isCanceled()) {
+              finish(false, Failure.CANCELLED);
+              return;
+            }
             if (error != null) {
               finish(false, Failure.TD_API_ERROR);
               return;
