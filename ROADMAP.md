@@ -383,3 +383,10 @@
 - `InputView` در ردیف کامل Composer قرار دارد و padding داخلی آن برای فضای دکمه‌های overlay تنظیم شده است؛ background فعلی از `ColorId.filling` می‌آید. تبدیل مستقیم آن به capsule می‌تواند زیر دکمه‌های مستقل برود و در RTL/LTR حاشیه‌ی اشتباه بسازد؛ بنابراین فعلاً background و ساختار InputView تغییر نمی‌کند.
 - دکمه‌ی ایموجی در `MessagesController` وضعیت‌محور است: آیکون هدف از `EmojiLayout.getTargetIcon(true)` می‌آید و هنگام باز/بسته‌شدن پنل به keyboard یا arrow تغییر می‌کند. پس جایگزینی آن با یک drawable ثابت مناسب نیست؛ منطق و منابع این کنترل فعلاً حفظ می‌شوند.
 - مسیر کم‌ریسک بعدی برای Composer، طراحی inset/background مستقل و آزمون اندازه‌گیری در RTL/LTR است؛ تا وقتی geometry دقیق محاسبه نشده، تغییر ظاهری زمینه انجام نمی‌شود.
+
+
+### تکمیل آیکون‌های پویا در Composer — 2026-12-29
+- آیکون ویدئو و جست‌وجو در `VoiceVideoButtonView` نیز به خانواده‌ی خطی Dot اضافه شدند؛ هر دو drawable مستقل دارند و فقط همین کنترل از آن‌ها استفاده می‌کند.
+- وضعیت‌های جابه‌جایی میکروفون/ویدئو، جست‌وجو و ارسال، انیمیشن‌ها و منطق ضبط دست‌نخورده‌اند؛ فقط منبع drawable دو حالت ویدئو و جست‌وجو تغییر کرده است.
+- فایل‌های جدید: `assets/icons/video.xml` و `assets/icons/search.xml`. workflow کپی منابع و دو جایگزینی دقیق را انجام می‌دهد.
+- ممیزی ایستا: هر دو منبع و patch در workflow حاضرند؛ workflow همچنان فقط `workflow_dispatch` دارد و trigger خودکار push ندارد. هنوز clean-clone execution، build یا device test انجام نشده است.
