@@ -612,3 +612,10 @@
 - هدف لمس پس از UP/CANCEL غیرسوایپی پاک می‌شود تا reference قدیمی به View باقی نماند؛ شروع چندلمسی نیز هدف gesture را در حالت غیرسوایپی لغو می‌کند.
 - جهت‌ها تغییر نکرده‌اند: حرکت فیزیکی به چپ = Swipe-Read و حرکت فیزیکی به راست = Dismiss. لمس ساده و نگه‌داشتن طولانی همچنان به لایه‌ی BaseView بومی TGX واگذار می‌شود.
 - کنترل‌های Preflight برای جداسازی حرکت عمودی/افقی، لغو gesture و حالت چندلمسی اضافه شدند. این‌ها بررسی ایستا هستند؛ اجرای Preflight، کامپایل و تست واقعی هنوز انجام نشده است.
+
+
+### محافظت از رسانه‌های View-once در Timeline — 2026-12-30
+- سورس TGX در نسخه‌ی pin‌شده بررسی شد: MediaItem.valueOf(context, tdlib, message) خود پیام اصلی TDLib را به MediaItem متصل می‌کند؛ isViewOnce() از MessageSelfDestructTypeImmediately تشخیص داده می‌شود و مسیر native viewer هنگام بسته‌شدن محتوا از OpenMessageContent استفاده می‌کند.
+- برای جلوگیری از افشای محتوای یک‌بارنمایش در فهرست Timeline، thumbnail پیام‌های isViewOnce() نمایش داده نمی‌شود؛ پیام همچنان با لمس عادی در viewer بومی TGX باز می‌شود تا چرخه‌ی مصرف native حفظ شود.
+- پیام‌های Secret Chat همچنان در loader اولیه‌ی Timeline پشتیبانی نمی‌شوند و thumbnailهای secret نیز نمایش داده نمی‌شوند.
+- Preflight اکنون وجود APIهای view-once در سورس pin‌شده و عدم نمایش thumbnail را کنترل می‌کند. این بازبینی سورس است؛ رفتار واقعی viewer و مصرف محتوا هنوز روی دستگاه آزمایش نشده است.
