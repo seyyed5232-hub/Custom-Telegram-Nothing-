@@ -110,7 +110,13 @@ methods = '''
         (i == POSITION_CHATS ? ChatPosition.CHAT_LIST_MAIN : null);
       ViewController<?> cached = getCachedControllerForPosition(i);
       if (chatList != null && cached != null) {
-        replaceController(itemId, newChatsController(chatList, filter));
+        ChatsController replacement = newChatsController(chatList, filter);
+        org.thunderdog.challegram.dot.DotNavigationRepository.ScrollAnchor anchor =
+          dotNavigationState.scrollByChatListId.get(itemId);
+        if (anchor != null) {
+          replacement.restoreDotScrollAnchor(anchor);
+        }
+        replaceController(itemId, replacement);
       }
     }
 
