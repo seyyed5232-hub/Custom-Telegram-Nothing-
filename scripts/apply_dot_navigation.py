@@ -100,8 +100,25 @@ methods = '''
         }
       }
     }
+    for (int i = 0; i < getPagerItemCount(); i++) {
+      long itemId = getPagerItemId(i);
+      Integer filter = dotNavigationState.filtersByChatListId.get(itemId);
+      if (filter == null || filter == FILTER_NONE || filter == FILTER_ARCHIVE) {
+        continue;
+      }
+      TdApi.ChatList chatList = hasFolders() ? pagerChatLists.get(i) :
+        (i == POSITION_CHATS ? ChatPosition.CHAT_LIST_MAIN : null);
+      ViewController<?> cached = getCachedControllerForPosition(i);
+      if (chatList != null && cached != null && !sameChatsController(cached, chatList, filter)) {
+        replaceController(itemId, newChatsController(chatList, filter));
+      }
+    }
+
     if (selectedPosition != NO_POSITION && getCurrentPagerItemPosition() != selectedPosition) {
       setCurrentPagerPosition(selectedPosition, false);
+    }
+    if (hasFolders()) {
+      updatePagerSections(true);
     }
   }
 
