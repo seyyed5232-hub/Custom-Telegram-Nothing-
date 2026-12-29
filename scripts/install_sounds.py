@@ -28,4 +28,10 @@ for source_name, target_name in ASSETS.items():
         raise SystemExit(f"Invalid WAV file: {source}")
     shutil.copyfile(source, destination / target_name)
 
+keep = destination / "keep.xml"
+keep.write_text(
+    '<resources xmlns:tools="http://schemas.android.com/tools" '
+    'tools:keep="@raw/dot_mech_send,@raw/dot_mech_receive,@raw/dot_mech_notify" />\n',
+    encoding="utf-8",
+)
 print(f"Installed all {len(ASSETS)} approved Telegram Dot WAV files.")
