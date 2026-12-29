@@ -111,7 +111,7 @@ if timeline_controller.is_file():
         "holder.boundThumbnail = null",
         "holder.mediaThumb.getReceiver().requestFile(null)",
         "getReceiver().setNeedProgress()",
-        "getReceiver().setProgress(0f)",
+        "receiver.setProgress(0f)",
         "thumbPlaceholder.setColor(0xff242424)",
         "mediaThumb.setBackground(thumbPlaceholder)",
         "پیش‌نمایش رسانه",
@@ -343,7 +343,7 @@ check("new TdApi.MessageSourceChatList(), true)" in swipe_executor_source,
 check("unreadRangeComplete" in swipe_executor_source and "currentChat.lastReadInboxMessageId" in swipe_executor_source,
       "Timeline Swipe-Read must require a complete range and revalidate the read marker")
 check("DotTimelineReadPlan.evaluate" in swipe_executor_source
-      and "messageId <= selectedMessageId" in swipe_executor_source,
+      and "id <= selectedMessageId" in swipe_executor_source,
       "Timeline Swipe-Read must calculate and send only the selected and older unread messages")
 check("public void swipeRead(" in repository_source
       and "swipeReadExecutor.execute(" in repository_source,
@@ -396,7 +396,7 @@ check("probeOlderHistory()" in history_loader_source
       "Timeline unread loader must determine whether history exists before the unread range")
 check("error != null || page == null || page.messages == null" in history_loader_source,
       "A failed or malformed older-history probe must conservatively report that older history may exist")
-check("A positive marker alone is not proof that an older message still exists" in history_loader_source
+check("a positive marker alone is not proof that an older message still exists" in history_loader_source
       and "if (readMarker > 0L)" not in history_loader_source,
       "Older-history feedback must be based on actual history, not merely a positive read marker")
 check("boolean hasOlderHistory, Failure failure" in history_loader_source
