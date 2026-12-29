@@ -551,3 +551,9 @@
 - انیمیشن‌های ورود/حذف/جابجایی RecyclerView فعال و زمان‌بندی‌شان کوتاه و کنترل‌شده شد؛ حرکت افقی swipe همچنان از gesture عمودی اسکرول جداست.
 - thumbnail واقعی هنوز اضافه نشده: به‌جای ساخت تصویر placeholder یا اتصال حدسی به image pipeline، ابتدا باید API دقیق ImageFile/ImageReceiver در TGX به‌صورت امن و lifecycle-aware پیاده شود. قدم بعدی بررسی همین مسیر و سپس افزودن preview رسانه‌ای واقعی است.
 - Preflight اکنون وجود type chip، گوشه‌های کارت و item animator را هم بررسی می‌کند. این‌ها بررسی‌های static هستند؛ هیچ build یا تست دستگاه اجرا نشده است.
+
+### ادامه‌ی Timeline — thumbnail واقعی با ImageReceiver بومی — 2026-12-30
+- برای کارت‌های عکس/ویدئو/انیمیشن/فایل رسانه‌ای/ویدئوی گرد، thumbnail واقعی از MediaItem.getThumbImageFile و ImageReceiverView بومی TGX دریافت و نمایش داده می‌شود؛ دیگر صرفاً chip نوع رسانه نیست.
+- چرخه‌ی تصویر به attach/detach/recycle شدن ViewHolder متصل شد؛ هنگام recycle درخواست تصویر آزاد می‌شود و محتوای غیررسانه‌ای یا رسانه‌ی secret thumbnail نمی‌گیرد. این کار از باقی‌ماندن تصویر ردیف قبلی در ردیف recycled جلوگیری می‌کند.
+- اصلاح فنی مهم: MediaItem.valueOf(context, tdlib, message) خودش پیام TDLib را در MediaItem داخلی bind می‌کند؛ متد setSourceMessage ورودی TGMessage می‌خواهد، نه TdApi.Message، بنابراین فراخوانی ناسازگار حذف شد. بررسی Preflight نیز به lifecycle واقعی thumbnail تغییر کرد.
+- هنوز کامپایل و تست دستگاه انجام نشده است. در ادامه باید جزئیات file-download/loading/error state، thumbnail انواع محتوای دیگر و سازگاری lifecycle تصویر در RecyclerView بررسی شوند.
