@@ -113,6 +113,12 @@ if timeline_controller.is_file():
         "thumbPlaceholder.setColor(0xff242424)",
         "mediaThumb.setBackground(thumbPlaceholder)",
         "پیش‌نمایش رسانه",
+        "((TdApi.MessageText) message.content).linkPreview != null",
+        "getReceiver().setNeedProgress()",
+        "getReceiver().setProgress(0f)",
+        "thumbPlaceholder.setColor(0xff242424)",
+        "mediaThumb.setBackground(thumbPlaceholder)",
+        "پیش‌نمایش رسانه",
     ):
         check(token in controller_source,
               f"Timeline native media integration missing: {token}")
