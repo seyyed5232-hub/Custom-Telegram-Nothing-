@@ -471,11 +471,11 @@
 - [x] ممیزی اولیه `MediaItem.viewContent`: رسانه معمولی مسیر `ViewMessages` را اجرا نمی‌کند؛ View-once/Secret دارای رفتار مصرف محتوای خاص تلگرام است.
 - [x] تأیید وجود مسیر بومی `TdlibUi.openMessage` برای بازکردن پیام با شناسه دقیق.
 - [x] شناسایی تداخل واقعی ژست Drawer: `NavigationGestureController` در ریشه اپ سوایپ افقی را به `DrawerController` می‌فرستد؛ راهکار پیشنهادی محدودکردن `canSlideBackFrom` به لبه START فقط هنگام فعال‌بودن Timeline است.
-- [ ] اتصال آزمایشی به Android ViewGroup/RecyclerView در صفحه disposable؛ بدون دست‌کاری MainController.
+- [x] ساخت harness مستقل Android با ViewGroup واقعی، child dispatch، ScrollView عمودی، long-click، کنترل رسانه و سوییچ RTL/LTR؛ بدون اتصال به Telegram/TDLib و بدون دست‌کاری MainController.\n- [ ] اجرای harness روی emulator/device و بررسی pointer dispatch در LTR/RTL؛ هنوز هیچ APK ساخته نشده است.
 - [ ] اثبات runtime رفتار Drawer، سوایپ کارت و تعویض تب‌ها در LTR/RTL.
 - [ ] اثبات runtime کلیک روی پیام، مقصد دقیق و Preview بومی Long press.
 - [ ] اثبات runtime عدم تغییر Read State هنگام بازکردن/بستن عکس و ویدئوی معمولی در چت شخصی، گروه و کانال.
 - [ ] بررسی جداگانه رفتار View-once و Secret Media.
 - [ ] گزارش نهایی ریسک و تصمیم برای ورود یا عدم ورود patch به شاخه توسعه.
 
-**محدودیت فعلی:** آزمون فعلی فقط هسته تصمیم‌گیری ژست را اعتبارسنجی می‌کند؛ هنوز به UI واقعی TGX متصل نیست. هیچ APK یا بیلد Android اجرا نشده و برای بیلد آزمایشی نیز مجوز جداگانه لازم است.
+**محدودیت فعلی:** هسته تصمیم‌گیری ژست و سورس harness مستقل Android آماده‌اند، اما harness هنوز روی emulator/device اجرا نشده و به UI واقعی TGX متصل نیست. Drawer واقعی، RecyclerView واقعی، preview بومی TGX، media viewer و read receipt هنوز اثبات نشده‌اند. هیچ APK یا بیلد Android اجرا نشده و برای هر بیلد آزمایشی نیز مجوز جداگانه لازم است.
