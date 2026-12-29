@@ -255,7 +255,10 @@ for stale in (
     "scripts/apply_dot_navigation.py",
     "scripts/fix_dot_focus_navigation.py",
     "overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFocusDeskView.java",
+    "overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFocusRepository.java",
+    "overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotNavigationRepository.java",
     "overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFocusTrayView.java",
+    "overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotBottomNavigationView.java",
 ):
     check(not (ROOT / stale).exists(), f"Removed Focus/navigation file still exists: {stale}")
 
