@@ -109,6 +109,10 @@ methods = '''
     saveDotNavigationSnapshot();
   }
 
+  public void flushDotNavigationSnapshot () {
+    saveDotNavigationSnapshot();
+  }
+
 '''
 replace_once(main,
 '''  private boolean useGlobalFilter () {
@@ -188,6 +192,28 @@ replace_once(main,
     saveDotNavigationSnapshot();
     super.destroy();
 ''', "flush navigation state on destroy")
+
+# Flush the old account snapshot before MainActivity switches its active TDLib/account.
+activity = "app/src/main/java/org/thunderdog/challegram/MainActivity.java"
+replace_once(activity,
+'''    this.account = newAccount;
+    setTdlib(newAccount.tdlib());
+''',
+'''    if (oldAccount != null && !navigation.isEmpty()) {
+      org.thunderdog.challegram.navigation.NavigationStack stack = navigation.getStack();
+      for (int i = stack.size() - 1; i >= 0; i--) {
+        ViewController<?> controller = stack.get(i);
+        if (controller instanceof MainController && controller.tdlib() != null &&
+            controller.tdlib().id() == oldAccount.id) {
+          ((MainController) controller).flushDotNavigationSnapshot();
+          break;
+        }
+      }
+    }
+
+    this.account = newAccount;
+    setTdlib(newAccount.tdlib());
+''', "flush previous account navigation before switch")
 
 # ChatsController: semantic anchor capture/restore, with deferred restore until the source chat is present.
 replace_once(chats,
