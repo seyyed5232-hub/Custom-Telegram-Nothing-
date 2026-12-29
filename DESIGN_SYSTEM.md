@@ -46,7 +46,8 @@ Red is reserved for meaningful error or danger states. Read status uses neutral 
 - The text editor remains the native `InputView`; do not rewrite InputConnection, filters, selection, mentions, inline results, reply/edit or attach/record state machines.
 - A quiet inset surface is drawn behind the text field: 50dp horizontal inset, 5dp vertical inset, 10dp corner radius, `ColorId.fillingPressed`.
 - Emoji/attachment/send controls remain separate native views. Their dimensions and hit targets are unchanged.
-- Theme invalidation redraws the inset surface.
+- The send action uses a 40dp rounded-square surface with an 11dp radius, `ColorId.fillingPressed`, and a neutral `ColorId.icon` glyph. Press feedback scales the surface to 96%; the existing send/edit/inline state machine and tap/long-press behavior remain native.
+- Theme invalidation redraws the inset surface and native send control.
 
 ## Voice waveform
 
@@ -58,10 +59,10 @@ Red is reserved for meaningful error or danger states. Read status uses neutral 
 
 - Small state changes target 150–200ms and should not introduce continuous decorative motion.
 - Typing matrix step remains 180ms.
-- The approved temporary sound family is mechanical and minimal: `dot-mech-send.wav`, `dot-mech-receive.wav`, `dot-mech-notify.wav`. Do not regenerate alternatives.
+- The temporary sound family is mechanical and minimal: `dot-mech-send.wav`, `dot-mech-receive.wav`, `dot-mech-notify.wav`. The user has now authorized recreating these three samples from scratch; retain these exact filenames and role mapping.
 - In-app send/receive use the native SoundPool path with a fallback to Telegram X's original `sound_out` / `sound_in` resources when the Dot WAVs are absent.
 - Notification sound is applied only when a new message channel has no saved sound preference and the Dot resource exists. Explicit silence and custom URIs are preserved; channel IDs are not version-bumped or reset.
-- `scripts/install_sounds.py` installs the three files together and adds a resource-shrinker keep rule. The exact approved WAV bytes are still missing from the repository, so the sound installer currently reports a warning and native fallbacks remain active.
+- `scripts/install_sounds.py` installs the three files together and adds a resource-shrinker keep rule. The three WAV files are pending creation in the next work session; until then the sound installer reports a warning and native fallbacks remain active.
 
 ## Explicit exclusions
 
