@@ -34,6 +34,7 @@ public final class DotTimelineChatCollector
 
   public interface Listener {
     void onChatsChanged(List<TdApi.Chat> chats, boolean complete);
+    default void onChatNoLongerUnread(long chatId) { }
   }
 
   private static final class ListState {
@@ -168,6 +169,9 @@ public final class DotTimelineChatCollector
     if (subscribedChatIds.add(chat.id)) {
       tdlib.listeners().subscribeToChatUpdates(chat.id, this);
     }
+    if (chat.unreadCount <= 0 && listener != null) {
+      listener.onChatNoLongerUnread(chat.id);
+    }
   }
 
   private void removeChat(String listKey, long chatId) {
@@ -195,6 +199,9 @@ public final class DotTimelineChatCollector
     TdApi.Chat chat = tdlib.chat(chatId);
     if (chat != null && memberships.containsKey(chatId)) {
       chats.put(chatId, chat);
+      if (chat.unreadCount <= 0 && listener != null) {
+        listener.onChatNoLongerUnread(chatId);
+      }
       publish(generation);
     }
   }
@@ -211,11 +218,13 @@ public final class DotTimelineChatCollector
       }
     }
 
-    // Send every currently loaded chat, not only unread chats. The repository
-    // needs explicit zero-unread updates to remove stale Timeline rows even
-    // while another chat list is still loading.
-    ArrayList<TdApi.Chat> snapshot = new ArrayList<>(chats.values());
-    listener.onChatsChanged(Collections.unmodifiableList(snapshot), complete);
+    ArrayList<TdApi.Chat> unread = new ArrayList<>();
+    for (TdApi.Chat chat : chats.values()) {
+      if (chat.unreadCount > 0) {
+        unread.add(chat);
+      }
+    }
+    listener.onChatsChanged(Collections.unmodifiableList(unread), complete);
   }
 
   @Override
