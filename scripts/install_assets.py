@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TGX = Path.cwd()
 ASSETS = {
     "send.xml": "dot_baseline_send_24.xml",
+    "send_schedule.xml": "dot_baseline_send_schedule_24.xml",
     "mic.xml": "dot_baseline_msg_voice_24.xml",
     "paperclip.xml": "dot_baseline_attach_26.xml",
     "camera.xml": "dot_baseline_camera_26.xml",
