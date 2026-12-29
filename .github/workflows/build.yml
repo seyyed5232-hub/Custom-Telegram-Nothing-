@@ -330,30 +330,6 @@ jobs:
           print("Sequential typing indicator patched successfully")
           PYEOF
 
-      - name: Nothing-style dotted separators
-        working-directory: TGX
-        run: |
-          python3 - <<'PYEOF'
-          path = "app/src/main/java/org/thunderdog/challegram/widget/ShadowView.java"
-          with open(path, "r", encoding="utf-8") as f:
-              content = f.read()
-
-          old = "private static void drawSeparator (Canvas c, int startX, int endX, int y, float alpha) {\n    c.drawRect(startX, y, endX, y + separatorHeight(), Paints.fillingPaint(ColorUtils.alphaColor(alpha, Theme.separatorColor())));\n  }"
-
-          new = "private static void drawSeparator (Canvas c, int startX, int endX, int y, float alpha) {\n    float dotSize = Screen.dp(3f);\n    float gapSize = Screen.dp(3f);\n    float x = startX;\n    Paint dotPaint = Paints.fillingPaint(ColorUtils.alphaColor(alpha, Theme.separatorColor()));\n    while (x < endX) {\n      float dotEnd = Math.min(x + dotSize, endX);\n      c.drawRect(x, y, dotEnd, y + separatorHeight(), dotPaint);\n      x += dotSize + gapSize;\n    }\n  }"
-
-          count = content.count(old)
-          if count != 1:
-              raise SystemExit(f"ERROR: expected 1 match for drawSeparator block, found {count}")
-
-          content = content.replace(old, new)
-
-          with open(path, "w", encoding="utf-8") as f:
-              f.write(content)
-
-          print("Dotted separator patched successfully")
-          PYEOF
-
       - name: Write local.properties and fixed signing configuration
         working-directory: TGX
         run: |
