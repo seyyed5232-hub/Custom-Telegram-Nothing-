@@ -104,7 +104,6 @@ if timeline_controller.is_file():
         "cardBackground.setCornerRadius(dp(18))",
         "chipBackground.setCornerRadius(dp(8))",
         "new ImageReceiverView(context)",
-        "item.getThumbImageFile(dp(156), true)",
         "holder.mediaThumb.attach()",
         "holder.mediaThumb.detach()",
         "holder.mediaThumb.getReceiver().requestFile(null)",
