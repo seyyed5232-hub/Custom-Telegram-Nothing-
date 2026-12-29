@@ -598,6 +598,7 @@ replace_once(main,
   private int dotActiveDestination = org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS;
   private float dotDockPlayerOffset;
   private static final int DOT_DOCK_HEIGHT_DP = 64;
+  private static final int DOT_DOCK_GAP_DP = 8;
 ''', "MainController Focus destination fields")
 
 replace_once(main,
@@ -622,7 +623,7 @@ replace_once(main,
     android.widget.FrameLayout.LayoutParams focusParams = new android.widget.FrameLayout.LayoutParams(
       ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
     );
-    focusParams.bottomMargin = Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme;
+    focusParams.bottomMargin = Screen.dp(DOT_DOCK_HEIGHT_DP + DOT_DOCK_GAP_DP) + extraBottomInsetWithoutIme;
     mainWrap.addView(dotFocusView, focusParams);
     dotFocusView.setVisibility(View.GONE);
 
@@ -641,7 +642,7 @@ replace_once(main,
     );
     dockParams.leftMargin = Screen.dp(16);
     dockParams.rightMargin = Screen.dp(16);
-    dockParams.bottomMargin = extraBottomInsetWithoutIme;
+    dockParams.bottomMargin = extraBottomInsetWithoutIme + Screen.dp(DOT_DOCK_GAP_DP);
     mainWrap.addView(dotDock, dockParams);
     renderDotDock();
 
@@ -684,7 +685,7 @@ replace_once(main,
       dotDockPlayerOffset = factor < 1f ? top : 0;
       if (dotDock != null) dotDock.setTranslationY(-dotDockPlayerOffset);
       if (dotFocusView != null) {
-        Views.setBottomMargin(dotFocusView, Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme + Math.round(dotDockPlayerOffset));
+        Views.setBottomMargin(dotFocusView, Screen.dp(DOT_DOCK_HEIGHT_DP + DOT_DOCK_GAP_DP) + extraBottomInsetWithoutIme + Math.round(dotDockPlayerOffset));
       }
       checkPagerMargins();
       invalidateBottomBarOffset();
@@ -699,10 +700,10 @@ replace_once(main,
 ''',
 '''  private void updateDotDockInsets () {
     if (dotDock != null) {
-      Views.setBottomMargin(dotDock, extraBottomInsetWithoutIme);
+      Views.setBottomMargin(dotDock, extraBottomInsetWithoutIme + Screen.dp(DOT_DOCK_GAP_DP));
     }
     if (dotFocusView != null) {
-      Views.setBottomMargin(dotFocusView, Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme + Math.round(dotDockPlayerOffset));
+      Views.setBottomMargin(dotFocusView, Screen.dp(DOT_DOCK_HEIGHT_DP + DOT_DOCK_GAP_DP) + extraBottomInsetWithoutIme + Math.round(dotDockPlayerOffset));
     }
   }
 
@@ -820,7 +821,7 @@ replace_once(main,
 '''  private void checkComposeWrapPaddings () {
     if (composeWrap != null) {
       int paddingBottom = (displayTabsAtBottom() ? getHeaderHeight() : 0) +
-        Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme;
+        Screen.dp(DOT_DOCK_HEIGHT_DP + DOT_DOCK_GAP_DP) + extraBottomInsetWithoutIme;
 ''', "reserve space for persistent dock above compose button")
 
 replace_once(main,
@@ -835,7 +836,7 @@ replace_once(main,
   }
 ''',
 '''  private void checkPagerMargins () {
-    int dockAndSnack = Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme + Math.round(dotDockPlayerOffset) +
+    int dockAndSnack = Screen.dp(DOT_DOCK_HEIGHT_DP + DOT_DOCK_GAP_DP) + extraBottomInsetWithoutIme + Math.round(dotDockPlayerOffset) +
       (updateSnackBar != null ? Math.round(updateSnackBar.getHeight() * updateSnackBar.getVisibilityFactor()) : 0);
     if (!Config.CHAT_FOLDERS_HIDE_BOTTOM_BAR_ON_SCROLL && displayTabsAtBottom()) {
       Views.setBottomMargin(getViewPager(), getHeaderHeight());
