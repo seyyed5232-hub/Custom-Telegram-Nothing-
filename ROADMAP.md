@@ -541,3 +541,7 @@
 - خود پیام به MediaItem متصل می‌شود تا metadata و رفتار native مربوط به view-once در مسیر بستن نمایشگر حفظ شود. Secret Chat همچنان از Timeline/read planner کنار گذاشته است؛ این تغییر مجوزی برای دورزدن قواعد مصرف رسانه‌ی محرمانه نیست.
 - Preflight بررسی static مسیر نمایشگر fullscreen و عدم اتصال viewport خواندن را دریافت کرد. امضای APIها با سورس pinned v0.28.3.1785 تطبیق داده شد، اما هنوز کامپایل کل TGX یا اجرای Preflight روی clone واقعی انجام نشده است. هیچ build یا APK اجرا نشده.
 - باقی‌مانده‌ی تجربه‌ی Timeline: thumbnail واقعی رسانه، فرستنده/اطلاعات بیشتر پیام، انیمیشن و polish کارت‌ها و gesture feedback، سپس اجرای Preflight و بررسی lifecycle/read semantics در clone و دستگاه پس از مجوزهای لازم.
+
+### ادامه‌ی Timeline — هویت فرستنده در کارت‌ها — 2026-12-30
+- کارت Timeline اکنون نام گفتگو و نام فرستنده را در دو سطح جدا نشان می‌دهد؛ نام فرستنده از senderId واقعی TDLib و تابع بومی tdlib.senderName گرفته می‌شود، نه از حدس روی متن یا نوع گفتگو.
+- Preflight نیز وجود این اتصال sender را بررسی می‌کند. هنوز اجرای Preflight/Gradle و تست روی دستگاه انجام نشده و build همچنان متوقف است.
