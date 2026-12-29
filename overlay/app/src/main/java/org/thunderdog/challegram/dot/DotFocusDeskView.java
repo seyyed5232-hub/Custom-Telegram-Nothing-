@@ -43,11 +43,13 @@ public final class DotFocusDeskView extends FrameLayout {
   private final MainController owner;
   private final Tdlib tdlib;
   private final DotFocusRepository repository;
+  private final ScrollView scroll;
   private final LinearLayout content;
   private final LinearLayout sections;
   private final LinearLayout taskList;
   private int selectedSection;
   private boolean showCompleted;
+  private final Runnable persistScrollRunnable = () -> persistFocusScrollAnchor();
 
   public DotFocusDeskView (Context context, MainController owner, Tdlib tdlib) {
     super(context);
@@ -57,7 +59,7 @@ public final class DotFocusDeskView extends FrameLayout {
     this.selectedSection = owner.getDotFocusSection();
     setBackgroundColor(BLACK);
 
-    ScrollView scroll = new ScrollView(context);
+    scroll = new ScrollView(context);
     scroll.setFillViewport(true);
     scroll.setClipToPadding(false);
     scroll.setPadding(Screen.dp(20), Screen.dp(22), Screen.dp(20), Screen.dp(24));
@@ -93,6 +95,11 @@ public final class DotFocusDeskView extends FrameLayout {
     taskList.setOrientation(LinearLayout.VERTICAL);
     content.addView(taskList, params(MATCH, WRAP, 0, 0, 0, 0));
     render();
+    restoreFocusScrollAnchor();
+    scroll.setOnScrollChangeListener((View view, int x, int y, int oldX, int oldY) -> {
+      scroll.removeCallbacks(persistScrollRunnable);
+      scroll.postDelayed(persistScrollRunnable, 250);
+    });
   }
 
   private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -138,6 +145,8 @@ public final class DotFocusDeskView extends FrameLayout {
         selectedSection = section;
         owner.setDotFocusSection(section);
         render();
+        scroll.post(() -> scroll.scrollTo(0, 0));
+        persistFocusScrollAnchor();
       });
       sections.addView(tab, new LinearLayout.LayoutParams(0, MATCH, 1));
     }
@@ -192,6 +201,7 @@ public final class DotFocusDeskView extends FrameLayout {
     top.setGravity(Gravity.CENTER_VERTICAL);
     TextView marker = text("●", 9, ACCENT, true);
     top.addView(marker, params(Screen.dp(18), Screen.dp(22), 0, 0, Screen.dp(8), 0));
+    card.setTag(task.taskId);
     TextView taskTitle = text(task.title, 16, WHITE, true);
     top.addView(taskTitle, new LinearLayout.LayoutParams(0, WRAP, 1));
     card.addView(top, params(MATCH, WRAP, 0, 0, 0, Screen.dp(7)));
@@ -344,7 +354,39 @@ public final class DotFocusDeskView extends FrameLayout {
       .show();
   }
 
+
+  private void persistFocusScrollAnchor () {
+    String anchorTaskId = "";
+    int scrollY = scroll.getScrollY();
+    int listTop = taskList.getTop();
+    for (int i = 1; i < taskList.getChildCount(); i++) {
+      View child = taskList.getChildAt(i);
+      Object tag = child.getTag();
+      if (tag instanceof String && child.getTop() + listTop >= scrollY) {
+        anchorTaskId = (String) tag;
+        break;
+      }
+    }
+    owner.setDotFocusViewport(selectedSection, "", anchorTaskId);
+  }
+
+  private void restoreFocusScrollAnchor () {
+    String anchorTaskId = owner.getDotFocusScrollAnchorTaskId();
+    if (anchorTaskId == null || anchorTaskId.isEmpty()) return;
+    scroll.post(() -> {
+      int listTop = taskList.getTop();
+      for (int i = 1; i < taskList.getChildCount(); i++) {
+        View child = taskList.getChildAt(i);
+        if (anchorTaskId.equals(child.getTag())) {
+          scroll.scrollTo(0, listTop + child.getTop());
+          return;
+        }
+      }
+    });
+  }
+
   public void refresh () {
     render();
+    restoreFocusScrollAnchor();
   }
 }
