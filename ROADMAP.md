@@ -621,3 +621,10 @@
 - Preflight اکنون وجود APIهای view-once در سورس pin‌شده و عدم نمایش thumbnail را کنترل می‌کند. این بازبینی سورس است؛ رفتار واقعی viewer و مصرف محتوا هنوز روی دستگاه آزمایش نشده است.
 
 - بررسی تکمیلی MediaViewController در TGX pin‌شده تأیید کرد که view-once هنگام pause و destroy از viewContent(true) عبور می‌کند؛ کنترل Preflight این دو مسیر را نیز بررسی می‌کند.
+
+
+### بهینه‌سازی دانلود thumbnail در Timeline — 2026-12-30
+- بررسی سورس TGX نشان داد MediaItem.getThumbImageFile() در برخی وضعیت‌ها downloadAutomatically() را روی FileProgress رسانه اجرا می‌کند؛ بنابراین استفاده از آن در فهرست Timeline می‌توانست دانلود فایل کامل ویدئو/انیمیشن/سند را ناخواسته آغاز کند.
+- مسیر thumbnail به فایل thumbnail مستقل TDLib تغییر کرد: برای عکس کوچک‌ترین PhotoSize و برای ویدئو، انیمیشن، سند و ویدئوی گرد، فایل Thumbnail خود رسانه استفاده می‌شود. ImageFile با اندازه‌ی 156dp و cancellation فعال به ImageReceiver داده می‌شود.
+- پیام‌های View-once به‌صورت مستقل از نوع محتوا thumbnail ندارند؛ این شرط بر اساس selfDestructType نیز اعمال می‌شود. دیگر برای thumbnail از MediaItem.getThumbImageFile() استفاده نمی‌شود.
+- Preflight بررسی می‌کند که مسیر Timeline فاقد getThumbImageFile/downloadAutomatically باشد و کوچک‌ترین PhotoSize را انتخاب کند. هنوز دانلود واقعی، لغو درخواست هنگام scroll و مصرف داده روی دستگاه آزمایش نشده است.
