@@ -143,7 +143,20 @@ public final class DotTimelineRepository {
         }
         messages.add((TdApi.Message) entry.message);
       }
-      swipeReadExecutor.execute(chat, messages, true, hasOlderHistory, messageId, callback);
+      swipeReadExecutor.execute(chat, messages, true, hasOlderHistory, messageId,
+          (plan, success, failure) -> {
+            if (success) {
+              ArrayList<DotTimelineSnapshot.Entry> remaining = new ArrayList<>();
+              for (DotTimelineSnapshot.Entry entry : entries) {
+                if (entry.messageId > messageId) {
+                  remaining.add(entry);
+                }
+              }
+              messagesByChat.put(chatId, remaining);
+              publish();
+            }
+            callback.onResult(plan, success, failure);
+          });
     });
   }
 
