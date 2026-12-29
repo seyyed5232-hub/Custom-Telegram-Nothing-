@@ -240,6 +240,9 @@ check("timelineController.setTimelineActive(selected)" in timeline_home_overlay_
       and "repositoryGeneration != generation" in timeline_controller_source
       and "repository.close()" in timeline_controller_source,
       "Timeline collection must follow tab visibility and reject stale callbacks")
+check('"dotTimelineHomeOverlay.destroy();"' in patch_source
+      and "dotTimelineHomeOverlay = null;" in patch_source,
+      "MainController must dispose the Timeline overlay before its own destruction")
 check("setPreviewChatId(null, entry.chatId, null" in timeline_controller_source
       and "getLongPressDuration()" in timeline_controller_source
       and "return 350L" in timeline_controller_source,
@@ -436,7 +439,7 @@ patches = []
 if match:
     try:
         patches = ast.literal_eval("[" + match.group(1) + "]")
-        check(isinstance(patches, list) and len(patches) >= 27,
+        check(isinstance(patches, list) and len(patches) >= 28,
               f"Unexpected workflow patch count: {len(patches)}")
     except (SyntaxError, ValueError) as exc:
         errors.append(f"Could not parse patch table: {exc}")
@@ -689,6 +692,8 @@ if not errors and patches:
              "dot_mech_notify"),
             ("app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java",
              "Screen.dp(1.5f)"),
+            ("app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+             "dotTimelineHomeOverlay.destroy();"),
         ]
         for rel, token in expected:
             file = TGX / rel
