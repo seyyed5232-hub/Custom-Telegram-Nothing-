@@ -752,3 +752,20 @@
 - [ ] تکمیل تست‌های round-trip، حساب‌های متعدد، پوشهٔ حذف‌شده، فیلتر نامعتبر، anchor گمشده و process recreation.
 
 **محدودیت فعلی:** هر دو repository اکنون در مرحلهٔ build از overlay کپی می‌شوند، اما هنوز controllerها آن‌ها را فراخوانی نمی‌کنند. هیچ کامپایل یا تست runtime ادعا نمی‌شود؛ بیلد همچنان فقط با مجوز جداگانه اجرا خواهد شد.
+
+
+### اتصال snapshot ناوبری به کنترلرهای native — 2026-12-29
+
+- [x] آماده‌سازی patch guarded برای اتصال `DotNavigationRepository` به `MainController`.
+- [x] ذخیرهٔ مقصد Chats، شناسهٔ پایدار پوشهٔ فعال و فیلترهای هر ChatList هنگام تغییر پوشه/فیلتر و خروج MainController.
+- [x] ثبت anchor اسکرول بر اساس chatId و offset واقعی؛ از adapter position به‌عنوان شناسهٔ پایدار استفاده نمی‌شود.
+- [x] بازیابی anchor برای هر پوشه هنگام ساخته‌شدن ChatsController؛ اگر chat هنوز در adapter موجود نباشد، anchor pending می‌ماند و پس از دریافت/افزودن chat دوباره اعمال می‌شود.
+- [x] ذخیرهٔ snapshot هنگام توقف اسکرول فهرست چت‌ها.
+- [x] افزودن flush در `MainActivity.onAccountSwitched()` با پیمایش stack از بالا به پایین و تطبیق صریح `oldAccount.id`، پیش از تغییر حساب فعال.
+- [x] تمام anchorهای patch روی سورس upstream تگ `v0.28.3.1785` بررسی شدند؛ هر anchor دقیقاً یک تطبیق داشت.
+- [ ] بازبینی اثر حالت global filter در تب‌های پایین؛ هنوز جداسازی کامل `useGlobalFilter()` از `displayTabsAtBottom()` انجام نشده است.
+- [ ] اجرای patch روی clone تمیز، بررسی diff خروجی، سپس بازبینی compile/static؛ هیچ بیلدی بدون اجازهٔ جداگانه اجرا نمی‌شود.
+- [ ] پیاده‌سازی مقصد واقعی Focus و اتصال آن به dock؛ snapshot فعلاً state مقصد Chats را ذخیره می‌کند.
+- [ ] پیاده‌سازی منوی native «افزودن به Focus» و UI افزودن/ویرایش task.
+
+**محدودیت این مرحله:** patch در workflow ثبت شده و anchorهای upstream آن بررسی شده‌اند، اما هنوز روی clone واقعی اجرا یا کامپایل نشده است؛ بنابراین این مرحله را integration تأییدشدهٔ runtime حساب نمی‌کنیم.
