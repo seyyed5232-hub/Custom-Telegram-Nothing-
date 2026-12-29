@@ -1,0 +1,21 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "org.telegramx.dot.timelineprobe"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "org.telegramx.dot.timelineprobe"
+        minSdk 23
+        targetSdk 28
+        versionCode 1
+        versionName "0.1-spike"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
