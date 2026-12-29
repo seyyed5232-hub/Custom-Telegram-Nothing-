@@ -163,6 +163,7 @@ public final class DotTimelineController extends ViewController<Void> {
       disposed = true;
       for (TimelineHolder holder : createdHolders) {
         holder.mediaThumb.getReceiver().requestFile(null);
+        holder.boundThumbnail = null;
         holder.mediaThumb.detach();
         holder.mediaThumb.performDestroy();
       }
@@ -309,10 +310,13 @@ public final class DotTimelineController extends ViewController<Void> {
     public void onViewAttachedToWindow(@NonNull TimelineHolder holder) {
       super.onViewAttachedToWindow(holder);
       holder.mediaThumb.attach();
+      holder.requestBoundThumbnail();
     }
 
     @Override
     public void onViewDetachedFromWindow(@NonNull TimelineHolder holder) {
+      // Cancel the receiver request as soon as the row leaves the viewport.
+      holder.mediaThumb.getReceiver().requestFile(null);
       holder.mediaThumb.detach();
       super.onViewDetachedFromWindow(holder);
     }
@@ -321,6 +325,7 @@ public final class DotTimelineController extends ViewController<Void> {
     public void onViewRecycled(@NonNull TimelineHolder holder) {
       // Recycled holders remain reusable; permanent receiver destruction happens in dispose().
       holder.mediaThumb.getReceiver().requestFile(null);
+      holder.boundThumbnail = null;
       holder.mediaThumb.setVisibility(View.GONE);
       super.onViewRecycled(holder);
     }
@@ -477,6 +482,7 @@ public final class DotTimelineController extends ViewController<Void> {
     final TextView time;
     final ImageReceiverView mediaThumb;
     final TimelineRow touchLayer;
+    @Nullable ImageFile boundThumbnail;
 
     TimelineHolder(View itemView, TextView title, TextView sender, TextView mediaType, TextView preview, TextView time,
                     ImageReceiverView mediaThumb, TimelineRow touchLayer) {
@@ -499,9 +505,16 @@ public final class DotTimelineController extends ViewController<Void> {
         mediaThumb.setVisibility(View.GONE);
         return;
       }
+      boundThumbnail = thumb;
       mediaThumb.setVisibility(View.VISIBLE);
-      mediaThumb.getReceiver().setProgress(0f);
-      mediaThumb.getReceiver().requestFile(thumb);
+      requestBoundThumbnail();
+    }
+
+    void requestBoundThumbnail() {
+      if (boundThumbnail != null) {
+        mediaThumb.getReceiver().setProgress(0f);
+        mediaThumb.getReceiver().requestFile(boundThumbnail);
+      }
     }
 
     @Nullable
