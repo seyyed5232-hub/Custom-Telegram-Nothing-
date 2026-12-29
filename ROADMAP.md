@@ -638,3 +638,5 @@
 - بهینه‌سازی شروع Timeline: جمع‌آوری فهرست چت‌ها و واکشی تاریخچه‌ی unread دیگر هنگام ساخت Home یا حضور در All Chats آغاز نمی‌شود؛ فقط با انتخاب تب Timeline شروع و با خروج از آن متوقف می‌شود. شناسه‌ی نسل درخواست نیز callbackهای دیررس را بی‌اثر می‌کند. کنترل‌های Preflight برای lazy loading و لغو اضافه شدند.
 
 - اصلاح چرخه‌ی عمر Home: در بازبینی واقعی `MainController.destroy()` مشخص شد overlay جدید باید پیش از نابودی خود MainController صریحاً destroy شود. patch اکنون Timeline controller، RecyclerView و Repository را در این مسیر آزاد می‌کند و مرجع overlay را null می‌کند؛ Preflight نیز اجرای این cleanup روی clone تمیز را بررسی می‌کند.
+
+- هماهنگ‌سازی دوباره‌ی Preflight با سورس واقعی: شرط view-once اکنون selfDestructType فوری را در مسیر thumbnail کنترل می‌کند؛ بررسی‌های قدیمی invoice preview و animator نیز با فیلد/کلاس واقعی جایگزین شدند. بازسازی احتمالی View در MainController نیز قبل از نصب overlay جدید، overlay قبلی را dispose می‌کند تا controller و listener قدیمی باقی نمانند.
