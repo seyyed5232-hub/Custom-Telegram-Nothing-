@@ -228,7 +228,8 @@ public final class DotTimelineController extends ViewController<Void> {
       case TdApi.MessagePhoto.CONSTRUCTOR:
       case TdApi.MessageVideo.CONSTRUCTOR:
       case TdApi.MessageAnimation.CONSTRUCTOR:
-      case TdApi.MessageDocument.CONSTRUCTOR: {
+      case TdApi.MessageDocument.CONSTRUCTOR:
+      case TdApi.MessageVideoNote.CONSTRUCTOR: {
         MediaItem item = MediaItem.valueOf(context(), tdlib, message);
         if (item == null || item.isSecret()) {
           return false;
