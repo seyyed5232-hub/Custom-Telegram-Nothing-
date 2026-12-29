@@ -47,6 +47,7 @@ Red is reserved for meaningful error or danger states. Read status uses neutral 
 - A quiet inset surface is drawn behind the text field: 50dp horizontal inset, 5dp vertical inset, 10dp corner radius, `ColorId.fillingPressed`.
 - Emoji/attachment/send controls remain separate native views. Their dimensions and hit targets are unchanged.
 - The send action uses a 40dp rounded-square surface with an 11dp radius, `ColorId.fillingPressed`, and a neutral `ColorId.icon` glyph. Press feedback scales the surface to 96%; the existing send/edit/inline state machine and tap/long-press behavior remain native.
+- Scheduled send uses a dedicated Dot outline glyph: the same plane geometry plus a compact clock, matching the 1.75dp stroke family; the upstream filled scheduled-send asset is not used in the composer.
 - Theme invalidation redraws the inset surface and native send control.
 
 ## Voice waveform
