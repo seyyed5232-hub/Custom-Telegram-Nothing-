@@ -120,7 +120,6 @@ jobs:
         working-directory: TGX
         run: |
           python3 "$GITHUB_WORKSPACE/scripts/apply_patches.py"
-echo "Telegram Dot icon family and point receipts installed"
 
       - name: Replace ProgressComponent with dot-matrix version
         working-directory: TGX
