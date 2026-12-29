@@ -93,19 +93,11 @@ for filename, old, new in patches:
     current = replace_once(current, old, new, f"{filename} patch")
     patched_sources[filename] = current
 
-# Validate the additional DrawAlgorithms patches that are kept as a separate,
-# ordered step in the build workflow.
+# Validate the separate typing-indicator patch against the pinned source.
 draw_path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
 draw = source(draw_path)
-badge_match = re.search(r"edits = \[(.*?)\n\s*\]", build, re.S)
-check(badge_match is not None, "Could not locate badge geometry patch table")
-if badge_match:
-    try:
-        edits = ast.literal_eval("[" + badge_match.group(1) + "]")
-        for old, new in edits:
-            draw = replace_once(draw, old, new, "DrawAlgorithms badge patch")
-    except (SyntaxError, ValueError) as exc:
-        errors.append(f"Could not parse badge patch table: {exc}")
+check("Replace ProgressComponent with dot-matrix version" in build,
+      "Dot-matrix ProgressComponent overlay step is missing")
 
 typing_step = re.search(
     r"- name: Nothing-style sequential typing indicator dots(.*?)(?=\n      - name:|\Z)",
