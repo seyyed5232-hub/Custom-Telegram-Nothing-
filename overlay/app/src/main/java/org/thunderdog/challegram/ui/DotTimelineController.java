@@ -491,28 +491,9 @@ public final class DotTimelineController extends ViewController<Void> {
     }
 
     void bindMediaThumb(TdApi.Message message) {
-      boolean supported = message.content instanceof TdApi.MessagePhoto
-          || message.content instanceof TdApi.MessageVideo
-          || message.content instanceof TdApi.MessageAnimation
-          || message.content instanceof TdApi.MessageDocument
-          || message.content instanceof TdApi.MessageVideoNote
-          || (message.content instanceof TdApi.MessageText
-              && ((TdApi.MessageText) message.content).linkPreview != null);
-      if (!supported) {
-        mediaThumb.getReceiver().requestFile(null);
-        mediaThumb.setVisibility(View.GONE);
-        return;
-      }
-      MediaItem item = MediaItem.valueOf(context(), tdlib, message);
-      // Never reveal a view-once payload in the Timeline thumbnail. The
-      // native fullscreen viewer still receives the original message and
-      // applies Telegram X's OpenMessageContent lifecycle when it is closed.
-      if (item == null || item.isSecret() || item.isViewOnce()) {
-        mediaThumb.getReceiver().requestFile(null);
-        mediaThumb.setVisibility(View.GONE);
-        return;
-      }
-      ImageFile thumb = item.getThumbImageFile(dp(156), true);
+      // Use only TDLib's dedicated thumbnail file. MediaItem.getThumbImageFile()
+      // may call downloadAutomatically() for the full media payload.
+      ImageFile thumb = timelineThumbnail(message);
       if (thumb == null) {
         mediaThumb.getReceiver().requestFile(null);
         mediaThumb.setVisibility(View.GONE);
@@ -521,6 +502,50 @@ public final class DotTimelineController extends ViewController<Void> {
       mediaThumb.setVisibility(View.VISIBLE);
       mediaThumb.getReceiver().setProgress(0f);
       mediaThumb.getReceiver().requestFile(thumb);
+    }
+
+    @Nullable
+    private ImageFile timelineThumbnail(TdApi.Message message) {
+      if (message.selfDestructType != null
+          && message.selfDestructType.getConstructor() == TdApi.MessageSelfDestructTypeImmediately.CONSTRUCTOR) {
+        return null;
+      }
+      TdApi.File file = null;
+      TdApi.MessageContent content = message.content;
+      if (content instanceof TdApi.MessagePhoto) {
+        TdApi.Photo photo = ((TdApi.MessagePhoto) content).photo;
+        TdApi.PhotoSize smallest = null;
+        if (photo != null && photo.sizes != null) {
+          for (TdApi.PhotoSize size : photo.sizes) {
+            if (size != null && size.photo != null
+                && (smallest == null || (long) size.width * size.height < (long) smallest.width * smallest.height)) {
+              smallest = size;
+            }
+          }
+        }
+        file = smallest != null ? smallest.photo : null;
+      } else if (content instanceof TdApi.MessageVideo) {
+        TdApi.Thumbnail thumb = ((TdApi.MessageVideo) content).video.thumbnail;
+        file = thumb != null ? thumb.file : null;
+      } else if (content instanceof TdApi.MessageAnimation) {
+        TdApi.Thumbnail thumb = ((TdApi.MessageAnimation) content).animation.thumbnail;
+        file = thumb != null ? thumb.file : null;
+      } else if (content instanceof TdApi.MessageDocument) {
+        TdApi.Thumbnail thumb = ((TdApi.MessageDocument) content).document.thumbnail;
+        file = thumb != null ? thumb.file : null;
+      } else if (content instanceof TdApi.MessageVideoNote) {
+        TdApi.Thumbnail thumb = ((TdApi.MessageVideoNote) content).videoNote.thumbnail;
+        file = thumb != null ? thumb.file : null;
+      }
+      if (file == null) {
+        return null;
+      }
+      ImageFile image = new ImageFile(tdlib, file);
+      image.setNeedCancellation(true);
+      image.setNoBlur();
+      image.setScaleType(ImageFile.CENTER_CROP);
+      image.setSize(dp(156));
+      return image;
     }
   }
 
