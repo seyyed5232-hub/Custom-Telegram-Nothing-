@@ -157,6 +157,10 @@ replace_once(main,
       org.thunderdog.challegram.dot.DotFocusRepository.SECTION_LATER;
   }
 
+  public void refreshDotDock () {
+    renderDotDock();
+  }
+
   public void setDotFocusSection (int section) {
     if (section < org.thunderdog.challegram.dot.DotFocusRepository.SECTION_NOW ||
         section > org.thunderdog.challegram.dot.DotFocusRepository.SECTION_LATER) {
