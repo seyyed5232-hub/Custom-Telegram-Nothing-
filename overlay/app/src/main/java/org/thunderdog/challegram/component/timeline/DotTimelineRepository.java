@@ -145,6 +145,9 @@ public final class DotTimelineRepository {
       }
       swipeReadExecutor.execute(chat, messages, true, hasOlderHistory, messageId,
           (plan, success, failure) -> {
+            if (!active) {
+              return;
+            }
             if (success) {
               ArrayList<DotTimelineSnapshot.Entry> remaining = new ArrayList<>();
               for (DotTimelineSnapshot.Entry entry : entries) {
