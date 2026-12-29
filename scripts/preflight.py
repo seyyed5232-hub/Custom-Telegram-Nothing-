@@ -207,6 +207,20 @@ check("DiffUtil.calculateDiff" in timeline_controller_source
       and "diff.dispatchUpdatesTo(this)" in timeline_controller_source,
       "Timeline updates must use stable item diffs instead of resetting the whole list")
 
+check("createdHolders = new HashSet<>()" in timeline_controller_source
+      and "createdHolders.add(holder)" in timeline_controller_source,
+      "Timeline adapter must track every created image holder, including pooled holders")
+check("void dispose()" in timeline_controller_source
+      and "holder.mediaThumb.performDestroy()" in timeline_controller_source
+      and "createdHolders.clear()" in timeline_controller_source,
+      "Timeline adapter must permanently destroy and release all image receivers on teardown")
+check("recyclerView.setAdapter(null)" in timeline_controller_source
+      and "recyclerView.getRecycledViewPool().clear()" in timeline_controller_source
+      and "adapter.dispose()" in timeline_controller_source,
+      "Timeline controller must detach and clear RecyclerView before disposing image holders")
+check("holder.mediaThumb.performDestroy()" not in timeline_controller_source.split("public void onViewRecycled", 1)[-1].split("@Override", 1)[0],
+      "Timeline must not destroy image receivers during ordinary holder recycling")
+
 
 check("TdApi.MessageCall" not in timeline_controller_source or ".call;" not in timeline_controller_source,
       "Timeline call preview must use the generated MessageCall fields directly")
