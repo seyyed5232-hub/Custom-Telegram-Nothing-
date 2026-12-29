@@ -22,6 +22,12 @@ jobs:
         with:
           go-version: stable
 
+      - name: Set up JDK 21 for keystore verification
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Lint workflow YAML
         run: go run github.com/rhysd/actionlint/cmd/actionlint@latest -color .github/workflows/build.yml .github/workflows/dot-actions-diagnostic.yml
 
