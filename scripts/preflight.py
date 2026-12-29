@@ -242,6 +242,11 @@ if pin and keystore.is_file():
 
 sound_installer = ROOT / "scripts/install_sounds.py"
 check(sound_installer.is_file(), "Approved WAV installer script missing")
+sound_installer_source = sound_installer.read_text(encoding="utf-8") if sound_installer.is_file() else ""
+for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav"):
+    check(sound_name in sound_installer_source, f"Sound installer mapping missing: {sound_name}")
+for resource_name in ("dot_mech_send", "dot_mech_receive", "dot_mech_notify"):
+    check(resource_name in patch_source, f"Sound routing patch missing: {resource_name}")
 for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav"):
     if not (ROOT / "assets/sounds" / sound_name).is_file():
         warnings.append(f"Approved temporary sound asset is not in repo yet: {sound_name}")
