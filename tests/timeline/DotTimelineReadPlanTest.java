@@ -65,6 +65,48 @@ public final class DotTimelineReadPlanTest {
     }
     check(rejectedDuplicateId, "duplicate unread ids must be rejected");
 
+    // Exhaustively exercise selection boundaries across varying unread ranges.
+    // Reverse the input order to prove the planner is independent of page ordering.
+    int exhaustiveCases = 0;
+    for (int count = 1; count <= 20; count++) {
+      long[] ids = new long[count];
+      for (int i = 0; i < count; i++) {
+        ids[i] = 100L + i * 3L;
+      }
+      long[] reversed = new long[count];
+      for (int i = 0; i < count; i++) {
+        reversed[i] = ids[count - i - 1];
+      }
+      for (int selectedIndex = 0; selectedIndex < count; selectedIndex++) {
+        DotTimelineReadPlan plan = DotTimelineReadPlan.evaluate(
+          77L, ids[selectedIndex], 99L, count, reversed, true, true);
+        check(plan.olderUnreadCount == selectedIndex, "exhaustive older unread count");
+        check(plan.newerUnreadCount == count - selectedIndex - 1, "exhaustive newer unread count");
+        check(plan.getMessagesMarkedReadCount() == selectedIndex + 1, "exhaustive read-through count");
+        check(plan.hasNewerUnreadMessages() == (selectedIndex < count - 1), "exhaustive newer unread state");
+        check(plan.isLastUnreadMessage() == (selectedIndex == count - 1), "exhaustive last unread state");
+        check(plan.feedback == (selectedIndex == 0
+          ? DotTimelineReadPlan.Feedback.ONLY_THIS_MESSAGE
+          : DotTimelineReadPlan.Feedback.THIS_AND_OLDER_MESSAGES), "exhaustive feedback state");
+        exhaustiveCases++;
+      }
+    }
+    check(exhaustiveCases == 210, "all exhaustive unread-range cases executed");
+
+    DotTimelineReadPlan firstEver = DotTimelineReadPlan.evaluate(
+      77L, 100L, 99L, 1, new long[] {100L}, true, false);
+    check(firstEver.feedback == DotTimelineReadPlan.Feedback.FIRST_MESSAGE_IN_CHAT,
+      "first-ever message classification");
+
+    boolean rejectedMissingOlderHistory = false;
+    try {
+      DotTimelineReadPlan.evaluate(77L, 103L, 99L, 2,
+        new long[] {100L, 103L}, true, false);
+    } catch (IllegalArgumentException expected) {
+      rejectedMissingOlderHistory = true;
+    }
+    check(rejectedMissingOlderHistory, "older unread range cannot exist without older history evidence");
+
     System.out.println("DotTimelineReadPlan: 9 scenarios passed");
   }
 }
