@@ -59,7 +59,14 @@ public final class DotFocusDeskView extends FrameLayout {
     this.selectedSection = owner.getDotFocusSection();
     setBackgroundColor(BLACK);
 
-    scroll = new ScrollView(context);
+    scroll = new ScrollView(context) {
+      @Override
+      protected void onScrollChanged (int x, int y, int oldX, int oldY) {
+        super.onScrollChanged(x, y, oldX, oldY);
+        removeCallbacks(persistScrollRunnable);
+        postDelayed(persistScrollRunnable, 250);
+      }
+    };
     scroll.setFillViewport(true);
     scroll.setClipToPadding(false);
     scroll.setPadding(Screen.dp(20), Screen.dp(22), Screen.dp(20), Screen.dp(24));
@@ -96,10 +103,6 @@ public final class DotFocusDeskView extends FrameLayout {
     content.addView(taskList, params(MATCH, WRAP, 0, 0, 0, 0));
     render();
     restoreFocusScrollAnchor();
-    scroll.setOnScrollChangeListener((View view, int x, int y, int oldX, int oldY) -> {
-      scroll.removeCallbacks(persistScrollRunnable);
-      scroll.postDelayed(persistScrollRunnable, 250);
-    });
   }
 
   private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
