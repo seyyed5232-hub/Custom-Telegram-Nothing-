@@ -703,7 +703,7 @@ replace_once(main,
       headerCell.getView().setVisibility(focus ? View.GONE : View.VISIBLE);
     }
     if (composeWrap != null) {
-      if (focus) composeWrap.forceHide(); else composeWrap.show();
+      if (focus) composeWrap.forceHide(); else composeWrap.showIfWasHidden();
     }
     renderDotDock();
     checkMargins();
