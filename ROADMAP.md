@@ -668,3 +668,37 @@
 - [x] تعیین مسیر cleanup حساب و تفکیک account switch از حذف حساب.
 - [ ] بازبینی API دقیق restore scroll در ChatsController/RecyclerView و انتخاب نقطهٔ اتصال کم‌ریسک.
 - [ ] تدوین patch plan فایل‌به‌فایل و تست‌های ایستا پیش از شروع پیاده‌سازی.
+
+
+### ممیزی API واقعی حفظ اسکرول Chats و نقشهٔ اتصال — 2026-12-29
+
+- ChatsController از ChatsRecyclerView استفاده می‌کند. متدهای saveScrollPosition()/restoreScrollPosition() در CustomRecyclerView فقط position و offset موقت را در همان instance نگه می‌دارند؛ این‌ها برای process death یا تغییر ترتیب زندهٔ چت‌ها کافی نیستند.
+- RecyclerViewController در saveInstanceState() نیز position و offset عددی ذخیره می‌کند، اما این مسیر به restoration محدود Activity وابسته است و شناسهٔ معنایی چت را ثبت نمی‌کند.
+- ChatsAdapter.findChatItemPosition(chatId) وجود دارد و می‌تواند chatId را دوباره به adapter position فعلی تبدیل کند. getChatByItemPosition(position) نیز برای گرفتن chatId ردیف قابل مشاهده موجود است. این API نقطهٔ شروع مناسبی برای anchor پایدار است.
+- بنابراین snapshot باید chatId اولین ردیف واقعی قابل مشاهده + decoratedTop آن را ذخیره کند؛ هنگام restore، پس از آماده‌شدن adapter و ورود chat به فهرست، position جدید با findChatItemPosition محاسبه و با scrollToPositionWithOffset اعمال شود. ردیف‌های غیرچت مثل archive header یا suggested chats نباید به‌عنوان anchor ذخیره شوند.
+- اگر chatId دیگر در adapter نباشد، restore به ابتدای فهرست انجام می‌شود؛ نباید position قدیمی به‌صورت کورکورانه اعمال شود.
+- حفظ اسکرول زنده هنگام تغییر مقصد همچنان از زنده نگه‌داشتن ChatsController و خود RecyclerView استفاده می‌کند؛ snapshot معنایی فقط برای recreation/process death است.
+
+**Patch plan پیشنهادی (هنوز اجرا نشده)**
+1. یک DotNavigationState/Repository کوچک و مستقل اضافه شود؛ مسئول serialize/parse، schemaVersion، accountId، validate/fallback و PMC batch write.
+2. در MainController، مقصد فعال و state انتخاب‌شدهٔ folder/filter نگهداری شود؛ ID مقصد و folder از position جدا باشد. تغییر مقصد، pager native را reset یا replace نکند.
+3. در MainController، قبل از account switch و خروج واقعی، snapshot حساب جاری ذخیره شود؛ پس از آماده‌شدن folder list، snapshot همان حساب restore شود.
+4. در ChatsController، دو API محدود برای capture/restore anchor معنایی اضافه شود؛ capture از اولین chat row قابل مشاهده و restore از ChatsAdapter.findChatItemPosition(chatId) استفاده کند. offset با decoratedTop ثبت شود.
+5. در FocusController، section/task/scroll anchor از repository Focus بازیابی شود؛ بازگشت از پیام در همان process از controller زنده استفاده کند.
+6. در TdlibSettingsManager.onPerformUserCleanup()، فقط prefix مربوط به همان accountId حذف شود؛ پاک‌سازی با account switch اشتباه نشود.
+7. در مسیر ساخت Dock، coupling useGlobalFilter() و displayTabsAtBottom() حذف شود؛ filter map برای هر chatList مستقل باقی بماند.
+8. تغییرات به patchهای کوچک و نام‌گذاری‌شده تقسیم شوند؛ هر patch روی clone تمیز tag pinned با precondition و postcondition بررسی شود. هیچ مرحله‌ای workflow build را اجرا نکند.
+
+**تست‌های ایستا/واحد قبل از بیلد**
+- round-trip serialize/parse برای هر دو مقصد، فیلترهای متعدد، folderهای با IDهای غیرپیوسته و حساب صفر/غیرصفر.
+- ردکردن accountId mismatch، schema آینده، JSON ناقص و enum/filter نامعتبر بدون آسیب به task repository.
+- fallback folder حذف‌شده، chat anchor حذف‌شده، task حذف‌شده و section نامعتبر.
+- اثبات اینکه switching Chats/Focus pagerChatLists، pagerChatListFilters و controllerهای cacheشده را reset/destroy نمی‌کند.
+- اثبات اینکه account cleanup فقط prefix همان حساب را حذف می‌کند و snapshot حساب دیگر باقی می‌ماند.
+- تست‌های lifecycle برای switch account، بازگشت از MessagesController، activity recreation و process death؛ تست دستی دستگاه بعداً و فقط در بیلد مجاز.
+
+- [x] یافتن APIهای واقعی scroll و anchor در ChatsController/ChatsAdapter/CustomRecyclerView.
+- [x] انتخاب anchor پایدار chatId + decoratedTop به‌جای adapter position.
+- [x] تدوین patch plan فایل‌به‌فایل و فهرست تست‌های پیش از بیلد.
+- [ ] بازبینی نهایی تعامل account switch با callbackهای MainActivity و زمان امن ذخیره snapshot.
+- [ ] شروع پیاده‌سازی native پس از تکمیل بازبینی patch plan.
