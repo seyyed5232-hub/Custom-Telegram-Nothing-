@@ -262,8 +262,13 @@ public final class DotTimelineChatCollector
 
   @Override
   public void onChatFoldersChanged(TdApi.ChatFolderInfo[] chatFolders, int mainChatListPosition) {
-    if (!closed && listener != null) {
-      startOnTdlibThread(listener);
+    final Listener currentListener = listener;
+    if (!closed && currentListener != null) {
+      tdlib.runOnTdlibThread(() -> {
+        if (!closed && listener == currentListener) {
+          startOnTdlibThread(currentListener);
+        }
+      });
     }
   }
 }
