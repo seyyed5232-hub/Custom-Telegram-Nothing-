@@ -29,6 +29,16 @@ patches = [
         "final int activeColor = ColorUtils.color((int) (255f * editScaleFactor), Theme.getColor(ColorId.icon));"
     ),
     (
+        "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+        "final int color = ColorUtils.color((int) (255f * editScaleFactor), ColorUtils.fromToArgb(Theme.iconLightColor(), Theme.getColor(ColorId.icon), activeFactor));",
+        "final int color = ColorUtils.color((int) (255f * editScaleFactor), Theme.getColor(ColorId.icon));"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+        "final int inactiveColor = ColorUtils.color((int) (255f * editScaleFactor), Theme.iconLightColor());",
+        "final int inactiveColor = ColorUtils.color((int) (255f * editScaleFactor), Theme.getColor(ColorId.icon));"
+    ),
+    (
         "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
         "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.deproko_baseline_send_24",
         "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.dot_baseline_send_24"
