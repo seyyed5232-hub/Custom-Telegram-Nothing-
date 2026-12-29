@@ -259,6 +259,10 @@ check("tdlib.ui().openMessage(context(), message, null)" in timeline_controller_
 check("dx < 0f" in timeline_controller_source and "performSwipeRead" in timeline_controller_source
       and "performDismiss" in timeline_controller_source,
       "Timeline must map left swipe to read and right swipe to Dismiss")
+check("case FIRST_MESSAGE_IN_CHAT:" in timeline_controller_source
+      and "case ONLY_THIS_MESSAGE:" in timeline_controller_source
+      and "case THIS_AND_OLDER_MESSAGES:" in timeline_controller_source,
+      "Swipe-Read must distinguish first-message, single-message and read-through outcomes")
 check("boolean drawerEdge = Lang.rtl()" in timeline_controller_source
       and "downX >= rv.getWidth() - edge" in timeline_controller_source
       and "downX <= edge" in timeline_controller_source,
