@@ -30,18 +30,21 @@ public final class DotTimelineRepository {
     final int unreadCount;
     final long readMarker;
     final long latestMessageId;
+    final int chatTypeConstructor;
 
     ChatVersion(TdApi.Chat chat) {
       unreadCount = chat.unreadCount;
       readMarker = chat.lastReadInboxMessageId;
       latestMessageId = chat.lastMessage == null ? 0L : chat.lastMessage.id;
+      chatTypeConstructor = chat.type == null ? 0 : chat.type.getConstructor();
     }
 
     boolean matches(ChatVersion other) {
       return other != null
           && unreadCount == other.unreadCount
           && readMarker == other.readMarker
-          && latestMessageId == other.latestMessageId;
+          && latestMessageId == other.latestMessageId
+          && chatTypeConstructor == other.chatTypeConstructor;
     }
   }
 
@@ -149,13 +152,19 @@ public final class DotTimelineRepository {
               return;
             }
             if (success) {
-              ArrayList<DotTimelineSnapshot.Entry> remaining = new ArrayList<>();
-              for (DotTimelineSnapshot.Entry entry : entries) {
-                if (entry.messageId > messageId) {
-                  remaining.add(entry);
+              // Use the latest cached list, not the list captured when the
+              // swipe began: a newer collector emission may have arrived while
+              // TDLib was processing ViewMessages.
+              List<DotTimelineSnapshot.Entry> latestEntries = messagesByChat.get(chatId);
+              if (latestEntries != null) {
+                ArrayList<DotTimelineSnapshot.Entry> remaining = new ArrayList<>();
+                for (DotTimelineSnapshot.Entry entry : latestEntries) {
+                  if (entry.messageId > messageId) {
+                    remaining.add(entry);
+                  }
                 }
+                messagesByChat.put(chatId, remaining);
               }
-              messagesByChat.put(chatId, remaining);
               publish();
             }
             callback.onResult(plan, success, failure);
