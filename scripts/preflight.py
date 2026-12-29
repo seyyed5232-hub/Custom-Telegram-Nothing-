@@ -135,6 +135,11 @@ check("tdlib.ui().openMessage(context(), message, null)" in timeline_controller_
 check("dx < 0f" in timeline_controller_source and "performSwipeRead" in timeline_controller_source
       and "performDismiss" in timeline_controller_source,
       "Timeline must map left swipe to read and right swipe to Dismiss")
+check("boolean drawerEdge = Lang.rtl()" in timeline_controller_source
+      and "downX >= rv.getWidth() - edge" in timeline_controller_source
+      and "downX <= edge" in timeline_controller_source,
+      "Timeline row swipes must not conflict with the native drawer edge")
+
 check("new RecyclerView" in timeline_controller_source
       and "attachViewportToRecyclerView" not in timeline_controller_source
       and "new TdApi.ViewMessages" not in timeline_controller_source,
