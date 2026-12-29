@@ -1,0 +1,373 @@
+package org.thunderdog.challegram.ui;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import org.drinkless.tdlib.TdApi;
+import org.thunderdog.challegram.navigation.ViewController;
+import org.thunderdog.challegram.telegram.Tdlib;
+import org.thunderdog.challegram.tool.UI;
+import org.thunderdog.challegram.widget.BaseView;
+
+import org.thunderdog.challegram.component.timeline.DotTimelineDismissStore;
+import org.thunderdog.challegram.component.timeline.DotTimelineRepository;
+import org.thunderdog.challegram.component.timeline.DotTimelineSnapshot;
+import org.thunderdog.challegram.component.timeline.DotTimelineSwipeReadExecutor;
+
+import tgx.td.MessageId;
+
+import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Independent read-only Timeline screen. It intentionally has no chat viewport
+ * or automatic read tracking; only an explicit left swipe can invoke Swipe-Read.
+ */
+public final class DotTimelineController extends ViewController<Void> {
+  private static final int COLOR_BACKGROUND = Color.BLACK;
+  private static final int COLOR_CARD = 0xff191919;
+  private static final int COLOR_PRIMARY = 0xfff2f2f2;
+  private static final int COLOR_SECONDARY = 0xff929292;
+  private static final int COLOR_ACCENT = 0xffd9ff43;
+
+  private DotTimelineRepository repository;
+  private RecyclerView recyclerView;
+  private TimelineAdapter adapter;
+  private TextView emptyView;
+  private boolean repositoryStarted;
+
+  public DotTimelineController(Context context, Tdlib tdlib) {
+    super(context, tdlib);
+  }
+
+  @Override
+  protected View onCreateView(Context context) {
+    LinearLayout root = new LinearLayout(context);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setBackgroundColor(COLOR_BACKGROUND);
+
+    FrameLayout content = new FrameLayout(context);
+    root.addView(content, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+    recyclerView = new RecyclerView(context);
+    recyclerView.setLayoutManager(new LinearLayoutManager(context));
+    recyclerView.setClipToPadding(false);
+    recyclerView.setPadding(dp(16), dp(12), dp(16), dp(20));
+    recyclerView.setItemAnimator(null);
+    adapter = new TimelineAdapter();
+    recyclerView.setAdapter(adapter);
+    content.addView(recyclerView, new FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+    emptyView = new TextView(context);
+    emptyView.setTextColor(COLOR_SECONDARY);
+    emptyView.setTextSize(15f);
+    emptyView.setGravity(Gravity.CENTER);
+    emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
+    content.addView(emptyView, new FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    emptyView.setVisibility(View.VISIBLE);
+
+    recyclerView.addOnItemTouchListener(new SwipeListener());
+
+    repository = new DotTimelineRepository(tdlib,
+        new DotTimelineDismissStore(
+            context.getSharedPreferences("telegram_dot_timeline", Context.MODE_PRIVATE),
+            tdlib.id()));
+    repository.start((snapshot, complete, incompleteChatIds) -> context().runOnUiThread(() -> {
+      if (isDestroyed() || adapter == null) {
+        return;
+      }
+      adapter.setEntries(snapshot.entries());
+      emptyView.setVisibility(snapshot.isEmpty() ? View.VISIBLE : View.GONE);
+      if (!complete && snapshot.isEmpty()) {
+        emptyView.setText("در حال دریافت پیام‌های ناخوانده…");
+      } else {
+        emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
+      }
+    }));
+
+    return root;
+  }
+
+  @Override
+  public void destroy() {
+    if (repository != null) {
+      repository.close();
+      repository = null;
+    }
+    recyclerView = null;
+    adapter = null;
+    emptyView = null;
+    super.destroy();
+  }
+
+  private int dp(float value) {
+    return Math.round(value * getResources().getDisplayMetrics().density);
+  }
+
+  private final class TimelineAdapter extends RecyclerView.Adapter<TimelineHolder> {
+    private final ArrayList<DotTimelineSnapshot.Entry> entries = new ArrayList<>();
+
+    void setEntries(List<DotTimelineSnapshot.Entry> next) {
+      entries.clear();
+      if (next != null) {
+        entries.addAll(next);
+      }
+      notifyDataSetChanged();
+    }
+
+    @Override
+    public int getItemCount() {
+      return entries.size();
+    }
+
+    DotTimelineSnapshot.Entry getEntry(int position) {
+      return position >= 0 && position < entries.size() ? entries.get(position) : null;
+    }
+
+    @NonNull
+    @Override
+    public TimelineHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+      Context context = parent.getContext();
+      FrameLayout card = new FrameLayout(context);
+      card.setBackgroundColor(COLOR_CARD);
+      RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      params.bottomMargin = dp(10);
+      card.setLayoutParams(params);
+
+      LinearLayout textColumn = new LinearLayout(context);
+      textColumn.setOrientation(LinearLayout.VERTICAL);
+      textColumn.setPadding(dp(16), dp(13), dp(16), dp(13));
+      card.addView(textColumn, new FrameLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+      TextView title = new TextView(context);
+      title.setTextColor(COLOR_ACCENT);
+      title.setTextSize(13f);
+      title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+      textColumn.addView(title, new LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+      TextView preview = new TextView(context);
+      preview.setTextColor(COLOR_PRIMARY);
+      preview.setTextSize(15f);
+      preview.setMaxLines(3);
+      LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      previewParams.topMargin = dp(7);
+      textColumn.addView(preview, previewParams);
+
+      TextView time = new TextView(context);
+      time.setTextColor(COLOR_SECONDARY);
+      time.setTextSize(11f);
+      LinearLayout.LayoutParams timeParams = new LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      timeParams.topMargin = dp(8);
+      textColumn.addView(time, timeParams);
+
+      TimelineRow touchLayer = new TimelineRow(context, tdlib);
+      card.addView(touchLayer, new FrameLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+      return new TimelineHolder(card, title, preview, time, touchLayer);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull TimelineHolder holder, int position) {
+      DotTimelineSnapshot.Entry entry = entries.get(position);
+      TdApi.Message message = (TdApi.Message) entry.message;
+      TdApi.Chat chat = tdlib.chat(entry.chatId);
+      holder.title.setText(chat != null ? chat.title : "گفتگو");
+      holder.preview.setText(previewText(message));
+      holder.time.setText(DateFormat.getTimeInstance(DateFormat.SHORT)
+          .format(new Date(entry.date * 1000L)));
+      holder.touchLayer.setPreviewChatId(null, entry.chatId, null,
+          new MessageId(entry.chatId, entry.messageId), null);
+      holder.touchLayer.setOnClickListener(v ->
+          tdlib.ui().openMessage(context(), message, null));
+      holder.touchLayer.setContentDescription("بازکردن پیام؛ نگه‌داشتن برای پیش‌نمایش");
+      holder.itemView.setTranslationX(0f);
+      holder.itemView.setAlpha(1f);
+    }
+
+    private String previewText(TdApi.Message message) {
+      TdApi.MessageContent content = message.content;
+      if (content instanceof TdApi.MessageText) {
+        return ((TdApi.MessageText) content).text.text;
+      } else if (content instanceof TdApi.MessagePhoto) {
+        String caption = ((TdApi.MessagePhoto) content).caption.text;
+        return caption.isEmpty() ? "عکس" : "عکس · " + caption;
+      } else if (content instanceof TdApi.MessageVideo) {
+        String caption = ((TdApi.MessageVideo) content).caption.text;
+        return caption.isEmpty() ? "ویدئو" : "ویدئو · " + caption;
+      } else if (content instanceof TdApi.MessageDocument) {
+        String caption = ((TdApi.MessageDocument) content).caption.text;
+        return caption.isEmpty() ? "فایل" : "فایل · " + caption;
+      } else if (content instanceof TdApi.MessageAnimation) {
+        String caption = ((TdApi.MessageAnimation) content).caption.text;
+        return caption.isEmpty() ? "GIF" : "GIF · " + caption;
+      } else if (content instanceof TdApi.MessageAudio) {
+        String caption = ((TdApi.MessageAudio) content).caption.text;
+        return caption.isEmpty() ? "صوت" : "صوت · " + caption;
+      } else if (content instanceof TdApi.MessageVoiceNote) {
+        return "پیام صوتی";
+      } else if (content instanceof TdApi.MessageVideoNote) {
+        return "ویدئوی گرد";
+      } else if (content instanceof TdApi.MessageSticker) {
+        return "استیکر";
+      }
+      return "پیام جدید";
+    }
+  }
+
+  private static final class TimelineHolder extends RecyclerView.ViewHolder {
+    final TextView title;
+    final TextView preview;
+    final TextView time;
+    final TimelineRow touchLayer;
+
+    TimelineHolder(View itemView, TextView title, TextView preview, TextView time,
+                    TimelineRow touchLayer) {
+      super(itemView);
+      this.title = title;
+      this.preview = preview;
+      this.time = time;
+      this.touchLayer = touchLayer;
+    }
+  }
+
+  /** BaseView retains Telegram X's native ForceTouch chat preview. */
+  private static final class TimelineRow extends BaseView {
+    TimelineRow(Context context, Tdlib tdlib) {
+      super(context, tdlib);
+      setBackgroundColor(Color.TRANSPARENT);
+    }
+
+    @Override
+    public long getLongPressDuration() {
+      return 350L;
+    }
+  }
+
+  /** Horizontal swipes are intercepted only after the horizontal slop is crossed. */
+  private final class SwipeListener implements RecyclerView.OnItemTouchListener {
+    private final int slop = ViewConfiguration.get(context()).getScaledTouchSlop();
+    private float downX;
+    private float downY;
+    private float lastX;
+    private View target;
+    private boolean horizontal;
+
+    @Override
+    public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent event) {
+      switch (event.getActionMasked()) {
+        case MotionEvent.ACTION_DOWN:
+          downX = lastX = event.getX();
+          downY = event.getY();
+          target = rv.findChildViewUnder(downX, downY);
+          horizontal = false;
+          return false;
+        case MotionEvent.ACTION_MOVE:
+          if (target != null && !horizontal) {
+            float dx = event.getX() - downX;
+            float dy = event.getY() - downY;
+            if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.25f) {
+              horizontal = true;
+              rv.getParent().requestDisallowInterceptTouchEvent(true);
+              return true;
+            }
+          }
+          return horizontal;
+        default:
+          return horizontal;
+      }
+    }
+
+    @Override
+    public void onTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent event) {
+      if (event.getActionMasked() == MotionEvent.ACTION_MOVE && horizontal && target != null) {
+        float dx = event.getX() - downX;
+        target.setTranslationX(dx);
+        target.setAlpha(Math.max(0.35f, 1f - Math.abs(dx) / Math.max(1f, target.getWidth())));
+        lastX = event.getX();
+      } else if ((event.getActionMasked() == MotionEvent.ACTION_UP
+          || event.getActionMasked() == MotionEvent.ACTION_CANCEL) && horizontal) {
+        float dx = event.getX() - downX;
+        View swiped = target;
+        horizontal = false;
+        target = null;
+        if (swiped != null && event.getActionMasked() == MotionEvent.ACTION_UP
+            && Math.abs(dx) > Math.max(dp(72), rv.getWidth() * 0.22f)) {
+          int position = rv.getChildAdapterPosition(swiped);
+          DotTimelineSnapshot.Entry entry = adapter != null ? adapter.getEntry(position) : null;
+          if (entry != null) {
+            if (dx < 0f) {
+              performSwipeRead(swiped, entry);
+            } else {
+              performDismiss(swiped, entry);
+            }
+            return;
+          }
+        }
+        if (swiped != null) {
+          swiped.animate().translationX(0f).alpha(1f).setDuration(160L).start();
+        }
+      }
+    }
+
+    @Override
+    public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) { }
+  }
+
+  private void performDismiss(View row, DotTimelineSnapshot.Entry entry) {
+    row.animate().translationX(dp(280)).alpha(0f).setDuration(180L).withEndAction(() -> {
+      if (repository != null) {
+        repository.dismiss(entry.chatId, entry.messageId);
+      }
+    }).start();
+  }
+
+  private void performSwipeRead(View row, DotTimelineSnapshot.Entry entry) {
+    if (repository == null) {
+      row.animate().translationX(0f).alpha(1f).setDuration(140L).start();
+      return;
+    }
+    repository.swipeRead(entry.chatId, entry.messageId, (plan, success, failure) ->
+        context().runOnUiThread(() -> {
+          if (isDestroyed()) {
+            return;
+          }
+          if (success) {
+            row.animate().translationX(-dp(280)).alpha(0f).setDuration(180L).withEndAction(() -> {
+              if (repository != null) {
+                repository.refresh();
+              }
+            }).start();
+          } else {
+            row.animate().translationX(0f).alpha(1f).setDuration(160L).start();
+            Toast.makeText(context(), "خواندن پیام انجام نشد؛ وضعیت گفتگو تغییر کرده است", Toast.LENGTH_SHORT).show();
+            repository.refresh();
+          }
+        }));
+  }
+}
