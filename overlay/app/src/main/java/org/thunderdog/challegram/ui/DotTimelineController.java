@@ -357,6 +357,7 @@ public final class DotTimelineController extends ViewController<Void> {
     @Override
     public void onViewRecycled(@NonNull TimelineHolder holder) {
       // Recycled holders remain reusable; permanent receiver destruction happens in dispose().
+      holder.thumbnailAttached = false;
       holder.mediaThumb.getReceiver().requestFile(null);
       holder.boundThumbnail = null;
       holder.mediaThumb.setVisibility(View.GONE);
@@ -699,11 +700,22 @@ public final class DotTimelineController extends ViewController<Void> {
   }
 
   private void performDismiss(View row, DotTimelineSnapshot.Entry entry) {
-    row.animate().translationX(dp(280)).alpha(0f).setDuration(180L).withEndAction(() -> {
-      if (repository != null) {
-        repository.dismiss(entry.chatId, entry.messageId);
-      }
-    }).start();
+    // Queue the local suppression immediately so a fast tab switch cannot
+    // cancel the user's Dismiss action before the row animation finishes.
+    DotTimelineRepository currentRepository = repository;
+    if (currentRepository != null) {
+      currentRepository.dismiss(entry.chatId, entry.messageId);
+    }
+    row.animate().translationX(dp(280)).alpha(0f).setDuration(180L).start();
+  }
+
+  private boolean isRowStillBoundTo(View row, DotTimelineSnapshot.Entry entry) {
+    if (recyclerView == null || adapter == null) {
+      return false;
+    }
+    int position = recyclerView.getChildAdapterPosition(row);
+    DotTimelineSnapshot.Entry current = adapter.getEntry(position);
+    return current != null && current.chatId == entry.chatId && current.messageId == entry.messageId;
   }
 
   private void performSwipeRead(View row, DotTimelineSnapshot.Entry entry) {
@@ -739,9 +751,13 @@ public final class DotTimelineController extends ViewController<Void> {
               Toast.makeText(context(), feedback, Toast.LENGTH_SHORT).show();
             }
           } else {
-            row.animate().translationX(0f).alpha(1f).setDuration(160L).start();
+            if (isRowStillBoundTo(row, entry)) {
+              row.animate().translationX(0f).alpha(1f).setDuration(160L).start();
+            }
             Toast.makeText(context(), "خواندن پیام انجام نشد؛ وضعیت گفتگو تغییر کرده است", Toast.LENGTH_SHORT).show();
-            repository.refresh();
+            if (repository != null) {
+              repository.refresh();
+            }
           }
         }));
   }
