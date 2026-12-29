@@ -284,6 +284,19 @@ public final class DotTimelineRepository {
     }
     DotTimelineSnapshot snapshot = DotTimelineSnapshot.create(entries, dismissed);
     boolean complete = chatListsComplete && pendingChatIds.isEmpty() && incompleteChatIds.isEmpty();
+    if (complete) {
+      // Dismissals are meaningful only while their messages remain unread.
+      // Prune old keys after a fully authoritative refresh to keep local storage bounded.
+      HashSet<DotTimelineSnapshot.Key> stillUnread = new HashSet<>();
+      for (List<DotTimelineSnapshot.Entry> chatEntries : messagesByChat.values()) {
+        for (DotTimelineSnapshot.Entry entry : chatEntries) {
+          stillUnread.add(new DotTimelineSnapshot.Key(entry.chatId, entry.messageId));
+        }
+      }
+      if (dismissed.retainAll(stillUnread) && dismissStore != null) {
+        dismissStore.save(dismissed);
+      }
+    }
     listener.onSnapshot(snapshot, complete,
         Collections.unmodifiableSet(new HashSet<>(incompleteChatIds)));
   }
