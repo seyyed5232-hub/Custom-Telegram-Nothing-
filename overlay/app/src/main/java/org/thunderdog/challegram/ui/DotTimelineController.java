@@ -495,7 +495,9 @@ public final class DotTimelineController extends ViewController<Void> {
           || message.content instanceof TdApi.MessageVideo
           || message.content instanceof TdApi.MessageAnimation
           || message.content instanceof TdApi.MessageDocument
-          || message.content instanceof TdApi.MessageVideoNote;
+          || message.content instanceof TdApi.MessageVideoNote
+          || (message.content instanceof TdApi.MessageText
+              && ((TdApi.MessageText) message.content).linkPreview != null);
       if (!supported) {
         mediaThumb.getReceiver().requestFile(null);
         mediaThumb.setVisibility(View.GONE);
