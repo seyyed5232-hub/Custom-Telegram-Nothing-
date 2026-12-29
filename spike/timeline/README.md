@@ -138,3 +138,20 @@ Before any production integration:
 5. Verify standard photo/video opening and closing does not change unread state.
 6. Verify view-once/secret media behavior is explicitly documented and follows Telegram.
 7. Only then consider a narrow integration patch. No APK build without separate approval.
+
+## Disposable Android dispatch harness
+
+A standalone Android app now lives in `spike/timeline/android-harness/`. It is deliberately separate from the Telegram Dot app and uses a different application ID (`org.telegramx.dot.timelineprobe`).
+
+It exercises Android's real `ViewGroup.onInterceptTouchEvent` / child dispatch path with:
+- a vertically scrollable card surface;
+- a native Android long-click placeholder;
+- a media-control child and an RTL/LTR toggle that must be excluded from card swipes;
+- edge-origin drawer classification and card swipe classification;
+- visible probe labels for MARK_READ / REMOVE / DRAWER events.
+
+**Safety boundary:** these labels are simulated only. The harness has no Telegram, TDLib, chat, message, notification, or read-receipt dependency. It cannot change any real unread state. The long-click is an Android placeholder, not TGX's Force Touch preview. The drawer event is a classification result, not the actual TGX drawer.
+
+Open `spike/timeline/android-harness/` as a separate Android Studio project, allow Gradle sync, then run the `app` configuration on an emulator or device. Test both layout directions, both card swipe directions, the reserved drawer edge, vertical scrolling, long press, taps, media-control taps, short swipes, and cancellation/multi-touch. No APK was built as part of this change.
+
+Passing this harness is only an Android dispatch proof. It does not prove TGX's `NavigationGestureController`, `MainController.canSlideBackFrom`, RecyclerView nested scrolling, message preview lifecycle, media viewer, or TDLib read behavior. Those remain separate integration/runtime gates.
