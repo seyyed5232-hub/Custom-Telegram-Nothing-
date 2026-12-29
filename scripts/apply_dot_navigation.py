@@ -109,7 +109,7 @@ methods = '''
       TdApi.ChatList chatList = hasFolders() ? pagerChatLists.get(i) :
         (i == POSITION_CHATS ? ChatPosition.CHAT_LIST_MAIN : null);
       ViewController<?> cached = getCachedControllerForPosition(i);
-      if (chatList != null && cached != null && !sameChatsController(cached, chatList, filter)) {
+      if (chatList != null && cached != null) {
         replaceController(itemId, newChatsController(chatList, filter));
       }
     }
