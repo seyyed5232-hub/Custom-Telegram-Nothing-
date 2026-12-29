@@ -9,6 +9,8 @@ import re
 import struct
 import subprocess
 import sys
+import shutil
+import textwrap
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -270,6 +272,87 @@ for rel in [
     "overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java",
 ]:
     check((ROOT / rel).is_file(), f"Missing overlay source: {rel}")
+
+# Execute the resource installers and patch script against the fresh pinned clone.
+# This is a clean source patch test only: no Gradle, SDK build or APK task is run.
+if not errors and patches:
+    try:
+        for script_name in ("install_assets.py", "install_sounds.py", "apply_patches.py"):
+            subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / script_name)],
+                cwd=TGX,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+        # Apply the separately-authored typing-indicator replacement.
+        if typing_step:
+            pair = re.search(r'old = ("(?:[^"\\\\]|\\\\.)*")\\s+new = ("(?:[^"\\\\]|\\\\.)*")',
+                             typing_step.group(1), re.S)
+            if pair:
+                typing_old, typing_new = ast.literal_eval(pair.group(1)), ast.literal_eval(pair.group(2))
+                typing_file = TGX / draw_path
+                typing_text = typing_file.read_text(encoding="utf-8")
+                count = typing_text.count(typing_old)
+                check(count == 1, f"Typing patch execution expected one anchor, found {count}")
+                if count == 1:
+                    typing_file.write_text(typing_text.replace(typing_old, typing_new, 1), encoding="utf-8")
+
+        # Apply the ProgressComponent overlay exactly as the build workflow does.
+        for rel in (
+            "widget/ProgressComponent.java",
+            "widget/ProgressComponentView.java",
+        ):
+            src = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram" / rel
+            dst = TGX / "app/src/main/java/org/thunderdog/challegram" / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+
+        expected = [
+            ("app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
+             "dot_baseline_msg_video_24"),
+            ("app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+             "dot_baseline_camera_26"),
+            ("app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
+             "dot_baseline_emoji_24"),
+            ("app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+             "dot_baseline_arrow_back_24"),
+            ("app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+             "ticksColorId"),
+            ("app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
+             "getDotSoundOrFallback"),
+            ("app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationChannelGroup.java",
+             "dot_mech_notify"),
+            ("app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java",
+             "Screen.dp(1.5f)"),
+        ]
+        for rel, token in expected:
+            file = TGX / rel
+            check(file.is_file() and token in file.read_text(encoding="utf-8"),
+                  f"Patched clone missing expected result: {rel} :: {token}")
+
+        drawable_dir = TGX / "app/src/main/res/drawable"
+        check((drawable_dir / "dot_baseline_send_24.xml").is_file(),
+              "Dot send drawable was not installed into clean clone")
+        check((drawable_dir / "deproko_baseline_check_double_24.xml").is_file(),
+              "Dot read receipt drawable was not installed into clean clone")
+    except (OSError, subprocess.CalledProcessError) as exc:
+        errors.append(f"Clean-clone patch execution failed: {exc}")
+
+# Parse every inline Python heredoc in build.yml before any future workflow run.
+inline_scripts = re.findall(
+    r"(?m)^\\s*python3 - <<'PYEOF'\\s*\\n(.*?)^\\s*PYEOF\\s*$",
+    build,
+    re.S | re.M,
+)
+check(len(inline_scripts) >= 3, f"Expected inline Python patch scripts, found {len(inline_scripts)}")
+for index, script_text in enumerate(inline_scripts, start=1):
+    try:
+        ast.parse(textwrap.dedent(script_text))
+        check(True, f"Inline Python script {index} parses")
+    except SyntaxError as exc:
+        check(False, f"Inline Python script {index} syntax error: {exc}")
 
 if errors:
     print(f"Telegram Dot preflight FAILED ({checks} checks)")
