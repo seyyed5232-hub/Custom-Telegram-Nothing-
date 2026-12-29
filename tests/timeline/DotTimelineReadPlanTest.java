@@ -10,7 +10,7 @@ public final class DotTimelineReadPlanTest {
     check(first.feedback == DotTimelineReadPlan.Feedback.FIRST_MESSAGE_IN_CHAT, "first message state");
     check(first.getMessagesMarkedReadCount() == 1, "first message count");
 
-    DotTimelineReadPlan only = DotTimelineReadPlan.evaluate(1, 10, 9, 1, new long[] {10, 12}, true, true);
+    DotTimelineReadPlan only = DotTimelineReadPlan.evaluate(1, 10, 9, 2, new long[] {10, 12}, true, true);
     check(only.feedback == DotTimelineReadPlan.Feedback.ONLY_THIS_MESSAGE, "single message state");
     check(only.getMessagesMarkedReadCount() == 1, "single message count");
     check(only.hasNewerUnreadMessages(), "newer unread remains");
