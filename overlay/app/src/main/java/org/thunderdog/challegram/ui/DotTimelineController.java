@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.navigation.ViewController;
+import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.widget.BaseView;
@@ -284,7 +285,11 @@ public final class DotTimelineController extends ViewController<Void> {
         case MotionEvent.ACTION_DOWN:
           downX = lastX = event.getX();
           downY = event.getY();
-          target = rv.findChildViewUnder(downX, downY);
+          int edge = dp(24);
+          boolean drawerEdge = Lang.rtl()
+              ? downX >= rv.getWidth() - edge
+              : downX <= edge;
+          target = drawerEdge ? null : rv.findChildViewUnder(downX, downY);
           horizontal = false;
           return false;
         case MotionEvent.ACTION_MOVE:
