@@ -238,6 +238,12 @@ public final class DotTimelineController extends ViewController<Void> {
 
       ImageReceiverView mediaThumb = new ImageReceiverView(context);
       mediaThumb.getReceiver().setRadius(dp(12));
+      mediaThumb.getReceiver().setNeedProgress();
+      GradientDrawable thumbPlaceholder = new GradientDrawable();
+      thumbPlaceholder.setColor(0xff242424);
+      thumbPlaceholder.setCornerRadius(dp(12));
+      mediaThumb.setBackground(thumbPlaceholder);
+      mediaThumb.setContentDescription("پیش‌نمایش رسانه؛ برای بازکردن پیام لمس کنید");
       mediaThumb.setVisibility(View.GONE);
       LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, dp(156));
@@ -508,6 +514,7 @@ public final class DotTimelineController extends ViewController<Void> {
         return;
       }
       mediaThumb.setVisibility(View.VISIBLE);
+      mediaThumb.getReceiver().setProgress(0f);
       mediaThumb.getReceiver().requestFile(thumb);
     }
   }
