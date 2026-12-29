@@ -453,3 +453,12 @@
 - نکتهٔ تعیین‌کننده: bottomBar فعلی، bottom navigation مستقل نیست؛ همان header/folder selector است که با `displayTabsAtBottom()` به پایین منتقل می‌شود. در نتیجه «افزودن یک تب Focus» از نظر فنی فقط افزودن یک item نیست: باید حالت folder-top، folder-bottom، بدون folder، تغییر folderها، Archive و بازسازی pager هم پوشش داده شوند.
 - تصمیم باز برای طراحی: آیا Focus باید فقط کنار folderها در همان نوار انتخاب‌گر قرار بگیرد، یا کنترل مستقل پایین صفحه داشته باشد و folder selector در جایگاه فعلی خود باقی بماند؟ این انتخاب تجربهٔ کاربری و معماری UI را عوض می‌کند و قبل از patch بصری باید در طراحی نهایی مشخص شود. هیچ‌کدام را به‌صورت حدسی پیاده نمی‌کنیم.
 - حفظ وضعیت صفحهٔ Focus و برگشت از پیام منبع باید از back stack خود `ViewPagerController`/navigation controller انجام شود؛ هنوز بررسی کامل lifecycle و restoration آن باقی است.
+
+
+
+### قرارداد حفظ وضعیت صفحه در ViewPager و Navigation
+- `ViewPagerController` صفحه‌ها را با `getPagerItemId(position)` شناسایی می‌کند و هنگام تغییر ترتیب صفحه‌ها، controllerهای cacheشده را بر اساس همین ID به موقعیت جدید منتقل می‌کند. بنابراین Focus باید ID ثابت و رزروشده داشته باشد که با ID هیچ folder، Main، Archive، Calls یا People برخورد نکند.
+- هر تغییر در تعداد/ترتیب صفحه‌ها باید `getPagerItemCount()`، `getPagerItemId()` و `getPagerSectionItems()` را هماهنگ نگه دارد؛ خود ViewPager در صورت ناهماهنگی تعداد itemها با sectionها exception می‌دهد.
+- controllerهای pager تا وقتی در cache نگه داشته شوند، با تعویض صفحه از بین نمی‌روند؛ اما تغییر ساختار pager می‌تواند controllerهای حذف‌شده را destroy کند. پس scroll position و section انتخاب‌شدهٔ Focus باید در state خود controller قابل ذخیره/بازیابی باشد، نه صرفاً در View.
+- برای بازکردن پیام منبع، MainController باید در stack باقی بماند و navigation به controller چت از مسیر استاندارد انجام شود. هنگام بازگشت، همان MainController و Focus page باید دوباره فعال شوند؛ اگر controller بازسازی شد، state سبک Focus (section، scroll anchor و sort order) باید restore شود.
+- تست حیاتی: از Focus روی یک task به پیام برو، پیام را ببند/برگرد، و بررسی کن دقیقاً همان بخش و همان کارت قابل مشاهده باشد؛ سپس به Chats برو و folder و filter قبلی را بررسی کن. همین سناریو پس از تغییر ترتیب folderها و پس از تغییر حساب نیز اجرا شود.
