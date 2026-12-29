@@ -371,6 +371,26 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
         "      ViewSupport.setThemedBackground(inputView, ColorId.filling, this);",
         "      ViewSupport.setThemedBackground(inputView, ColorId.filling, this);\n      addThemeInvalidateListener(inputView);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "Drawables.draw(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticksRead), viewsX, pTicksTop - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? Paints.getTicksPaint() : Paints.getTicksReadPaint());",
+        "Drawables.draw(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), viewsX, pTicksTop - Screen.dp(Icons.TICKS_SHIFT_Y), Paints.getTicksPaint());"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "      ticksPaint = Paints.getBubbleTicksPaint();\n      ticksReadPaint = Paints.getBubbleTicksReadPaint();",
+        "      ticksPaint = Paints.getTicksPaint();\n      ticksReadPaint = Paints.getTicksPaint();"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "        boolean unread = isUnread() && !noUnread();\n        Drawables.draw(c, unread ? Icons.getSingleTick(iconColorId) : Icons.getDoubleTick(iconColorId), startX - Screen.dp(Icons.TICKS_SHIFT_X), top - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? ticksPaint : ticksReadPaint);",
+        "        boolean unread = isUnread() && !noUnread();\n        int ticksColorId = isWhite ? iconColorId : ColorId.ticks;\n        Drawables.draw(c, unread ? Icons.getSingleTick(ticksColorId) : Icons.getDoubleTick(ticksColorId), startX - Screen.dp(Icons.TICKS_SHIFT_X), top - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? ticksPaint : ticksReadPaint);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+        "Drawables.drawRtl(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), iconX, y - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? Paints.getTicksPaint() : Paints.getTicksReadPaint(), viewWidth, rtl);",
+        "Drawables.drawRtl(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), iconX, y - Screen.dp(Icons.TICKS_SHIFT_Y), Paints.getTicksPaint(), viewWidth, rtl);"
     )
 ]
 
