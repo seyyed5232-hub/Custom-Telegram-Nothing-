@@ -640,3 +640,5 @@
 - اصلاح چرخه‌ی عمر Home: در بازبینی واقعی `MainController.destroy()` مشخص شد overlay جدید باید پیش از نابودی خود MainController صریحاً destroy شود. patch اکنون Timeline controller، RecyclerView و Repository را در این مسیر آزاد می‌کند و مرجع overlay را null می‌کند؛ Preflight نیز اجرای این cleanup روی clone تمیز را بررسی می‌کند.
 
 - هماهنگ‌سازی دوباره‌ی Preflight با سورس واقعی: شرط view-once اکنون selfDestructType فوری را در مسیر thumbnail کنترل می‌کند؛ بررسی‌های قدیمی invoice preview و animator نیز با فیلد/کلاس واقعی جایگزین شدند. بازسازی احتمالی View در MainController نیز قبل از نصب overlay جدید، overlay قبلی را dispose می‌کند تا controller و listener قدیمی باقی نمانند.
+
+- جلوگیری از مسدودشدن Timeline توسط Secret Chat: چون خواندن پیام‌های Secret Chat بر مبنای تاریخ و خارج از planner فعلی است، Repository اکنون آن‌ها را صریحاً از مجموعه‌ی پشتیبانی‌شده کنار می‌گذارد، درخواست احتمالی قبلی را لغو می‌کند و آن‌ها را به‌عنوان خطای ناقص دائمی نگه نمی‌دارد؛ پیام‌های عادی همچنان کامل و قابل Swipe-Read می‌مانند. Preflight این رفتار را کنترل می‌کند.
