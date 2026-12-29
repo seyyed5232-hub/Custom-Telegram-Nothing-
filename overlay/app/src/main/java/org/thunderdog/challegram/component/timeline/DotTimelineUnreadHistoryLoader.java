@@ -122,8 +122,8 @@ public final class DotTimelineUnreadHistoryLoader {
               return;
             }
             if (unreadMessages.size() == expectedUnreadCount) {
-              finish(validateCurrentChatState(), validateCurrentChatState()
-                  ? Failure.NONE : Failure.CHAT_STATE_CHANGED);
+              boolean stateIsCurrent = validateCurrentChatState();
+              finish(stateIsCurrent, stateIsCurrent ? Failure.NONE : Failure.CHAT_STATE_CHANGED);
               return;
             }
             if (crossedReadMarker) {
