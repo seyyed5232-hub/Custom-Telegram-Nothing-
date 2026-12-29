@@ -462,3 +462,60 @@
 - controllerهای pager تا وقتی در cache نگه داشته شوند، با تعویض صفحه از بین نمی‌روند؛ اما تغییر ساختار pager می‌تواند controllerهای حذف‌شده را destroy کند. پس scroll position و section انتخاب‌شدهٔ Focus باید در state خود controller قابل ذخیره/بازیابی باشد، نه صرفاً در View.
 - برای بازکردن پیام منبع، MainController باید در stack باقی بماند و navigation به controller چت از مسیر استاندارد انجام شود. هنگام بازگشت، همان MainController و Focus page باید دوباره فعال شوند؛ اگر controller بازسازی شد، state سبک Focus (section، scroll anchor و sort order) باید restore شود.
 - تست حیاتی: از Focus روی یک task به پیام برو، پیام را ببند/برگرد، و بررسی کن دقیقاً همان بخش و همان کارت قابل مشاهده باشد؛ سپس به Chats برو و folder و filter قبلی را بررسی کن. همین سناریو پس از تغییر ترتیب folderها و پس از تغییر حساب نیز اجرا شود.
+
+
+
+## تصمیم پیشنهادی معماری ناوبری Dot — Focus در پایین، پوشه‌ها مستقل
+
+### تصمیم محصول
+- Focus باید در نوار ناوبری پایین و در دسترس دائمی باشد؛ این ترجیح کاربر قبلاً صریح بیان شده است.
+- نوار پوشه‌های Telegram (All، Personal و پوشه‌های سفارشی) در بالای صفحه باقی بماند و فقط وظیفهٔ فیلتر/تعویض فهرست چت را داشته باشد.
+- این دو مفهوم نباید در یک ردیف ادغام شوند: **پوشه = فیلتر چت‌ها**؛ **مقصد پایین = فضای کاری مستقل**. این جداسازی، هم منطق Telegram را حفظ می‌کند و هم Focus را به یک مقصد واقعی تبدیل می‌کند.
+- بنابراین گزینهٔ «اضافه‌کردن Focus به انتهای pagerChatLists» رد می‌شود؛ چون Focus را به‌اشتباه شبیه یک folder نشان می‌دهد و مسیر folder callbacks را آلوده می‌کند.
+- همچنین جایگزینی مستقیم bottomBar فعلی رد می‌شود؛ چون bottomBar فعلی همان folder selector جابه‌جاشده است و حذف/جابجایی آن، رفتار پوشه‌ها و gestureها را شکننده می‌کند.
+
+### ساختار پیشنهادی صفحهٔ اصلی
+1. Header هوشمند Dot: عنوان/کنترل‌های زمینه‌ای؛ با اسکرول جمع می‌شود، اما دسترسی به جست‌وجو و عملیات اصلی از بین نمی‌رود.
+2. Folder selector: فقط وقتی کاربر در Chats است نمایش داده شود؛ در Focus پنهان باشد و هیچ filter تلگرامی را تغییر ندهد.
+3. محتوای مقصد فعال: Chats یا Focus؛ هرکدام controller و state مستقل دارند.
+4. Bottom Dock ثابت: مقصدهای اصلی با hit target بزرگ، برچسب کوتاه و active indicator متحرک. dock نباید overlay شناور روی محتوای چت باشد؛ باید در اندازه‌گیری layout و insetهای native مشارکت کند.
+5. Focus در dock یک شمارندهٔ واقعی از taskهای باز داشته باشد؛ شمارنده با unread count اشتباه نشود و با صفر شدن، فضای بصری بی‌دلیل اشغال نکند.
+
+### رفتار Focus Dock
+- Active state با انتقال نرم indicator و تغییر وزن/روشنایی آیکن و label مشخص شود؛ نه با یک کپسول قرمز بزرگ یا افکت تزئینی.
+- Long-press روی Focus هیچ عملیات مخفی و خطرناک انجام ندهد؛ ورود به Focus با tap انجام شود.
+- اگر کاربر دوباره روی Focus فعال بزند، به ابتدای بخش فعلی برگردد؛ اگر در صفحهٔ دیگری از stack آن است، به ریشهٔ Focus برگردد.
+- بازگشت از پیام منبع، Focus را با همان section، scroll anchor و ترتیب کارت‌ها بازیابی کند.
+- تغییر مقصد بین Chats و Focus نباید folder انتخاب‌شده، scroll چت‌ها، query فیلتر یا حالت انتخاب چندتایی Chats را ناخواسته reset کند.
+- swipe افقی بین folderها فقط در ناحیهٔ محتوای Chats فعال باشد؛ در Focus، swipe برای تغییر section یا gesture داخلی خود Focus رزرو شود. هیچ gesture مشترکی نباید دو عمل متفاوت را هم‌زمان trigger کند.
+
+### محدودهٔ MVP ناوبری
+- دو مقصد اصلی در نسخهٔ اول: **Chats** و **Focus**. مقصدهای بیشتر مثل Calls، Contacts یا Saved به این تغییر اضافه نمی‌شوند تا نوار به یک کپی از tab bar عمومی تبدیل نشود.
+- Calls/Contacts در مرحلهٔ اول از مسیرهای native موجود قابل دسترسی می‌مانند؛ حذف نمی‌شوند.
+- Saved Messages جایگزین Focus نیست و به‌عنوان قابلیت native تلگرام باقی می‌ماند.
+- جست‌وجوی سراسری یک action در header باقی می‌ماند، نه یک مقصد هم‌سطح Focus.
+- طراحی dock باید از نظر ارتفاع، inset کیبورد، player، snackbar، gesture navigation و حالت RTL بررسی شود.
+
+### مسیر معماری پیاده‌سازی
+- MainController مالک انتخاب مقصد اصلی و حفظ state دو مقصد باشد؛ controllerهای Chats و Focus از نظر داده و چرخهٔ عمر مستقل بمانند.
+- در نسخهٔ اول، folder pager فقط در مقصد Chats وجود داشته باشد. Focus pagerChatLists را تغییر ندهد و وارد مدل ChatList/TDLib نشود.
+- Dock یک view/layout بومی در ساختار اصلی MainController باشد؛ نه Window overlay و نه view شناور که روی RecyclerView قرار بگیرد.
+- اندازه‌گیری content height و bottom inset باید یکپارچه با player/snackbar/IME انجام شود. برای جلوگیری از تداخل، جای dock باید در layout flow رزرو شود.
+- شناسهٔ مقصدها از شناسه‌های ChatList جدا باشد. state انتخاب‌شده با account switch و process recreation به‌درستی بازیابی شود.
+- قبل از تغییر کد، تمام call siteهای `displayTabsAtBottom()`، `pagerWrap`، bottom inset و snackbar/player offset باید در patch map ثبت شوند.
+
+### معیار پذیرش طراحی
+- با جابه‌جایی Chats ↔ Focus، folder و filter قبلی Chats بدون تغییر باقی بمانند.
+- در Focus، هیچ folder selector یا swipe مربوط به folderها دیده/اجرا نشود.
+- Focus همیشه از dock در دسترس باشد و شمارندهٔ آن تعداد taskهای باز را نشان دهد.
+- dock روی محتوای قابل لمس قرار نگیرد، با کیبورد و player تداخل نکند و در RTL درست کار کند.
+- در اسکرول، header می‌تواند جمع شود اما dock ثابت و قابل استفاده بماند.
+- UI باید از نظر هویت بصری به یک فضای کاری اختصاصی Dot نزدیک باشد، نه صرفاً tab bar تلگرام با آیکن جدید.
+
+### وضعیت تصمیم
+- [x] جهت اصلی: Focus در نوار پایین.
+- [x] جداسازی مفهومی و فنی Folder selector از مقصدهای اصلی.
+- [x] ردکردن ادغام Focus با pagerChatLists و ردکردن overlay شناور.
+- [ ] طراحی بصری نهایی dock و صفحهٔ Focus.
+- [ ] بررسی کامل inset/layout و مسیرهای navigation در سورس pinned upstream.
+- [ ] پیاده‌سازی و تست؛ هنوز شروع نشده است.
