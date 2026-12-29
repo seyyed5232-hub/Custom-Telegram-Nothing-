@@ -265,9 +265,6 @@ replace_once(main,
       }
     }
     restoreDotNavigationSnapshot();
-    setDotDestination(dotActiveDestination, false);
-    renderDotDock();
-    if (dotFocusView != null) dotFocusView.refresh();
     if (headerView != null) {
 ''', "restore after folder pager is up to date")
 
@@ -709,6 +706,19 @@ replace_once(main,
     }
     if (composeWrap != null && composeWrap.isShowing()) {
 ''', "return to Chats when backing out of Focus")
+
+replace_once(main,
+'''    checkTabs();
+    checkMenu();
+    checkMargins();
+''',
+'''    checkTabs();
+    checkMenu();
+    setDotDestination(dotActiveDestination, false);
+    renderDotDock();
+    if (dotFocusView != null) dotFocusView.refresh();
+    checkMargins();
+''', "apply Focus visibility after native tab layout refresh")
 
 replace_once(main,
 '''  private void updateBottomBarMargins () {
