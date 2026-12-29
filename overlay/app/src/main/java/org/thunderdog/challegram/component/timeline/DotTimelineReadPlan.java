@@ -3,8 +3,9 @@ package org.thunderdog.challegram.component.timeline;
 /**
  * Computes the exact read-side effect of a Timeline Swipe-Read action.
  *
- * unreadMessageIds must contain the complete unread range currently loaded
- * for this chat. A partial page must never be used to infer a cascade.
+ * unreadMessageIds must contain the complete unread range for this chat, and
+ * its size must match TDLib's unreadCount. A partial page must never be used
+ * to infer a cascade. Secret chats require their separate date-based semantics.
  */
 public final class DotTimelineReadPlan {
   public enum Feedback {
@@ -36,7 +37,9 @@ public final class DotTimelineReadPlan {
 
   public static DotTimelineReadPlan evaluate(long chatId, long messageId,
                                              long lastReadInboxMessageId,
+                                             int expectedUnreadCount,
                                              long[] unreadMessageIds,
+                                             boolean unreadRangeComplete,
                                              boolean hasOlderHistory) {
     if (chatId == 0L) {
       throw new IllegalArgumentException("chatId must be non-zero");
@@ -44,17 +47,22 @@ public final class DotTimelineReadPlan {
     if (messageId <= lastReadInboxMessageId) {
       throw new IllegalArgumentException("Selected message is already read");
     }
-    if (unreadMessageIds == null || unreadMessageIds.length == 0) {
+    if (!unreadRangeComplete) {
+      throw new IllegalArgumentException("Unread range is incomplete");
+    }
+    if (expectedUnreadCount <= 0 || unreadMessageIds == null || unreadMessageIds.length == 0) {
       throw new IllegalArgumentException("Unread message ids are required");
     }
 
     boolean selectedFound = false;
+    int actualUnreadCount = 0;
     int olderUnread = 0;
     int newerUnread = 0;
     for (long unreadId : unreadMessageIds) {
       if (unreadId <= lastReadInboxMessageId) {
         continue;
       }
+      actualUnreadCount++;
       if (unreadId == messageId) {
         if (selectedFound) {
           throw new IllegalArgumentException("Duplicate selected message id");
@@ -67,6 +75,9 @@ public final class DotTimelineReadPlan {
       }
     }
 
+    if (actualUnreadCount != expectedUnreadCount) {
+      throw new IllegalArgumentException("Unread range does not match TDLib unreadCount");
+    }
     if (!selectedFound) {
       throw new IllegalArgumentException("Selected message is not in the unread range");
     }
