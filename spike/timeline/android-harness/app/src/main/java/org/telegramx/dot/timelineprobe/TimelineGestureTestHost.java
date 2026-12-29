@@ -25,6 +25,7 @@ public final class TimelineGestureTestHost extends FrameLayout {
   private final Button directionToggle;
   private final Rect childBounds = new Rect();
   private final Rect directionBounds = new Rect();
+  private final Rect statusBounds = new Rect();
   private boolean rtl;
 
   public TimelineGestureTestHost(Context context) {
@@ -171,8 +172,10 @@ public final class TimelineGestureTestHost extends FrameLayout {
   private boolean isOverInteractiveChild(float x, float y) {
     mediaControl.getHitRect(childBounds);
     directionToggle.getHitRect(directionBounds);
+    status.getHitRect(statusBounds);
     int px = (int) x, py = (int) y;
-    return childBounds.contains(px, py) || directionBounds.contains(px, py);
+    return childBounds.contains(px, py) || directionBounds.contains(px, py)
+        || statusBounds.contains(px, py);
   }
 
   private String actionLabel(TimelineGestureArbiter.Action action) {
