@@ -58,9 +58,10 @@ check(not re.search(r"(?m)^  (push|pull_request|schedule):\s*$", build),
 timeline_dir = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/component/timeline"
 timeline_planner = timeline_dir / "DotTimelineReadPlan.java"
 timeline_snapshot = timeline_dir / "DotTimelineSnapshot.java"
+timeline_chat_lists = timeline_dir / "DotTimelineChatListSource.java"
 timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
-for required in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test):
+for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
@@ -88,6 +89,7 @@ check("scripts/apply_patches.py" in build, "Scoped TGX patch script is not calle
 check("scripts/install_sounds.py" in build, "Dot sound installer is not called by build workflow")
 check("DotTimelineReadPlan.java" in build, "Dot Timeline read planner is not installed by build workflow")
 check("DotTimelineSnapshot.java" in build, "Dot Timeline snapshot model is not installed by build workflow")
+check("DotTimelineChatListSource.java" in build, "Dot Timeline chat-list source is not installed by build workflow")
 check("app.id=org.telegramx.nothing" in build, "Telegram Dot application id missing from local.properties")
 check("app.name=Telegram Dot" in build, "Telegram Dot application name missing from local.properties")
 check("keystore.file=keystore.properties" in build, "Fixed keystore.properties indirection missing")
