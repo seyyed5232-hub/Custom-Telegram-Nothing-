@@ -641,7 +641,6 @@ jobs:
         with:
           name: Telegram-Dot-debug
           path: upload/Telegram-Dot.apk
-          archive: false
           if-no-files-found: error
 
       - name: Extract SHA-256 from keystore
