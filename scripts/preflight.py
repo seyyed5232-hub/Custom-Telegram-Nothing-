@@ -46,6 +46,12 @@ check(not re.search(r"(?m)^  (push|pull_request|schedule):\s*$", build),
 check("if: github.event_name == 'workflow_dispatch'" in build, "APK job must be guarded to manual dispatch")
 check("scripts/install_assets.py" in build, "Dot icon installer is not called by build workflow")
 check("scripts/apply_patches.py" in build, "Scoped TGX patch script is not called by build workflow")
+check("app.id=org.telegramx.nothing" in build, "Telegram Dot application id missing from local.properties")
+check("app.name=Telegram Dot" in build, "Telegram Dot application name missing from local.properties")
+check("keystore.file=keystore.properties" in build, "Fixed keystore.properties indirection missing")
+check("scripts/setup.sh" in build, "Official TGX setup step missing")
+check("Apply Google Services plugin" in build, "Google Services plugin step missing")
+check("PINNED_CERT_SHA256=" in build, "APK signer certificate pin missing")
 check(not re.search(r"Focus|DotNavigation|apply_dot_navigation|fix_dot_focus_navigation", build),
       "Removed Focus/navigation code is still referenced by build workflow")
 
