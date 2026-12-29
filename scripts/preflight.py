@@ -118,7 +118,7 @@ check("import org.thunderdog.challegram.data.TD;" in collector_source,
       "Timeline collector TD utility import is incorrect")
 check("source.loadAll(onChat, onBatchFinished)" in collector_source,
       "Timeline collector must use the pinned incremental chat-list loader")
-check("state.chatIds.size() >= expectedCount" in collector_source,
+check("chatIds.size() >= expectedCount" in collector_source,
       "Timeline collector completeness must compare loaded chats with TDLib totals")
 check("subscribeToChatFoldersUpdates(this)" in collector_source,
       "Timeline collector must observe folder-list changes")
