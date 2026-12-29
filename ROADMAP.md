@@ -519,3 +519,30 @@
 - [ ] طراحی بصری نهایی dock و صفحهٔ Focus.
 - [ ] بررسی کامل inset/layout و مسیرهای navigation در سورس pinned upstream.
 - [ ] پیاده‌سازی و تست؛ هنوز شروع نشده است.
+
+
+
+### ممیزی دقیق Dock و inset در MainController — یافته‌های قطعی
+- در سورس pinned، `MainController.onCreateView(context, contentView, pager)`، `pagerWrap` را می‌سازد و ViewPager را مستقیماً داخل آن قرار می‌دهد؛ سپس `mainWrap`، search view و compose overlay ساخته می‌شوند. Dock جدید باید در همین ساختار اصلی و با فضای رزروشدهٔ واقعی قرار گیرد، نه روی لیست چت.
+- نوار فعلی پوشه‌ها در مسیر ساخت header cell، در حالت `displayTabsAtBottom()` از parent قبلی جدا و داخل `bottomBar` قرار می‌گیرد؛ `bottomBarSpace` هم فضای پس‌زمینه/اندازهٔ آن را در پایین pager حفظ می‌کند. در حالت بالا، این reparenting برعکس می‌شود. پس نمی‌توان همان view را هم‌زمان folder selector بالا و dock پایین فرض کرد؛ باید folder selector در جایگاه بالایی خودش بماند و dock view مستقل باشد.
+- `checkPagerMargins()`، `checkComposeWrapPaddings()`، `updateBottomBarMargins()` و `onBottomInsetChanged()` همگی به ارتفاع header، inset سیستم، snackbar و رفتار hide-on-scroll وابسته‌اند. Dock باید در این چهار مسیر به‌صورت هماهنگ اضافه شود؛ تغییر صرفاً در `onCreateView` کافی نیست.
+- compose FAB در حال حاضر padding پایین خود را با `displayTabsAtBottom() ? getHeaderHeight() : 0` تنظیم می‌کند. پس با Dock ثابت باید جای FAB به ارتفاع Dock + system inset وابسته شود، بدون آنکه با snackbar یا IME برخورد کند.
+- در کد فعلی `useGlobalFilter()` مستقیماً `displayTabsAtBottom()` را برمی‌گرداند. این یعنی جابه‌جایی پوشه‌ها به پایین، فیلتر انتخابی را از per-folder به global تغییر می‌دهد. برای معماری جدید که folder selector بالا و Dock پایین مستقل‌اند، این coupling باید حذف شود: filter state باید per-folder باقی بماند و global filter فقط در صورت نیاز محصولی جداگانه و آگاهانه فعال شود.
+- `getPagerItemCount()` و `getPagerItemId()` همچنان فقط مسئول صفحه‌های واقعی Chats/Calls هستند؛ Dock نباید به تعداد pager itemها اضافه شود. مقصد Focus باید خارج از ChatList pager و در لایهٔ مقصد اصلی MainController مدیریت شود.
+- شمارندهٔ Dock باید از repository Focus محاسبه شود، نه از TDLib unread counters. subscribe/unsubscribe آن باید با account switch و lifecycle MainController همگام باشد.
+
+### نقشهٔ تغییرات UI/layout برای Dock
+1. ساخت یک `DotBottomDockView` مستقل با دو مقصد MVP یعنی Chats و Focus؛ اندازهٔ hit target، active indicator، label و counter در خود view تعریف شوند.
+2. قرارگیری dock به‌عنوان sibling واقعی pager در `pagerWrap` یا wrapper layout معادل با ارتفاع رزروشده؛ pager content باید بالای dock تمام شود، نه پشت آن.
+3. نگه‌داشتن header/folder selector در جایگاه بالایی و حذف reparenting آن به `bottomBar` در حالت Dock جدید؛ مسیر legacy فقط در صورت حفظ تنظیم قدیمی و تست کامل باقی بماند.
+4. تعریف یک state مستقل برای مقصد فعال (Chats/Focus)؛ تغییر مقصد، visibility محتوای مربوطه را عوض کند، بدون دست‌کاری `pagerChatLists`، `pagerSections` یا `globalFilter`.
+5. تغییر margin/inset در `checkPagerMargins`، `checkComposeWrapPaddings`، `updateBottomBarMargins` و `onBottomInsetChanged`؛ رزرو ارتفاع Dock و system navigation inset دقیقاً یک‌بار انجام شود.
+6. اتصال snackbar و player به همان محاسبهٔ ارتفاع/translation؛ FAB هنگام حضور dock و snackbar از dock فاصلهٔ کافی داشته باشد.
+7. مدیریت hide/show: Dock در MVP ثابت است و با scroll چت مخفی نمی‌شود؛ header می‌تواند collapse شود. در حالت IME باز، رفتار Dock باید مشخص و ثابت باشد (پیشنهاد: پایین صفحه بالای IME بماند یا با انیمیشن کنترل‌شده پنهان شود، نه اینکه ناگهانی جابه‌جا شود).
+8. folder swipe فقط وقتی مقصد Chats فعال است فعال بماند؛ Focus gestureها را خودش مدیریت کند و ViewPager چت در Focus gesture دریافت نکند.
+
+### تصمیمات فنی که قبل از کدنویسی باید نهایی شوند
+- روش نگهداری دو محتوای Chats و Focus: حفظ controller فعلی pager در cache و ساخت Focus controller مستقل، با state سبک قابل restore.
+- روش تغییر مقصد و back behavior: tap روی Chats/Focus، back از صفحهٔ source message، و رفتار tap مجدد روی مقصد فعال.
+- وضعیت Dock در IME، snackbar، player، gesture navigation و حالت RTL.
+- انتقال تنظیم قدیمی `displayFoldersAtTop` به یک رفتار سازگار یا حذف وابستگی‌هایش در UI جدید؛ نباید ناخواسته باعث global filter شود.
