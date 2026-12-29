@@ -122,7 +122,7 @@ public final class DotTimelineController extends ViewController<Void> {
   }
 
   private int dp(float value) {
-    return Math.round(value * getResources().getDisplayMetrics().density);
+    return Math.round(value * context().getResources().getDisplayMetrics().density);
   }
 
   private final class TimelineAdapter extends RecyclerView.Adapter<TimelineHolder> {
