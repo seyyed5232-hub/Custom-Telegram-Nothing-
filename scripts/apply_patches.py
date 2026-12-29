@@ -214,11 +214,15 @@ for patch_index, (filename, old, new) in enumerate(patches, 1):
             raise SystemExit(f"ERROR: patch #{patch_index} target file is missing: {filename}")
         current = path.read_text(encoding="utf-8")
     count = current.count(old)
+    if count == 0 and current.count(new) == 1:
+        # The exact replacement is already present; keep patching idempotent.
+        continue
     if count != 1:
-        preview = old[:180].replace("\\n", "\\n")
+        preview = old[:180]
         raise SystemExit(
             f"ERROR: patch #{patch_index} expected exactly 1 anchor in {filename}, "
-            f"found {count}; anchor starts with: {preview!r}"
+            f"found {count}; replacement matches: {current.count(new)}; "
+            f"anchor starts with: {preview!r}"
         )
     patched_sources[filename] = current.replace(old, new, 1)
 
