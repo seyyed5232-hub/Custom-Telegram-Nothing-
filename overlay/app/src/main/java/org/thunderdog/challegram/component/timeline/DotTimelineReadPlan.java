@@ -1,11 +1,14 @@
 package org.thunderdog.challegram.component.timeline;
 
+import java.util.HashSet;
+
 /**
  * Computes the exact read-side effect of a Timeline Swipe-Read action.
  *
- * unreadMessageIds must contain the complete unread range for this chat, and
- * its size must match TDLib's unreadCount. A partial page must never be used
- * to infer a cascade. Secret chats require their separate date-based semantics.
+ * unreadMessageIds must contain only actual incoming unread messages from the
+ * complete unread range, and its size must match TDLib's unreadCount. A partial
+ * page must never be used to infer a cascade. Secret chats require their
+ * separate date-based semantics.
  */
 public final class DotTimelineReadPlan {
   public enum Feedback {
@@ -58,7 +61,11 @@ public final class DotTimelineReadPlan {
     int actualUnreadCount = 0;
     int olderUnread = 0;
     int newerUnread = 0;
+    HashSet<Long> uniqueIds = new HashSet<>();
     for (long unreadId : unreadMessageIds) {
+      if (!uniqueIds.add(unreadId)) {
+        throw new IllegalArgumentException("Duplicate unread message id");
+      }
       if (unreadId <= lastReadInboxMessageId) {
         continue;
       }
