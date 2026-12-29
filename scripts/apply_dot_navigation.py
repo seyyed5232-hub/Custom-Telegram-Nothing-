@@ -713,9 +713,20 @@ replace_once(main,
 
   public void openDotFocusSource (long chatId, long messageId) {
     if (chatId == 0 || messageId <= 0) return;
-    tdlib.ui().openChat(this, chatId,
-      new org.thunderdog.challegram.telegram.TdlibUi.ChatOpenParameters()
-        .highlightMessage(new tgx.td.MessageId(chatId, messageId)));
+    tdlib.send(new TdApi.GetMessage(chatId, messageId), (message, error) ->
+      tdlib.uiExecute(() -> {
+        if (message != null) {
+          tdlib.ui().openChat(this, chatId,
+            new org.thunderdog.challegram.telegram.TdlibUi.ChatOpenParameters()
+              .highlightMessage(message));
+        } else {
+          new org.thunderdog.challegram.dot.DotFocusRepository(tdlib.id())
+            .markSourceMissing(chatId, messageId);
+          if (dotFocusView != null) dotFocusView.refresh();
+          UI.showToast(R.string.DotFocusSourceUnavailable, android.widget.Toast.LENGTH_SHORT);
+        }
+      })
+    );
   }
 
   private void updateBottomBarMargins () {
