@@ -264,6 +264,11 @@ jobs:
           cp "$GITHUB_WORKSPACE/assets/icons/camera.xml" app/src/main/res/drawable/dot_baseline_camera_26.xml
           cp "$GITHUB_WORKSPACE/assets/icons/video.xml" app/src/main/res/drawable/dot_baseline_msg_video_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/search.xml" app/src/main/res/drawable/dot_baseline_search_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/emoji.xml" app/src/main/res/drawable/dot_baseline_emoji_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/gif.xml" app/src/main/res/drawable/dot_baseline_gif_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/sticker.xml" app/src/main/res/drawable/dot_baseline_sticker_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/keyboard.xml" app/src/main/res/drawable/dot_baseline_keyboard_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/chevron_down.xml" app/src/main/res/drawable/dot_baseline_chevron_down_24.xml
           
           cp "$GITHUB_WORKSPACE/assets/icons/tick_single.xml" app/src/main/res/drawable/deproko_baseline_check_single_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/tick_double.xml" app/src/main/res/drawable/deproko_baseline_check_double_24.xml
@@ -295,6 +300,26 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
         "searchIcon = Drawables.get(getResources(), R.drawable.baseline_search_24);",
         "searchIcon = Drawables.get(getResources(), R.drawable.dot_baseline_search_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
+        "return isMessage ? R.drawable.deproko_baseline_insert_emoticon_26 : R.drawable.baseline_emoticon_outline_24;",
+        "return isMessage ? R.drawable.dot_baseline_emoji_24 : R.drawable.baseline_emoticon_outline_24;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
+        "return section == EmojiMediaType.GIF ? R.drawable.deproko_baseline_gif_24 : R.drawable.deproko_baseline_insert_sticker_26;",
+        "return section == EmojiMediaType.GIF ? R.drawable.dot_baseline_gif_24 : R.drawable.dot_baseline_sticker_24;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "emojiButton.setImageResource(R.drawable.baseline_keyboard_24);",
+        "emojiButton.setImageResource(R.drawable.dot_baseline_keyboard_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "emojiButton.setImageResource(R.drawable.baseline_direction_arrow_down_24);",
+        "emojiButton.setImageResource(R.drawable.dot_baseline_chevron_down_24);"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
