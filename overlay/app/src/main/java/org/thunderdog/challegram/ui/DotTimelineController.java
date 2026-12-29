@@ -502,6 +502,7 @@ public final class DotTimelineController extends ViewController<Void> {
       ImageFile thumb = timelineThumbnail(message);
       if (thumb == null) {
         mediaThumb.getReceiver().requestFile(null);
+        boundThumbnail = null;
         mediaThumb.setVisibility(View.GONE);
         return;
       }
