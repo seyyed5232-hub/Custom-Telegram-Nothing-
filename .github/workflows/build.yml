@@ -293,6 +293,96 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
           echo "ProgressComponent files replaced successfully"
 
+      - name: Write local.properties and fixed signing configuration
+        working-directory: TGX
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT"
+          # TGX expects keystore.file in local.properties to point to a
+          # separate properties file, not directly to the binary keystore.
+          cat > keystore.properties <<EOF
+          keystore.file=$GITHUB_WORKSPACE/debug.keystore
+          keystore.password=android
+          key.alias=androiddebugkey
+          key.password=android
+          EOF
+
+          cat > local.properties <<EOF
+          sdk.dir=${ANDROID_HOME}
+          keystore.file=keystore.properties
+          app.id=org.telegramx.nothing
+          app.name=Telegram Dot
+          app.download_url=https://github.com/TGX-Android/Telegram-X
+          telegram.api_id=${{ secrets.TG_API_ID }}
+          telegram.api_hash=${{ secrets.TG_API_HASH }}
+          tgx.extension=none
+          EOF
+
+      - name: Run official TGX setup (SDK/NDK/native deps)
+        working-directory: TGX
+        env:
+          TERM: xterm-256color
+        run: |
+          mkdir -p "$ANDROID_SDK_ROOT"
+          chmod +x gradlew scripts/*.sh scripts/private/*.sh || true
+          scripts/setup.sh
+
+      - name: Disable EXPERIMENTAL flag
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          path = "app/build.gradle.kts"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          old = 'buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())'
+          new = 'buildConfigField("boolean", "EXPERIMENTAL", "false")'
+
+          count = content.count(old)
+          if count != 1:
+              raise SystemExit(f"ERROR: expected 1 match, found {count}")
+
+          content = content.replace(old, new)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+
+          print("EXPERIMENTAL flag disabled successfully")
+          PYEOF
+
+      - name: Apply Google Services plugin
+        working-directory: TGX
+        run: |
+          python3 - <<'PYEOF'
+          # 1) Add classpath to root build.gradle.kts
+          root_path = "build.gradle.kts"
+          with open(root_path, "r", encoding="utf-8") as f:
+              root = f.read()
+          if "com.google.gms:google-services" not in root:
+              marker = "buildscript {"
+              inject = 'buildscript {\n    dependencies {\n        classpath("com.google.gms:google-services:4.4.2")\n    }\n'
+              if marker in root:
+                  root = root.replace(marker, inject, 1)
+                  with open(root_path, "w", encoding="utf-8") as f:
+                      f.write(root)
+                  print("Added google-services classpath to root build.gradle.kts")
+              else:
+                  print("WARNING: buildscript block not found in root build.gradle.kts")
+          else:
+              print("google-services classpath already present in root")
+
+          # 2) Apply plugin in app/build.gradle.kts
+          app_path = "app/build.gradle.kts"
+          with open(app_path, "r", encoding="utf-8") as f:
+              app = f.read()
+          if 'com.google.gms.google-services' not in app:
+              app += '\n\napply(plugin = "com.google.gms.google-services")\n'
+              with open(app_path, "w", encoding="utf-8") as f:
+                  f.write(app)
+              print("Applied google-services plugin in app/build.gradle.kts")
+          else:
+              print("google-services plugin already applied in app/build.gradle.kts")
+          PYEOF
+
       - name: Add one-time push re-registration and safe diagnostics
         working-directory: TGX
         run: |
