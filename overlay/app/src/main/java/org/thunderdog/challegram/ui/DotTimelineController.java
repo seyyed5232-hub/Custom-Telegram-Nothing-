@@ -42,6 +42,7 @@ import tgx.td.MessageId;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -128,6 +129,17 @@ public final class DotTimelineController extends ViewController<Void> {
       repository.close();
       repository = null;
     }
+    if (recyclerView != null) {
+      if (recyclerView.getItemAnimator() != null) {
+        recyclerView.getItemAnimator().endAnimations();
+        recyclerView.setItemAnimator(null);
+      }
+      recyclerView.setAdapter(null);
+      recyclerView.getRecycledViewPool().clear();
+    }
+    if (adapter != null) {
+      adapter.dispose();
+    }
     recyclerView = null;
     adapter = null;
     emptyView = null;
@@ -140,6 +152,23 @@ public final class DotTimelineController extends ViewController<Void> {
 
   private final class TimelineAdapter extends RecyclerView.Adapter<TimelineHolder> {
     private final ArrayList<DotTimelineSnapshot.Entry> entries = new ArrayList<>();
+    // Keep every created holder, including pooled holders, until permanent disposal.
+    private final Set<TimelineHolder> createdHolders = new HashSet<>();
+    private boolean disposed;
+
+    void dispose() {
+      if (disposed) {
+        return;
+      }
+      disposed = true;
+      for (TimelineHolder holder : createdHolders) {
+        holder.mediaThumb.getReceiver().requestFile(null);
+        holder.mediaThumb.detach();
+        holder.mediaThumb.performDestroy();
+      }
+      createdHolders.clear();
+      entries.clear();
+    }
 
     void setEntries(List<DotTimelineSnapshot.Entry> next) {
       ArrayList<DotTimelineSnapshot.Entry> updated = new ArrayList<>();
@@ -265,7 +294,9 @@ public final class DotTimelineController extends ViewController<Void> {
       TimelineRow touchLayer = new TimelineRow(context, tdlib);
       card.addView(touchLayer, new FrameLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-      return new TimelineHolder(card, title, sender, mediaType, preview, time, mediaThumb, touchLayer);
+      TimelineHolder holder = new TimelineHolder(card, title, sender, mediaType, preview, time, mediaThumb, touchLayer);
+      createdHolders.add(holder);
+      return holder;
     }
 
     @Override
@@ -282,6 +313,7 @@ public final class DotTimelineController extends ViewController<Void> {
 
     @Override
     public void onViewRecycled(@NonNull TimelineHolder holder) {
+      // Recycled holders remain reusable; permanent receiver destruction happens in dispose().
       holder.mediaThumb.getReceiver().requestFile(null);
       holder.mediaThumb.setVisibility(View.GONE);
       super.onViewRecycled(holder);
