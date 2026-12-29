@@ -200,6 +200,12 @@ check("new RecyclerView" in timeline_controller_source
       and "attachViewportToRecyclerView" not in timeline_controller_source
       and "new TdApi.ViewMessages" not in timeline_controller_source,
       "Timeline UI must not attach native viewport read tracking")
+check("DiffUtil.calculateDiff" in timeline_controller_source
+      and "diff.dispatchUpdatesTo(this)" in timeline_controller_source,
+      "Timeline updates must use stable item diffs instead of resetting the whole list")
+check("dismissed.retainAll(stillUnread)" in repository_source
+      and "dismissStore.save(dismissed)" in repository_source,
+      "Timeline must prune persisted dismissals after a fully complete unread refresh")
 
 
 repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_repository.is_file() else ""
