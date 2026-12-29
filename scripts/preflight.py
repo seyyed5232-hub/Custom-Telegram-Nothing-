@@ -337,6 +337,8 @@ check("DotTimelineReadPlan.evaluate" in swipe_executor_source
 check("public void swipeRead(" in repository_source
       and "swipeReadExecutor.execute(" in repository_source,
       "Timeline repository must expose guarded Swipe-Read for a complete chat history")
+check("if (!active) {" in repository_source.split("swipeReadExecutor.execute(", 2)[-1],
+      "Late Swipe-Read callbacks must be ignored after the Timeline repository closes")
 check("if (complete) {" in repository_source
       and "partial chat-list emission is not authoritative" in repository_source,
       "Timeline repository must not prune cached chats from an incomplete chat-list snapshot")
