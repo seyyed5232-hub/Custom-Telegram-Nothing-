@@ -117,7 +117,7 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
         "Drawables.drawRtl(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), iconX, y - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? Paints.getTicksPaint() : Paints.getTicksReadPaint(), viewWidth, rtl);",
         "Drawables.drawRtl(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), iconX, y - Screen.dp(Icons.TICKS_SHIFT_Y), Paints.getTicksPaint(), viewWidth, rtl);"
-    )
+    ),
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
         "  // In-App Sounds\n\n  private void playOutgoingSound () {",
