@@ -323,37 +323,81 @@ public final class DotTimelineController extends ViewController<Void> {
     if (content instanceof TdApi.MessageLocation) return "LOCATION";
     if (content instanceof TdApi.MessageContact) return "CONTACT";
     if (content instanceof TdApi.MessagePoll) return "POLL";
+    if (content instanceof TdApi.MessageVenue) return "VENUE";
+    if (content instanceof TdApi.MessageGame) return "GAME";
+    if (content instanceof TdApi.MessageCall) return "CALL";
+    if (content instanceof TdApi.MessageDice) return "DICE";
+    if (content instanceof TdApi.MessageInvoice) return "INVOICE";
     return "MESSAGE";
   }
 
   private String previewText(TdApi.Message message) {
-      TdApi.MessageContent content = message.content;
-      if (content instanceof TdApi.MessageText) {
-        return ((TdApi.MessageText) content).text.text;
-      } else if (content instanceof TdApi.MessagePhoto) {
-        String caption = ((TdApi.MessagePhoto) content).caption.text;
-        return caption.isEmpty() ? "عکس" : "عکس · " + caption;
-      } else if (content instanceof TdApi.MessageVideo) {
-        String caption = ((TdApi.MessageVideo) content).caption.text;
-        return caption.isEmpty() ? "ویدئو" : "ویدئو · " + caption;
-      } else if (content instanceof TdApi.MessageDocument) {
-        String caption = ((TdApi.MessageDocument) content).caption.text;
-        return caption.isEmpty() ? "فایل" : "فایل · " + caption;
-      } else if (content instanceof TdApi.MessageAnimation) {
-        String caption = ((TdApi.MessageAnimation) content).caption.text;
-        return caption.isEmpty() ? "GIF" : "GIF · " + caption;
-      } else if (content instanceof TdApi.MessageAudio) {
-        String caption = ((TdApi.MessageAudio) content).caption.text;
-        return caption.isEmpty() ? "صوت" : "صوت · " + caption;
-      } else if (content instanceof TdApi.MessageVoiceNote) {
-        return "پیام صوتی";
-      } else if (content instanceof TdApi.MessageVideoNote) {
-        return "ویدئوی گرد";
-      } else if (content instanceof TdApi.MessageSticker) {
-        return "استیکر";
-      }
-      return "پیام جدید";
+    TdApi.MessageContent content = message.content;
+    if (content instanceof TdApi.MessageText) {
+      return ((TdApi.MessageText) content).text.text;
+    } else if (content instanceof TdApi.MessagePhoto) {
+      return withCaption("عکس", ((TdApi.MessagePhoto) content).caption.text);
+    } else if (content instanceof TdApi.MessageVideo) {
+      return withCaption("ویدئو", ((TdApi.MessageVideo) content).caption.text);
+    } else if (content instanceof TdApi.MessageDocument) {
+      TdApi.MessageDocument document = (TdApi.MessageDocument) content;
+      String caption = document.caption.text;
+      String fileName = document.document != null ? document.document.fileName : "";
+      return !caption.isEmpty() ? "فایل · " + caption
+          : !fileName.isEmpty() ? "فایل · " + fileName : "فایل";
+    } else if (content instanceof TdApi.MessageAnimation) {
+      return withCaption("GIF", ((TdApi.MessageAnimation) content).caption.text);
+    } else if (content instanceof TdApi.MessageAudio) {
+      TdApi.MessageAudio audio = (TdApi.MessageAudio) content;
+      String caption = audio.caption.text;
+      String title = audio.audio != null ? audio.audio.title : "";
+      String performer = audio.audio != null ? audio.audio.performer : "";
+      String track = !title.isEmpty() ? title : performer;
+      return !caption.isEmpty() ? "صوت · " + caption
+          : !track.isEmpty() ? "صوت · " + track : "پیام صوتی";
+    } else if (content instanceof TdApi.MessageVoiceNote) {
+      return withCaption("پیام صوتی", ((TdApi.MessageVoiceNote) content).caption.text);
+    } else if (content instanceof TdApi.MessageVideoNote) {
+      return "ویدئوی گرد";
+    } else if (content instanceof TdApi.MessageSticker) {
+      TdApi.Sticker sticker = ((TdApi.MessageSticker) content).sticker;
+      return sticker != null && sticker.emoji != null && !sticker.emoji.isEmpty()
+          ? "استیکر " + sticker.emoji : "استیکر";
+    } else if (content instanceof TdApi.MessageLocation) {
+      return "موقعیت مکانی";
+    } else if (content instanceof TdApi.MessageVenue) {
+      TdApi.Venue venue = ((TdApi.MessageVenue) content).venue;
+      return venue == null ? "مکان" : joinNonEmpty(venue.title, venue.address);
+    } else if (content instanceof TdApi.MessageContact) {
+      TdApi.Contact contact = ((TdApi.MessageContact) content).contact;
+      return contact == null ? "مخاطب" : joinNonEmpty(contact.firstName, contact.lastName);
+    } else if (content instanceof TdApi.MessagePoll) {
+      TdApi.Poll poll = ((TdApi.MessagePoll) content).poll;
+      return poll == null ? "نظرسنجی" : poll.question.text;
+    } else if (content instanceof TdApi.MessageGame) {
+      TdApi.Game game = ((TdApi.MessageGame) content).game;
+      return game == null ? "بازی" : game.title;
+    } else if (content instanceof TdApi.MessageCall) {
+      TdApi.Call call = ((TdApi.MessageCall) content).call;
+      return call == null ? "تماس" : "تماس · " + call.duration + " ثانیه";
+    } else if (content instanceof TdApi.MessageDice) {
+      TdApi.Dice dice = ((TdApi.MessageDice) content).dice;
+      return dice == null ? "تاس" : dice.emoji + " · " + dice.value;
+    } else if (content instanceof TdApi.MessageInvoice) {
+      TdApi.Invoice invoice = ((TdApi.MessageInvoice) content).invoice;
+      return invoice == null ? "فاکتور" : invoice.title;
     }
+    return "پیام جدید";
+  }
+
+  private String withCaption(String title, String caption) {
+    return caption == null || caption.isEmpty() ? title : title + " · " + caption;
+  }
+
+  private String joinNonEmpty(String first, String second) {
+    if (first == null || first.isEmpty()) return second == null ? "" : second;
+    if (second == null || second.isEmpty()) return first;
+    return first + " · " + second;
   }
 
   private final class TimelineHolder extends RecyclerView.ViewHolder {
