@@ -19,7 +19,7 @@ import java.util.Set;
 
 import me.vkryl.core.lambda.RunnableBool;
 import me.vkryl.core.lambda.RunnableData;
-import tgx.td.TD;
+import org.thunderdog.challegram.data.TD;
 
 /**
  * Collects the active account's chats without opening a chat or marking messages read.
