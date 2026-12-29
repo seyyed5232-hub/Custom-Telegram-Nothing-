@@ -365,7 +365,7 @@ public final class DotFocusDeskView extends FrameLayout {
     for (int i = 1; i < taskList.getChildCount(); i++) {
       View child = taskList.getChildAt(i);
       Object tag = child.getTag();
-      if (tag instanceof String && child.getTop() + listTop >= scrollY) {
+      if (tag instanceof String && child.getBottom() + listTop > scrollY) {
         anchorTaskId = (String) tag;
         break;
       }
