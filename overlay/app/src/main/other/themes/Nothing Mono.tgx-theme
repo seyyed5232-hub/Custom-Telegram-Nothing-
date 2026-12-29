@@ -11,6 +11,8 @@ bubbleIn_textLink, bubbleOut_textLink, iv_textLink, iv_textMarkedLink, textLink,
 bubbleIn_textLinkPressHighlight, bubbleOut_textLinkPressHighlight, iv_textLinkPressHighlight, textLinkPressHighlight: #F04A4A44
 headerBackground, passcode: #09090B
 filling, headerLightBackground: #050507
+fillingPressed: #101010
+icon: #D8D8D8
 separator, bubble_chatSeparator, chatSeparator, inputInactive, shareSeparator: #1D1D21
 iconLight, chatListIcon, chatListMute: #6F7075
 textNegative: #D71920
