@@ -497,3 +497,9 @@
 - این کلاس هنوز به هیچ Controller/Adapter وصل نیست و پیام‌ها را fetch نمی‌کند؛ بنابراین Timeline در UI قابل‌استفاده نشده و Swipe-Read همچنان غیرفعال است. secret chatها نیز تا پیاده‌سازی semantics تاریخ‌محور نباید وارد read planner شوند.
 - Workflow دستی و Preflight برای نصب/وجود collector و APIهای استفاده‌شده در pinned TGX به‌روزرسانی شدند. Preflight تست‌های pure Java موجود را اجرا می‌کند، اما این نشست آن را اجرا نکرده و collector هنوز با Gradle یا کامپایل کامل TGX بررسی نشده است. هیچ APK build اجرا نشده است.
 - برای جلوگیری از تغییر subscriptionها وسط dispatch رویداد `ChatFoldersListener`، restart ناشی از تغییر پوشه به صف TDLib واگذار شد. Preflight اکنون این guard و شرط عدم پذیرش فهرست خالی در حضور unread-chat counter را نیز بررسی می‌کند.
+
+### ادامه‌ی Timeline — بارگذاری بازه‌ی پیام‌های ناخوانده — 2026-12-30
+- کلاس `DotTimelineUnreadHistoryLoader.java` افزوده شد. برای هر چت، `GetChatHistory` را صفحه‌به‌صفحه از جدیدترین پیام به عقب اجرا می‌کند، پیام‌های ورودی بالاتر از `lastReadInboxMessageId` را جمع می‌کند و تعداد را با `unreadCount` تطبیق می‌دهد.
+- بارگذاری فقط وقتی کامل اعلام می‌شود که تعداد دقیق پیام‌های ورودی ناخوانده پیدا شده باشد و `unreadCount` و مرز خوانده‌شدن چت در پایان هنوز با snapshot آغازین یکسان باشند. خطای TDLib، رسیدن زودهنگام به مرز خوانده‌شده، تکرار/عدم پیشرفت cursor و عبور از سقف صفحه‌ها همگی نتیجه‌ی ناقص می‌دهند؛ نتیجه‌ی ناقص نباید وارد Swipe-Read شود.
+- پیام‌های outgoing محلی با شناسه‌ی غیرمثبت از شمارش و cursor کنار گذاشته می‌شوند. Secret Chat فعلاً با وضعیت صریح `SECRET_CHAT_UNSUPPORTED` کنار گذاشته شده، چون read semantics آن تاریخ‌محور است و نباید با planner مبتنی بر message ID اشتباه گرفته شود.
+- Loader هیچ `ViewMessages` یا viewport read tracking فراخوانی نمی‌کند. Workflow دستی و Preflight برای نصب و بررسی static قراردادهای loader به‌روزرسانی شدند. syntax خود Loader با `javac` و stubهای حداقلی بررسی شد؛ این بررسی جایگزین compile با سورس واقعی TGX نیست. Preflight کامل هنوز اجرا نشده و APK build انجام نشده است.
