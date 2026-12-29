@@ -351,7 +351,7 @@ replace_once(chats,
     for (int position = first; position != RecyclerView.NO_POSITION && position <= last; position++) {
       TGChat chat = adapter.getChatByItemPosition(position);
       View child = manager.findViewByPosition(position);
-      if (chat != null && child != null) {
+      if (chat != null && child != null && chat.getChatId() != 0) {
         return new org.thunderdog.challegram.dot.DotNavigationRepository.ScrollAnchor(
           chat.getChatId(), manager.getDecoratedTop(child)
         );
