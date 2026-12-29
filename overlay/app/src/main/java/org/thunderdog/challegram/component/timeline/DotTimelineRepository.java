@@ -211,6 +211,21 @@ public final class DotTimelineRepository {
       activeChats.put(chat.id, chat);
 
       ChatVersion version = new ChatVersion(chat);
+      if (chat.type != null && chat.type.getConstructor() == TdApi.ChatTypeSecret.CONSTRUCTOR) {
+        // Secret chats use date-based read semantics and are intentionally excluded
+        // from the initial Timeline read planner; they must not block other chats.
+        chatVersions.put(chat.id, version);
+        CancellationSignal secretSignal = requestSignals.remove(chat.id);
+        if (secretSignal != null) {
+          secretSignal.cancel();
+        }
+        requestTokens.remove(chat.id);
+        pendingChatIds.remove(chat.id);
+        incompleteChatIds.remove(chat.id);
+        messagesByChat.remove(chat.id);
+        olderHistoryByChat.remove(chat.id);
+        continue;
+      }
       ChatVersion previous = chatVersions.get(chat.id);
       if (!version.matches(previous)) {
         chatVersions.put(chat.id, version);
