@@ -233,6 +233,8 @@ replace_once(main,
     super.onPrepareToShow();
     restoreDotNavigationSnapshot();
     setDotDestination(dotActiveDestination, false);
+    renderDotDock();
+    if (dotFocusView != null) dotFocusView.refresh();
 ''', "restore after folder sections")
 
 replace_once(main,
