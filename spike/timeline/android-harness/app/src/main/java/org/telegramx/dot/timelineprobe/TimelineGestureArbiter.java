@@ -1,17 +1,22 @@
 package org.telegramx.dot.timelineprobe;
 
-/** Platform-neutral gesture ownership model. It never calls Telegram or TDLib. */
+/**
+ * Platform-neutral gesture arbitration proof for Dot's proposed Timeline.
+ * This class decides pointer ownership only; it never mutates Telegram/TDLib state.
+ */
 public final class TimelineGestureArbiter {
   public enum State {
     IDLE, UNDECIDED, VERTICAL_SCROLL, CARD_SWIPE, DRAWER,
     EDGE_RESERVED, NATIVE_LONG_PRESS, CANCELLED, FINISHED
   }
   public enum Action { NONE, MARK_READ, REMOVE_FROM_TIMELINE, OPEN_DRAWER }
+  /** Logical drawer edge: START follows layout direction. */
   public enum Edge { START, END }
 
   public static final class Config {
     public final float density, edgeWidthDp, touchSlopDp, swipeCommitDp, directionRatio;
     public final Edge drawerEdge;
+    /** true = mark read by swiping toward logical START; false = toward END. */
     public final boolean markReadTowardStart;
 
     public Config(float density, float edgeWidthDp, float touchSlopDp,
@@ -41,8 +46,7 @@ public final class TimelineGestureArbiter {
       this.state = state;
       this.interceptParent = state == State.CARD_SWIPE || state == State.DRAWER
           || state == State.EDGE_RESERVED;
-      this.suppressNativeClick = interceptParent || state == State.VERTICAL_SCROLL
-          || state == State.CANCELLED;
+      this.suppressNativeClick = interceptParent || state == State.VERTICAL_SCROLL || state == State.CANCELLED;
       this.allowNativeLongPress = state == State.UNDECIDED;
     }
   }
@@ -58,7 +62,9 @@ public final class TimelineGestureArbiter {
     this.config = config;
   }
 
-  public Update begin(float x, float y, float widthPx, boolean rtl, boolean interactiveChild) {
+  /** interactiveChild=true excludes media controls, links, buttons and nested carousels. */
+  public Update begin(float x, float y, float viewWidthPx, boolean rtl,
+                      boolean interactiveChild) {
     reset();
     downX = x;
     downY = y;
@@ -66,17 +72,23 @@ public final class TimelineGestureArbiter {
     slopPx = config.touchSlopDp * config.density;
     commitPx = config.swipeCommitDp * config.density;
 
+    // START/END are resolved physically here, so RTL mirrors both edge and direction.
     boolean startIsLeft = !rtl;
     boolean drawerIsLeft = config.drawerEdge == Edge.START ? startIsLeft : !startIsLeft;
-    startedInDrawerEdge = drawerIsLeft ? x <= edgeWidthPx : x >= widthPx - edgeWidthPx;
-    drawerOpenDirection = drawerIsLeft ? 1 : -1;
+    startedInDrawerEdge = drawerIsLeft ? x <= edgeWidthPx : x >= viewWidthPx - edgeWidthPx;
+    drawerOpenDirection = drawerIsLeft ? 1 : -1; // inward, toward screen center
     int towardStart = rtl ? 1 : -1;
     markReadDirection = config.markReadTowardStart ? towardStart : -towardStart;
 
-    state = interactiveChild || widthPx <= 0f ? State.CANCELLED : State.UNDECIDED;
+    if (interactiveChild || viewWidthPx <= 0f) {
+      state = State.CANCELLED;
+    } else {
+      state = State.UNDECIDED;
+    }
     return new Update(state);
   }
 
+  /** Call on ACTION_MOVE. Never commits an action. */
   public Update move(float x, float y) {
     if (state != State.UNDECIDED) return new Update(state);
     float dx = x - downX, dy = y - downY;
@@ -88,21 +100,25 @@ public final class TimelineGestureArbiter {
     } else if (ax >= ay * config.directionRatio) {
       int direction = dx > 0f ? 1 : -1;
       if (startedInDrawerEdge) {
+        // Reserve every horizontal gesture starting at the drawer edge.
         state = direction == drawerOpenDirection ? State.DRAWER : State.EDGE_RESERVED;
       } else {
         state = State.CARD_SWIPE;
       }
     } else if (Math.max(ax, ay) >= slopPx * config.directionRatio) {
+      // Ambiguous diagonal motion can never become a destructive card action.
       state = State.VERTICAL_SCROLL;
     }
     return new Update(state);
   }
 
+  /** Native TGX long-press preview retains ownership unless a swipe already won. */
   public Update onNativeLongPress() {
     if (state == State.UNDECIDED) state = State.NATIVE_LONG_PRESS;
     return new Update(state);
   }
 
+  /** Only ACTION_UP beyond commit distance can request an action. */
   public Action finish(float x, float y) {
     if (state == State.CARD_SWIPE) {
       float dx = x - downX;
@@ -122,6 +138,7 @@ public final class TimelineGestureArbiter {
     return Action.NONE;
   }
 
+  /** ACTION_CANCEL, detach, pointer replacement, or parent takeover is always inert. */
   public Update cancel() {
     state = State.CANCELLED;
     return new Update(state);
