@@ -616,3 +616,55 @@
 - [x] بررسی مسیر account switch در MainActivity.
 - [ ] طراحی قرارداد نهایی snapshot برای Chats و Focus با کلیدهای account-scoped و schema version.
 - [ ] شروع پیاده‌سازی native پس از تکمیل قرارداد و بازبینی patch plan.
+
+
+### قرارداد پیشنهادی state snapshot برای Chats و Focus — 2026-12-29
+
+این قرارداد بر اساس APIهای واقعی نسخهٔ pinned تنظیم شده و مبنای پیاده‌سازی خواهد بود؛ هنوز کد اجرایی اضافه نشده است.
+
+**ذخیره‌سازی و namespace**
+- محل: PMC/LevelDB موجود از طریق Settings.instance()؛ نه SharedPreferences و نه یک آرایهٔ بزرگ در تنظیمات.
+- کلیدها با prefix مستقل و صریح حساب ساخته شوند: dot_nav_v1_<accountId>_. حساب صفر نیز صریحاً 0 داشته باشد تا کلیدهای Dot هرگز با کلیدهای global یا حساب دیگر تداخل نکنند.
+- snapshot کوچک و versioned به‌صورت یک JSON record برای هر حساب نگهداری شود؛ write با batch از طریق Settings.instance().edit() انجام شود تا snapshot نیمه‌نوشته نماند.
+- پاک‌سازی حساب در TdlibSettingsManager.onPerformUserCleanup() با حذف prefix همان accountId انجام شود. این مسیر باید مستقیماً PMC را پاک کند؛ حذف SharedPreferences editor به‌تنهایی کافی نیست.
+- تغییر حساب، snapshot حساب قبلی را حفظ می‌کند و snapshot حساب مقصد را load می‌کند؛ switch به‌معنی پاک‌کردن دادهٔ حساب قبلی نیست.
+
+**ساختار منطقی snapshot**
+- schemaVersion و accountId برای اعتبارسنجی و مهاجرت.
+- activeDestination با مقادیر محدود CHATS یا FOCUS.
+- بخش Chats:
+  - selectedChatListId: شناسهٔ پایدار native؛ Main و Archive با sentinelهای ثابت، folder با chatFolderId. هرگز position صفحه ذخیره نشود.
+  - filtersByChatListId: فیلتر مستقل هر folder/list؛ فقط مقادیر مجاز native. globalFilter در معماری Dot منبع حقیقت نخواهد بود.
+  - scrollByChatListId: برای هر list، anchor بر اساس topChatId و offset پیکسلی؛ نه فقط adapter position، چون ترتیب چت‌ها با پیام جدید تغییر می‌کند.
+- بخش Focus:
+  - sectionId، selectedTaskId و scrollAnchorTaskId.
+  - ترتیب و محتوای taskها در repository مستقل Focus است و داخل navigation snapshot کپی نمی‌شود.
+
+**رفتار restore و fallback**
+- پس از آماده‌شدن فهرست folderهای TDLib، selectedChatListId با فهرست واقعی تطبیق داده شود؛ اگر folder حذف/غیرفعال شده بود، به Main fallback شود و snapshot اصلاح شود.
+- filter نامعتبر یا ناسازگار با list به FILTER_NONE برگردد.
+- scroll anchor فقط بعد از load شدن داده و پیدا شدن chatId اعمال شود؛ اگر chat حذف شده یا در فهرست فعلی نیست، restore بدون خطا به ابتدای list انجام شود.
+- task انتخاب‌شده/anchor اگر حذف شده بود، Focus به نزدیک‌ترین وضعیت معتبر همان section برگردد.
+- اگر schema ناشناخته یا JSON خراب بود، فقط snapshot navigation کنار گذاشته شود؛ دادهٔ taskها دست‌نخورده بماند.
+- هنگام تغییر مقصد در همان process، controllerهای Chats و Focus زنده نگه داشته شوند؛ snapshot برای process death و recovery است، نه جایگزین cache زنده.
+- انتخاب چندتایی Chats در همان process حفظ شود؛ پس از process death، selection mode عمداً پاک شود تا عملیات نیمه‌تمام و ناخواسته بازسازی نشود.
+
+**اتصال lifecycle**
+- پیش از account switch و پیش از خروج واقعی MainController، snapshot حساب فعال نوشته شود.
+- پس از آماده‌شدن MainController و دریافت chatFolders، snapshot همان accountId خوانده و اعمال شود.
+- تغییر section/selected task و تغییر folder/filter باید snapshot را به‌روز کند؛ scroll anchor با debounce و هنگام توقف/خروج ذخیره شود تا write پرتکرار ایجاد نشود.
+- مسیر بازگشت از MessagesController در همان process از controller زنده استفاده می‌کند و باید Focus section/scroll را بدون serialize/deserialize غیرضروری حفظ کند.
+- process death باید با force-stop/relaunch و Android “Don’t keep activities” به‌صورت جداگانه تست شود؛ Bundle فقط برای انتقال کوتاه‌مدت در همان Activity استفاده می‌شود و تنها منبع پایداری نیست.
+
+**نکتهٔ مهم از ممیزی سورس**
+- MainController.getPagerItemId(TdApi.ChatList) از Main، Archive و chatFolderId استفاده می‌کند؛ پس ID پوشه برای snapshot از قبل قابل دسترسی و مستقل از ترتیب صفحه است.
+- pagerChatListFilters و globalFilter فیلدهای حافظه‌ای‌اند. در حالت فعلی useGlobalFilter() به displayTabsAtBottom() وصل است و global filter می‌تواند map فیلترهای folder را پاک کند؛ این coupling باید در معماری Dock مستقل حذف شود.
+- Settings.instance().edit() و APIهای putString/getString/removeByPrefix در pinned source موجودند. TdlibSettingsManager.key() نیز namespace حساب را با prefix حساب اعمال می‌کند، اما برای Dot از prefix مستقل صریح استفاده می‌کنیم تا cleanup دقیق و قابل ممیزی باشد.
+
+**وضعیت**
+- [x] تعیین namespace حساب‌محور و مسیر ذخیره‌سازی PMC.
+- [x] تعیین فیلدهای ضروری snapshot برای Chats و Focus.
+- [x] تعیین fallbackهای folder/filter/scroll/task و رفتار schema خراب.
+- [x] تعیین مسیر cleanup حساب و تفکیک account switch از حذف حساب.
+- [ ] بازبینی API دقیق restore scroll در ChatsController/RecyclerView و انتخاب نقطهٔ اتصال کم‌ریسک.
+- [ ] تدوین patch plan فایل‌به‌فایل و تست‌های ایستا پیش از شروع پیاده‌سازی.
