@@ -90,6 +90,18 @@ if timeline_controller.is_file():
               f"Timeline native media integration missing: {token}")
     check("attachViewportToRecyclerView" not in controller_source,
           "Timeline must not attach native chat viewport read tracking")
+
+    media_view_source = source("app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java")
+    media_item_source = source("app/src/main/java/org/thunderdog/challegram/mediaview/data/MediaItem.java")
+    tdlib_source = source("app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java")
+    check("public static void openWithStack (ViewController<?> context, MediaStack stack, String caption, MediaCollectorDelegate delegate, boolean forceThumbs)" in media_view_source,
+          "Pinned TGX native fullscreen media API changed")
+    check("public static MediaItem valueOf (BaseActivity context, Tdlib tdlib, TdApi.Message msg)" in media_item_source,
+          "Pinned TGX message-to-MediaItem factory changed")
+    check("public MediaItem setSourceMessage (TdApi.Message msg)" in media_item_source,
+          "Pinned TGX media source-message binding changed")
+    check("public String senderName (TdApi.MessageSender sender)" in tdlib_source,
+          "Pinned TGX sender-name API changed")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
         with tempfile.TemporaryDirectory(prefix="dot-timeline-core-") as output_dir:
