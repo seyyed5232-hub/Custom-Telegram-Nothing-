@@ -101,6 +101,8 @@ check("DotTimelineRepository.java" in build, "Dot Timeline repository is not ins
 check("DotTimelineSwipeReadExecutor.java" in build, "Dot Timeline Swipe-Read executor is not installed by build workflow")
 check("DotTimelineDismissStore.java" in build, "Dot Timeline persistent Dismiss store is not installed by build workflow")
 
+repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_repository.is_file() else ""
+
 dismiss_store_source = timeline_dismiss_store.read_text(encoding="utf-8") if timeline_dismiss_store.is_file() else ""
 check("SharedPreferences" in dismiss_store_source and "KEY_PREFIX" in dismiss_store_source,
       "Timeline Dismiss store must persist locally in SharedPreferences")
@@ -125,7 +127,6 @@ check("public void swipeRead(" in repository_source
       "Timeline repository must expose guarded Swipe-Read for a complete chat history")
 
 
-repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_repository.is_file() else ""
 check("new DotTimelineChatCollector(tdlib)" in repository_source
       and "new DotTimelineUnreadHistoryLoader(tdlib)" in repository_source,
       "Timeline repository must compose the chat collector and unread history loader")
