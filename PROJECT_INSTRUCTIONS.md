@@ -60,3 +60,9 @@
 - `scripts/preflight.py` و workflow `Dot Preflight (no build)` برای بررسی YAML، patch anchorها، assetها، package identity، keystore، font archive و ورودی‌های build استفاده شوند؛ این workflow هرگز Gradle یا APK build اجرا نمی‌کند.
 - `.github/workflows/build.yml` فقط با `workflow_dispatch` اجرا می‌شود و job guard نیز باید حفظ شود. هیچ build خودکاری با push/commit مجاز نیست.
 - قبل از بیلد نهایی، warning صداهای تأییدشده باید حل شده باشد؛ فایل‌های جایگزین تولید نکن.
+
+
+## 9) قرارداد صدای Dot
+- فقط از سه WAV تأییدشده‌ی `dot-mech-send.wav`, `dot-mech-receive.wav`, `dot-mech-notify.wav` استفاده کن؛ نمونه‌ی جایگزین تولید نکن.
+- مسیر SoundPool برای ارسال/دریافت و NotificationChannel برای اعلان حفظ شود؛ URI سفارشی، حالت silent و کانال‌های فعلی کاربر نباید reset شوند.
+- تا وقتی هر سه فایل واقعی در `assets/sounds/` حاضر نیستند، installer باید fallback native را نگه دارد و فقط warning بدهد.
