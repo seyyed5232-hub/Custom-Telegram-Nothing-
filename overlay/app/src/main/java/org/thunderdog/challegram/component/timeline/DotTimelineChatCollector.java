@@ -7,6 +7,7 @@ import org.thunderdog.challegram.telegram.ChatListener;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.telegram.TdlibChatList;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -102,20 +103,23 @@ public final class DotTimelineChatCollector
       lists.put(key, state);
       source.subscribeToUpdates(this);
 
+      WeakReference<DotTimelineChatCollector> owner = new WeakReference<>(this);
       RunnableData<TdApi.Chat> onChat = chat -> {
-        if (isActive(run)) {
-          addChat(key, chat);
+        DotTimelineChatCollector collector = owner.get();
+        if (collector != null && collector.isActive(run)) {
+          collector.addChat(key, chat);
         }
       };
       RunnableBool onBatchFinished = endReached -> {
-        if (!isActive(run)) {
+        DotTimelineChatCollector collector = owner.get();
+        if (collector == null || !collector.isActive(run)) {
           return;
         }
         state.expectedCount = source.totalCount();
         if (endReached) {
           state.endReached = true;
         }
-        publish(run);
+        collector.publish(run);
       };
       source.loadAll(onChat, onBatchFinished);
     }
