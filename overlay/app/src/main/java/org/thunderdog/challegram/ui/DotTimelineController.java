@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -141,11 +142,39 @@ public final class DotTimelineController extends ViewController<Void> {
     private final ArrayList<DotTimelineSnapshot.Entry> entries = new ArrayList<>();
 
     void setEntries(List<DotTimelineSnapshot.Entry> next) {
-      entries.clear();
+      ArrayList<DotTimelineSnapshot.Entry> updated = new ArrayList<>();
       if (next != null) {
-        entries.addAll(next);
+        updated.addAll(next);
       }
-      notifyDataSetChanged();
+      DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+        @Override
+        public int getOldListSize() {
+          return entries.size();
+        }
+
+        @Override
+        public int getNewListSize() {
+          return updated.size();
+        }
+
+        @Override
+        public boolean areItemsTheSame(int oldPosition, int newPosition) {
+          DotTimelineSnapshot.Entry oldEntry = entries.get(oldPosition);
+          DotTimelineSnapshot.Entry newEntry = updated.get(newPosition);
+          return oldEntry.chatId == newEntry.chatId
+              && oldEntry.messageId == newEntry.messageId;
+        }
+
+        @Override
+        public boolean areContentsTheSame(int oldPosition, int newPosition) {
+          DotTimelineSnapshot.Entry oldEntry = entries.get(oldPosition);
+          DotTimelineSnapshot.Entry newEntry = updated.get(newPosition);
+          return oldEntry.date == newEntry.date && oldEntry.message == newEntry.message;
+        }
+      }, true);
+      entries.clear();
+      entries.addAll(updated);
+      diff.dispatchUpdatesTo(this);
     }
 
     @Override
