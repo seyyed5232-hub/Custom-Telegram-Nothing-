@@ -108,6 +108,9 @@ if timeline_controller.is_file():
         "holder.mediaThumb.attach()",
         "holder.mediaThumb.detach()",
         "holder.mediaThumb.getReceiver().requestFile(null)",
+        "holder.requestBoundThumbnail()",
+        "holder.boundThumbnail = null",
+        "holder.mediaThumb.getReceiver().requestFile(null)",
         "getReceiver().setNeedProgress()",
         "getReceiver().setProgress(0f)",
         "thumbPlaceholder.setColor(0xff242424)",
@@ -145,6 +148,10 @@ if timeline_controller.is_file():
     check("getThumbImageFile(" not in controller_source
           and "downloadAutomatically(" not in controller_source,
           "Timeline thumbnails must not trigger TGX automatic full-media downloads")
+    check("Cancel the receiver request as soon as the row leaves the viewport" in controller_source
+          and "holder.requestBoundThumbnail()" in controller_source
+          and "boundThumbnail = null" in controller_source,
+          "Timeline must cancel offscreen thumbnail requests and resume only visible holders")
     check("size.width * size.height" in controller_source
           and "smallest.photo" in controller_source,
           "Timeline photo thumbnails must choose the smallest available PhotoSize")
