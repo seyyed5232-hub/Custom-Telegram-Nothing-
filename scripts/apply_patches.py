@@ -181,7 +181,7 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
         "  protected View onCreateView (Context context) {\n    initPagerSections();\n    return super.onCreateView(context);\n  }",
-        "  protected View onCreateView (Context context) {\n    initPagerSections();\n    View view = super.onCreateView(context);\n    dotTimelineHomeOverlay = DotTimelineHomeOverlay.install(this, (FrameLayoutFix) view, mainWrap, composeWrap);\n    return view;\n  }"
+        "  protected View onCreateView (Context context) {\n    initPagerSections();\n    View view = super.onCreateView(context);\n    if (dotTimelineHomeOverlay != null) {\n      dotTimelineHomeOverlay.destroy();\n      dotTimelineHomeOverlay = null;\n    }\n    dotTimelineHomeOverlay = DotTimelineHomeOverlay.install(this, (FrameLayoutFix) view, mainWrap, composeWrap);\n    return view;\n  }"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
