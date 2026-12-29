@@ -332,4 +332,15 @@ replace_once(chats,
   }
 ''', "apply anchor after chat move")
 
+replace_once(chats,
+'''    initializationTime = SystemClock.uptimeMillis();
+
+    return contentView;
+''',
+'''    applyDotPendingScrollAnchor();
+    initializationTime = SystemClock.uptimeMillis();
+
+    return contentView;
+''', "apply restored anchor after chat view creation")
+
 print("Dot navigation snapshot integration applied to MainController and ChatsController.")
