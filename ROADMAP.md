@@ -363,3 +363,10 @@
 - بررسی مصرف `deproko_baseline_send_24` نشان داد این drawable علاوه بر Composer در سطوح دیگری مثل ارسال موقعیت و اشتراک‌گذاری نیز استفاده می‌شود؛ جایگزینی سراسری ناخواسته بود.
 - workflow اصلاح شد تا آیکون Dot با نام مستقل `dot_baseline_send_24` نصب شود و فقط در `MessagesController` و `VoiceVideoButtonView` چت استفاده شود. drawable مشترک Telegram X دست‌نخورده می‌ماند.
 - هر دو anchor در سورس pinned دقیقاً یک‌بار یافت شدند؛ بررسی متنی workflow، resource copy و manual-only بودن موفق بود. هنوز clean-clone execution، compile، APK یا تست دستگاه انجام نشده است.
+
+
+### محدودسازی آیکون‌های پیوست و میکروفون — 2026-12-29
+- ممیزی سورس pinned نشان داد drawableهای قدیمی میکروفون و پیوست در سطح‌های دیگری از Telegram X هم مصرف می‌شوند؛ جایگزینی سراسری می‌توانست ظاهر بخش‌های خارج از Composer را ناخواسته تغییر دهد.
+- workflow اصلاح شد تا نسخه‌های Dot با resource ID مستقل `dot_baseline_msg_voice_24` و `dot_baseline_attach_26` نصب شوند.
+- فقط ارجاع میکروفون در `VoiceVideoButtonView` و پیوست در `MessagesController` به منابع Dot تغییر می‌کند؛ منابع عمومی Telegram X و آیکون back سراسری دست‌نخورده می‌مانند.
+- anchorهای سورس pinned برای send/mic/attach هرکدام دقیقاً یک تطبیق داشتند. این کنترل، بررسی متنی است؛ اجرای clean-clone و compile هنوز انجام نشده است.
