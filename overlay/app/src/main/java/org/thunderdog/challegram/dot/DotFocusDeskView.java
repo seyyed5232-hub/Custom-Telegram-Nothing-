@@ -124,9 +124,14 @@ public final class DotFocusDeskView extends FrameLayout {
   private void render () {
     sections.removeAllViews();
     String[] labels = {"NOW", "NEXT", "LATER"};
+    int[] sectionCounts = new int[3];
+    for (DotFocusRepository.Task task : repository.getTasks()) {
+      if (!task.isCompleted()) sectionCounts[task.section]++;
+    }
     for (int i = 0; i < labels.length; i++) {
       final int section = i;
-      TextView tab = text(labels[i], 11, selectedSection == i ? WHITE : MUTED, true);
+      TextView tab = text(sectionCounts[i] == 0 ? labels[i] : labels[i] + "  " + sectionCounts[i],
+        11, selectedSection == i ? WHITE : MUTED, true);
       tab.setGravity(Gravity.CENTER);
       tab.setBackground(selectedSection == i ? round(SURFACE_ACTIVE, 14) : null);
       tab.setOnClickListener(v -> {
@@ -143,12 +148,7 @@ public final class DotFocusDeskView extends FrameLayout {
       if (task.section == selectedSection && task.isCompleted() == showCompleted) visible.add(task);
     }
 
-    int totalOpen = 0;
-    for (DotFocusRepository.Task task : repository.getTasks()) {
-      if (!task.isCompleted()) totalOpen++;
-    }
-
-    TextView count = text(String.format("%02d  /  %s", visible.size(),
+""    TextView count = text(String.format("%02d  /  %s", visible.size(),
       showCompleted ? "COMPLETED" : "OPEN TASKS"), 11, MUTED, true);
     count.setOnClickListener(v -> {
       showCompleted = !showCompleted;
@@ -300,6 +300,11 @@ public final class DotFocusDeskView extends FrameLayout {
           dueLabel.setText("DUE  ·  " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(dueAt[0])));
         }, current.get(Calendar.HOUR_OF_DAY), current.get(Calendar.MINUTE), true).show();
       }, current.get(Calendar.YEAR), current.get(Calendar.MONTH), current.get(Calendar.DAY_OF_MONTH)).show();
+    });
+    dueLabel.setOnLongClickListener(v -> {
+      dueAt[0] = 0;
+      dueLabel.setText("＋  Add due date & time");
+      return true;
     });
 
     LinearLayout form = new LinearLayout(getContext());
