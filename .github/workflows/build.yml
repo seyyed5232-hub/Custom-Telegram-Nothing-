@@ -50,6 +50,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotNavigationRepository.java" app/src/main/java/org/thunderdog/challegram/dot/DotNavigationRepository.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotFocusDeskView.java" app/src/main/java/org/thunderdog/challegram/dot/DotFocusDeskView.java
           python3 "$GITHUB_WORKSPACE/scripts/apply_dot_navigation.py"
+          python3 "$GITHUB_WORKSPACE/scripts/fix_dot_focus_navigation.py"
 
           python3 - <<'PYEOF'
           from pathlib import Path
