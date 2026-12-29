@@ -97,6 +97,9 @@ if timeline_controller.is_file():
         "poll.question.text",
         "venue.title",
         "contact.firstName",
+        "call.duration",
+        "call.isVideo",
+        "productInfo.title",
         "new DefaultItemAnimator()",
         "cardBackground.setCornerRadius(dp(18))",
         "chipBackground.setCornerRadius(dp(8))",
@@ -204,6 +207,11 @@ check("DiffUtil.calculateDiff" in timeline_controller_source
       and "diff.dispatchUpdatesTo(this)" in timeline_controller_source,
       "Timeline updates must use stable item diffs instead of resetting the whole list")
 
+
+check("TdApi.MessageCall" not in timeline_controller_source or ".call;" not in timeline_controller_source,
+      "Timeline call preview must use the generated MessageCall fields directly")
+check("MessageInvoice" not in timeline_controller_source or ".invoice" not in timeline_controller_source,
+      "Timeline invoice preview must use ProductInfo rather than a nonexistent Invoice field")
 
 repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_repository.is_file() else ""
 check("dismissed.retainAll(stillUnread)" in repository_source
