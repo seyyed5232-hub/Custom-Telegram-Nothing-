@@ -357,3 +357,9 @@
 - مختصات ماتریس ۳×۳ در slot بومی ۲۴dp بازبینی و نقطه شروع از سمت لبه به مرکز slot منتقل شد؛ جهت RTL/LTR با direction بومی حفظ می‌شود.
 - anchor قدیمی ChatActionTyping در سورس دقیق v0.28.3.1785 با یک تطبیق دقیق بررسی شد؛ workflow همچنان manual-only و مبتنی بر جایگزینی یک‌باره همان بلوک است.
 - این کنترل صرفاً تطبیق متن/anchor است، نه اجرای patch روی clone و نه compile؛ صحت runtime هنوز نیازمند بیلد و تست دستگاه است.
+
+
+### محدودسازی آیکون ارسال به Composer — 2026-12-29
+- بررسی مصرف `deproko_baseline_send_24` نشان داد این drawable علاوه بر Composer در سطوح دیگری مثل ارسال موقعیت و اشتراک‌گذاری نیز استفاده می‌شود؛ جایگزینی سراسری ناخواسته بود.
+- workflow اصلاح شد تا آیکون Dot با نام مستقل `dot_baseline_send_24` نصب شود و فقط در `MessagesController` و `VoiceVideoButtonView` چت استفاده شود. drawable مشترک Telegram X دست‌نخورده می‌ماند.
+- هر دو anchor در سورس pinned دقیقاً یک‌بار یافت شدند؛ بررسی متنی workflow، resource copy و manual-only بودن موفق بود. هنوز clean-clone execution، compile، APK یا تست دستگاه انجام نشده است.
