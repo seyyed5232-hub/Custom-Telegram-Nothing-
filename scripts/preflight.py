@@ -143,6 +143,10 @@ if timeline_controller.is_file():
           and "TdApi.MessageSelfDestructTypeImmediately.CONSTRUCTOR" in media_item_source
           and "new TdApi.OpenMessageContent(msg.chatId, msg.id)" in media_item_source,
           "Pinned TGX view-once media consumption lifecycle changed")
+    check("item.viewContent(true)" in media_view_source
+          and "public void onActivityPause ()" in media_view_source
+          and "public void destroy ()" in media_view_source,
+          "Pinned TGX fullscreen viewer must retain view-once consumption on pause and close")
     check("public @Nullable ImageFile getThumbImageFile (int thumbHeight, boolean noScale)" in media_item_source,
           "Pinned TGX thumbnail factory changed")
     check("public String senderName (TdApi.MessageSender sender)" in tdlib_source,
