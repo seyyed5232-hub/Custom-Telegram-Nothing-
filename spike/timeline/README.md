@@ -1,40 +1,36 @@
 # Timeline gesture spike — isolated proof
 
-Status: prototype only; not wired into Telegram X and not a production feature.
+Status: prototype only. It is not wired into Telegram X and is not a production feature.
 
-## Scope
-This spike isolates pointer ownership before any TDLib or media behavior is touched.
-It tests the arbitration rules for a future Timeline card gesture:
-- one horizontal direction maps to MARK_READ;
-- the other maps to REMOVE_FROM_TIMELINE;
-- a reserved physical screen edge can open the drawer;
-- reverse motion from that reserved edge is swallowed, never treated as a card action;
-- vertical/ambiguous motion, long press, interactive media children, short swipes,
+## What this spike proves
+The platform-neutral arbitration core exercises:
+- one horizontal direction maps to MARK_READ; the other maps to REMOVE_FROM_TIMELINE;
+- drawer edge gestures are reserved and open inward from logical START;
+- logical START/END and drawer edge mirror correctly in RTL;
+- reverse motion from the reserved edge is swallowed, never treated as a card action;
+- vertical/ambiguous motion, native long press, interactive media children, short swipes,
   and ACTION_CANCEL cannot commit an action.
 
-The current test config is deliberately provisional: left edge reserved, edge-open
-rightward, leftward card swipe = mark read, rightward card swipe = remove. Final
-direction assignment and RTL mapping remain product/integration decisions.
+The provisional mapping is swipe toward logical START = mark read, toward END = remove.
+This is only a test setting, not a final product decision.
 
 ## Integration constraints
-1. The Timeline/All Chats outer switch must be tap-only (no horizontal paging).
+1. Timeline/All Chats outer navigation must be tap-only (no horizontal paging).
 2. Existing MainController folder/filter pager remains untouched inside All Chats.
-3. Drawer edge recognition is owned by one root-level arbiter; it must not run in
-   parallel with the card arbiter. The card recognizer must never own an edge-origin
-   pointer sequence.
-4. A card recognizer must not intercept on ACTION_DOWN. It claims the stream only
-   after a horizontal-dominant movement crosses touch slop.
-5. Native click and TGX long-press preview remain in control unless a card swipe
-   conclusively claims the stream.
-6. Media controls/seek bars/interactive descendants opt out of card gestures.
-7. Only ACTION_UP after the commit distance can request an action. ACTION_CANCEL,
-   detach, pointer replacement, and parent takeover are inert.
-8. MARK_READ and REMOVE_FROM_TIMELINE must be separate commands. Removal is a
-   Timeline-local tombstone; it must not call TDLib read APIs or mutate unread state.
+3. Drawer edge recognition must have one owner at the root. The card recognizer must
+   never own an edge-origin pointer sequence.
+4. The card recognizer must not intercept ACTION_DOWN; it claims only after a
+   horizontal-dominant movement crosses touch slop.
+5. Native click and TGX long-press preview remain in control unless a card swipe wins.
+6. Media controls, links, buttons and nested carousels opt out of card gestures.
+7. Only ACTION_UP beyond the commit distance can request an action. ACTION_CANCEL,
+   detach, pointer replacement and parent takeover are inert.
+8. MARK_READ and REMOVE_FROM_TIMELINE are separate commands. Removal is a local
+   Timeline tombstone; it must not call TDLib read APIs or alter unread state.
 9. MARK_READ is the only gesture allowed to invoke TGX's explicit read action.
-   A visible item, opening its media viewer, and previewing it must not do so.
-10. The media viewer must be tested separately with private chat, group, and channel
-    unread fixtures, observing TDLib read state and the sender-side read receipt.
+   Scrolling, previewing, opening media, and returning from media must not do so.
+10. Media viewer behavior must be verified separately with private chat, group and
+    channel unread fixtures by observing TDLib read state and sender-side receipts.
 
 ## Run locally
 ```sh
@@ -45,6 +41,6 @@ java -ea -cp /tmp/dot-timeline-spike \
   org.thunderdog.challegram.spike.TimelineGestureArbiterTest
 ```
 
-This validates the platform-neutral decision core only. It is not an Android build,
-not a device test, and does not prove that the real Telegram X drawer, ViewPager,
-RecyclerView, Preview, or MediaViewController are correctly wired.
+This tests the decision core only. It is not an Android build/device test and does not
+prove that the real TGX Drawer, ViewPager, RecyclerView, Preview or MediaViewController
+are correctly wired. No Telegram/TDLib read action exists in this spike.
