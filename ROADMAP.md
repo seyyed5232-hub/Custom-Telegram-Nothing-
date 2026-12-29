@@ -55,6 +55,34 @@
 - فاز فعال: بازتعریف و اجرای طراحی فاز یک Telegram Dot بر اساس این سند.
 - هیچ‌یک از ایده‌های این کاتالوگ صرفاً به‌دلیل ثبت در نقشه‌راه، پیاده‌سازی‌شده محسوب نمی‌شوند.
 
+## ممیزی آغازین برای حذف Focus — 2026-12-29
+
+- [x] بررسی workflow فعال و اسکریپت‌های متصل به آن.
+- [x] بررسی مدل ذخیره‌سازی navigation و تفکیک داده‌های فولدر از داده‌های Focus.
+- [ ] جداکردن patchهای حفظ وضعیت فولدر/فیلتر/scroll از patchهای Focus و Dock.
+- [ ] حذف ورودی Add to Focus از منوی پیام و حذف UI/Controllerهای Focus از مسیر ساخت.
+- [ ] حذف کلاس‌ها و منابع legacy مربوط به Focus پس از اطمینان از نبود reference فعال.
+- [ ] حفظ snapshotهای مفید فولدرها و scroll؛ حذف کامل DotNavigationRepository بدون بررسی مجاز نیست.
+- [ ] بررسی رفتار native فولدرها، bottom bar، Back، Compose و player پس از حذف Dock.
+- [ ] بررسی patch روی clone تمیز نسخه pinned و اجرای static checks؛ APK build فقط با اجازه جداگانه.
+
+**یافته قطعی:** برخلاف برداشت قبلی از فهرست overlayها، Focus در حال حاضر صرفاً فایل بلااستفاده نیست. workflow فعال در گام `Install Dot Focus local repository` فایل‌های Focus را کپی می‌کند، `apply_dot_navigation.py` را اجرا می‌کند و cleanup داده‌های Focus را به logout متصل کرده است.
+
+**نکته معماری:** `apply_dot_navigation.py` دو مسئولیت را درهم آمیخته است:
+1. snapshot و بازیابی فیلتر/پوشه/scroll در `MainController` و `ChatsController`.
+2. Focus Desk، Dock پایین، مقصد مستقل Focus و اکشن `Add to Focus` در منوی پیام.
+
+بنابراین حذف ساده کل اسکریپت می‌تواند رفتارهای مفید فولدر و بازیابی اسکرول را هم از بین ببرد. مسیر درست، جداسازی بخش‌های Focus و حفظ بخش‌های مستقل و مفید navigation است.
+
+**فایل‌ها/نقاط فعال شناسایی‌شده:**
+- `.github/workflows/build.yml`: گام نصب Focus، کپی `DotFocusRepository.java` و `DotFocusDeskView.java`، اجرای دو اسکریپت navigation و Focus.
+- `scripts/apply_dot_navigation.py`: هم patchهای snapshot فولدر و هم patchهای Focus/Dock و منوی پیام.
+- `scripts/fix_dot_focus_navigation.py`: patch اختصاصی بازگشت از پیام منبع به Focus.
+- `overlay/.../dot/DotNavigationRepository.java`: ذخیرهٔ وضعیت فولدر و scroll را با destination/section/taskهای Focus در یک schema ترکیب کرده است.
+- `DotFocusDeskView.java`، `DotFocusRepository.java` و `DotFocusTrayView.java`: باید پس از حذف تمام references از workflow و patchها پاک‌سازی شوند.
+
+**داده:** در مرحله حذف، کلیدهای محلی Focus را بدون نیاز و تأیید جداگانه پاک نمی‌کنیم. ابتدا UI و مسیرهای ساخت حذف می‌شوند؛ پاک‌سازی داده‌های محلی قدیمی فقط در صورت ضرورت و با تصمیم روشن انجام می‌شود.
+
 ## فاز یک — هویت بصری و زبان طراحی Dot
 
 ### 1.1 — سیستم بصری پایه
