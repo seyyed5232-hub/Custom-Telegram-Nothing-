@@ -185,6 +185,11 @@ patches = [
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+        "  public void destroy () {\n    super.destroy();",
+        "  public void destroy () {\n    if (dotTimelineHomeOverlay != null) {\n      dotTimelineHomeOverlay.destroy();\n      dotTimelineHomeOverlay = null;\n    }\n    super.destroy();"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
         "  @Override\n  protected void onBottomInsetChanged (int extraBottomInset, int extraBottomInsetWithoutIme, boolean isImeInset) {",
         "  @Override\n  public void onAttachStateChanged (NavigationController navigation, boolean isAttached) {\n    dotTimelineNavigationAttached = isAttached;\n    super.onAttachStateChanged(navigation, isAttached && !dotTimelineSelected);\n    ensureDotTimelineCurrentPageFocused();\n  }\n\n  public void setDotTimelineSelected (boolean selected) {\n    if (dotTimelineSelected == selected) return;\n    dotTimelineSelected = selected;\n    super.onAttachStateChanged(navigationController(), dotTimelineNavigationAttached && !selected);\n    ensureDotTimelineCurrentPageFocused();\n  }\n\n  private void ensureDotTimelineCurrentPageFocused () {\n    if (!dotTimelineSelected && isFocused() && getAttachState()) {\n      ViewController<?> current = getCurrentPagerItem();\n      if (current != null && current.getAttachState() && !current.isFocused()) {\n        current.onFocus();\n      }\n    }\n  }\n\n  @Override\n  protected void onBottomInsetChanged (int extraBottomInset, int extraBottomInsetWithoutIme, boolean isImeInset) {"
     ),
