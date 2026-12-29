@@ -56,8 +56,8 @@ jobs:
           source = path.read_text(encoding="utf-8")
           anchor = "    editor.apply();\n\n    _globalTheme = _globalThemeDaylight"
           replacement = (
-              '    Settings.instance().removeByPrefix("dot_focus_task_v1_" + accountId + "_", editor);\\n'
-              + '    Settings.instance().removeByPrefix("dot_nav_v1_" + accountId + "_", editor);\\n'
+              '    Settings.instance().removeByPrefix("dot_focus_task_v1_" + accountId + "_", editor);\n'
+              + '    Settings.instance().removeByPrefix("dot_nav_v1_" + accountId + "_", editor);\n'
               + anchor
           )
           count = source.count(anchor)
