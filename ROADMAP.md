@@ -1,3 +1,55 @@
+# ممیزی معماری و وضعیت واقعی — 2026-12-29
+
+این بخش وضعیت فعلی شاخه را بر تمام یادداشت‌های تاریخی پایین‌تر مقدم می‌کند. موارد طراحی/پیاده‌سازی قبلی که پایین‌تر با [x] ثبت شده‌اند، به‌تنهایی به معنی فعال‌بودن در workflow فعلی یا تأیید روی دستگاه نیستند.
+
+## نقطهٔ شروع قطعی
+- شاخه: `feat/telegram-dot-rebrand`
+- HEAD بررسی‌شده: `5cb2d715c292205c904b4ad9ed374f227ceb2f7e`
+- پایهٔ upstream در workflow: Telegram X `v0.28.3.1785`
+- شناسهٔ بسته: `org.telegramx.nothing`
+- هیچ build یا تست دستگاهی در این ممیزی اجرا نشده است.
+- workflow اصلی `build.yml` فقط `workflow_dispatch` دارد؛ اجرای بیلد همچنان نیازمند اجازهٔ جداگانهٔ کاربر است.
+- workflow تشخیصی `dot-actions-diagnostic.yml` با push اجرا می‌شود، اما فقط actionlint را اجرا می‌کند و بیلد APK انجام نمی‌دهد.
+
+## واقعیت workflow فعلی
+سورس کامل Telegram X داخل این مخزن نگهداری نمی‌شود. هر بار build، سورس pinned از upstream clone می‌شود و سپس تغییرات با اسکریپت‌های workflow و چند فایل overlay اعمال می‌شوند.
+
+تغییراتی که در workflow فعلی فعال‌اند:
+- جایگزینی آیکون launcher و چند آیکون مشخص.
+- نصب Iran Sharp و NType82 و patch مسیر fallback فونت.
+- جایگزینی ProgressComponent با نسخهٔ dot-matrix.
+- patch گوشه‌های badge، typing indicator و separatorها.
+- تنظیم signing، Firebase/FCM و غیرفعال‌کردن updater بالادستی.
+
+## مواردی که در مخزن هستند اما در workflow فعلی فعال نیستند
+- `DotFlowHeaderView.java`
+- `DotBottomNavigationView.java`
+- `DotFocusTrayView.java`
+- `DotFlowChatDecoration.java`
+- `Nothing Mono.tgx-theme`
+
+در workflow فعلی برای این فایل‌ها مرحلهٔ copy یا patch وجود ندارد. مرحلهٔ قبلی `Apply Telegram Dot Dynamic Grid home and navigation` در commit بالا حذف شده است. بنابراین این فایل‌ها را نباید به‌عنوان UI فعال یا پیاده‌سازی حاضر در APK فرض کرد.
+
+## یافته‌های معماری از upstream
+- `MainController` از قبل ViewPager برای صفحه‌ها/پوشه‌ها، فیلترهای native و یک bottomBar داخلی دارد.
+- فیلترهای native شامل Private، Groups، Channels، Bots و Unread هستند.
+- وضعیت فیلترهای per-folder در `pagerChatListFilters` نگهداری می‌شود، اما `globalFilter` در حالت bottom tabs بین صفحات مشترک است؛ پس Focus با حفظ دقیق زمینهٔ قبلی نیازمند طراحی state صریح است.
+- bottomBar بومی با insets، اسکرول، player و snackbar هماهنگ می‌شود؛ جایگزین‌کردن آن با یک overlay شناور بدون استفاده از این سازوکارها ریسک تداخل دارد.
+- این ساختار امکان توسعهٔ native را می‌دهد، اما تجربهٔ جدیدتر از Telegram X نیازمند تغییرات واقعی در معماری `MainController` و جریان‌های کاربری است، نه صرفاً افزودن Viewهای تزئینی.
+
+## نتیجه و کارهای بعدی
+- [x] تعیین HEAD و بررسی ساختار واقعی مخزن.
+- [x] تفکیک patchهای فعال workflow از overlayهای بلااستفاده.
+- [x] بررسی triggerهای workflow و ممنوع‌بودن build خودکار.
+- [x] بررسی APIهای اصلی MainController در نسخهٔ upstream pinned.
+- [ ] تکمیل نقشهٔ وابستگی‌های Home، navigation، ChatList، folders و message actions.
+- [ ] تصمیم فنی دربارهٔ نگهداری تغییرات: patchهای نسخه‌بندی‌شده و قابل‌آزمون در برابر نگهداری سورس TGX در مخزن مستقل.
+- [ ] تعریف تجربهٔ متمایز Dot و انتخاب یک vertical slice واقعی برای اثبات فنی.
+- [ ] پیاده‌سازی و بازبینی ایستا؛ بدون build تا دریافت اجازهٔ جداگانه.
+- [ ] build و تست دستگاه فقط پس از اجازهٔ صریح کاربر.
+
+---
+
 # Telegram Dot — نقشه‌راه زنده پروژه
 
 ## اجرای بازطراحی Workspace — 2026-12-27
