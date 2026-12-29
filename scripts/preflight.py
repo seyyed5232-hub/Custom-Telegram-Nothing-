@@ -337,6 +337,8 @@ swipe_executor_source = timeline_swipe_executor.read_text(encoding="utf-8") if t
 check("new TdApi.ViewMessages" in swipe_executor_source
       and "new TdApi.MessageSourceChatList()" in swipe_executor_source,
       "Timeline Swipe-Read must use TDLib's native ViewMessages API with chat-list source")
+check("new TdApi.MessageSourceChatList(), true)" in swipe_executor_source,
+      "Timeline Swipe-Read must force the explicit user action even when the chat is closed")
 check("unreadRangeComplete" in swipe_executor_source and "currentChat.lastReadInboxMessageId" in swipe_executor_source,
       "Timeline Swipe-Read must require a complete range and revalidate the read marker")
 check("DotTimelineReadPlan.evaluate" in swipe_executor_source
