@@ -41,6 +41,7 @@ import tgx.td.MessageId;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -129,10 +130,10 @@ public final class DotTimelineController extends ViewController<Void> {
     }
     repositoryStarted = true;
     final long generation = ++repositoryGeneration;
-    repository = new DotTimelineRepository(tdlib(),
+    repository = new DotTimelineRepository(tdlib,
         new DotTimelineDismissStore(
             context().getSharedPreferences("telegram_dot_timeline", Context.MODE_PRIVATE),
-            tdlib().id()));
+            tdlib.id()));
     emptyView.setText("در حال دریافت پیام‌های ناخوانده…");
     emptyView.setVisibility(View.VISIBLE);
     repository.start((snapshot, complete, incompleteChatIds) -> context().runOnUiThread(() -> {
