@@ -49,6 +49,7 @@ public final class DotTimelineRepository {
   private final DotTimelineChatCollector chatCollector;
   private final DotTimelineUnreadHistoryLoader historyLoader;
   private final DotTimelineSwipeReadExecutor swipeReadExecutor;
+  private final DotTimelineDismissStore dismissStore;
   private final Map<Long, TdApi.Chat> activeChats = new HashMap<>();
   private final Map<Long, ChatVersion> chatVersions = new HashMap<>();
   private final Map<Long, Long> requestTokens = new HashMap<>();
@@ -65,6 +66,10 @@ public final class DotTimelineRepository {
   private long nextRequestToken;
 
   public DotTimelineRepository(Tdlib tdlib) {
+    this(tdlib, null);
+  }
+
+  public DotTimelineRepository(Tdlib tdlib, DotTimelineDismissStore dismissStore) {
     if (tdlib == null) {
       throw new IllegalArgumentException("tdlib is required");
     }
@@ -72,6 +77,10 @@ public final class DotTimelineRepository {
     this.chatCollector = new DotTimelineChatCollector(tdlib);
     this.historyLoader = new DotTimelineUnreadHistoryLoader(tdlib);
     this.swipeReadExecutor = new DotTimelineSwipeReadExecutor(tdlib);
+    this.dismissStore = dismissStore;
+    if (dismissStore != null) {
+      dismissed.addAll(dismissStore.load());
+    }
   }
 
   public void start(Listener listener) {
@@ -97,6 +106,9 @@ public final class DotTimelineRepository {
         return;
       }
       dismissed.add(new DotTimelineSnapshot.Key(chatId, messageId));
+      if (dismissStore != null) {
+        dismissStore.save(dismissed);
+      }
       publish();
     });
   }
