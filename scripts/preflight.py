@@ -83,12 +83,16 @@ if timeline_controller.is_file():
         "TdApi.MessageAnimation.CONSTRUCTOR",
         "TdApi.MessageDocument.CONSTRUCTOR",
         "TdApi.MessageVideoNote.CONSTRUCTOR",
-        "item.setSourceMessage(message)",
         "tdlib.senderName(message.senderId)",
         "messageTypeLabel(message)",
         "new DefaultItemAnimator()",
         "cardBackground.setCornerRadius(dp(18))",
         "chipBackground.setCornerRadius(dp(8))",
+        "new ImageReceiverView(context)",
+        "item.getThumbImageFile(dp(156), true)",
+        "holder.mediaThumb.attach()",
+        "holder.mediaThumb.detach()",
+        "holder.mediaThumb.getReceiver().requestFile(null)",
     ):
         check(token in controller_source,
               f"Timeline native media integration missing: {token}")
