@@ -63,9 +63,10 @@ timeline_chat_collector = timeline_dir / "DotTimelineChatCollector.java"
 timeline_history_loader = timeline_dir / "DotTimelineUnreadHistoryLoader.java"
 timeline_repository = timeline_dir / "DotTimelineRepository.java"
 timeline_swipe_executor = timeline_dir / "DotTimelineSwipeReadExecutor.java"
+timeline_dismiss_store = timeline_dir / "DotTimelineDismissStore.java"
 timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
-for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_read_test, timeline_snapshot_test):
+for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
@@ -98,6 +99,17 @@ check("DotTimelineChatCollector.java" in build, "Dot Timeline chat collector is 
 check("DotTimelineUnreadHistoryLoader.java" in build, "Dot Timeline unread history loader is not installed by build workflow")
 check("DotTimelineRepository.java" in build, "Dot Timeline repository is not installed by build workflow")
 check("DotTimelineSwipeReadExecutor.java" in build, "Dot Timeline Swipe-Read executor is not installed by build workflow")
+check("DotTimelineDismissStore.java" in build, "Dot Timeline persistent Dismiss store is not installed by build workflow")
+
+dismiss_store_source = timeline_dismiss_store.read_text(encoding="utf-8") if timeline_dismiss_store.is_file() else ""
+check("SharedPreferences" in dismiss_store_source and "KEY_PREFIX" in dismiss_store_source,
+      "Timeline Dismiss store must persist locally in SharedPreferences")
+check("accountId" in dismiss_store_source and "KEY_PREFIX + accountId" in dismiss_store_source,
+      "Timeline Dismiss storage must be isolated by Telegram account")
+check("dismissStore.save(dismissed)" in repository_source
+      and "dismissed.addAll(dismissStore.load())" in repository_source,
+      "Timeline repository must restore and persist local Dismiss entries")
+
 
 swipe_executor_source = timeline_swipe_executor.read_text(encoding="utf-8") if timeline_swipe_executor.is_file() else ""
 check("new TdApi.ViewMessages" in swipe_executor_source
