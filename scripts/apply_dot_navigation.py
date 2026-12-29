@@ -162,6 +162,16 @@ replace_once(main,
   }
 
   public void setDotFocusSection (int section) {
+    setDotFocusViewport(section,
+      dotNavigationState != null ? dotNavigationState.selectedTaskId : "",
+      dotNavigationState != null ? dotNavigationState.scrollAnchorTaskId : "");
+  }
+
+  public String getDotFocusScrollAnchorTaskId () {
+    return dotNavigationState != null ? dotNavigationState.scrollAnchorTaskId : "";
+  }
+
+  public void setDotFocusViewport (int section, String selectedTaskId, String scrollAnchorTaskId) {
     if (section < org.thunderdog.challegram.dot.DotFocusRepository.SECTION_NOW ||
         section > org.thunderdog.challegram.dot.DotFocusRepository.SECTION_LATER) {
       return;
@@ -171,7 +181,7 @@ replace_once(main,
     dotNavigationState = new org.thunderdog.challegram.dot.DotNavigationRepository.State(
       tdlib.id(), dotActiveDestination, old.selectedChatListId,
       old.filtersByChatListId, old.scrollByChatListId,
-      section, old.selectedTaskId, old.scrollAnchorTaskId
+      section, selectedTaskId, scrollAnchorTaskId
     );
     dotNavigationRepository.save(dotNavigationState);
   }
