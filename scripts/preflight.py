@@ -70,7 +70,7 @@ if timeline_planner.is_file() and timeline_test.is_file():
                 ["java", "-cp", output_dir, "org.thunderdog.challegram.component.timeline.DotTimelineReadPlanTest"],
                 check=True, capture_output=True, text=True
             )
-            check("6 scenarios passed" in result.stdout,
+            check("9 scenarios passed" in result.stdout,
                   "Dot Timeline read planner scenarios did not all pass")
     except (OSError, subprocess.CalledProcessError) as exc:
         errors.append(f"Dot Timeline read planner test failed: {exc}")
@@ -78,6 +78,7 @@ check("if: github.event_name == 'workflow_dispatch'" in build, "APK job must be 
 check("scripts/install_assets.py" in build, "Dot icon installer is not called by build workflow")
 check("scripts/apply_patches.py" in build, "Scoped TGX patch script is not called by build workflow")
 check("scripts/install_sounds.py" in build, "Dot sound installer is not called by build workflow")
+check("DotTimelineReadPlan.java" in build, "Dot Timeline read planner is not installed by build workflow")
 check("app.id=org.telegramx.nothing" in build, "Telegram Dot application id missing from local.properties")
 check("app.name=Telegram Dot" in build, "Telegram Dot application name missing from local.properties")
 check("keystore.file=keystore.properties" in build, "Fixed keystore.properties indirection missing")
