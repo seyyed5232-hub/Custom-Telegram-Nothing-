@@ -782,3 +782,20 @@
 - [ ] بررسی خروجی diff واقعی روی clone تمیز و اجرای static/compile checks؛ بیلد دستگاه همچنان نیازمند اجازهٔ جداگانه است.
 
 **تأکید:** workflow اکنون patch را به سورس pinned اعمال می‌کند؛ تا وقتی آن patch روی clone تمیز اجرا و diff آن بررسی نشود، این را build-verified یا runtime-verified اعلام نمی‌کنیم.
+
+
+### مسیر افزودن پیام به Focus — 2026-12-29
+
+- [x] افزودن گزینهٔ native «Add to Focus» به منوی پیام برای پیام مستقل و قابل ذخیره.
+- [x] محدودکردن MVP به پیام تکی؛ آلبوم/گروه پیام‌ها عمداً تا زمان تعریف canonical message reference وارد Focus نمی‌شوند.
+- [x] پیام‌های محافظت‌شده، زمان‌بندی‌شده و ارسال‌نشده از مسیر افزودن کنار گذاشته می‌شوند.
+- [x] بازکردن `EditTextController` native برای گرفتن عنوان task از کاربر؛ عنوان خالی پذیرفته نمی‌شود و سقف ۱۲۰ نویسه دارد.
+- [x] ذخیرهٔ فقط `accountId + chatId + messageId + user-authored title` در `DotFocusRepository`; متن و رسانهٔ پیام کپی یا snapshot نمی‌شوند.
+- [x] نمایش هشدار روشن local-only و ریسک حذف داده با پاک‌شدن app data یا uninstall، چون export/import هنوز آماده نیست.
+- [x] افزودن resource ID، controller ID، عنوان/راهنما/توضیح/پیام موفقیت و آیکن bookmark.
+- [ ] ساخت رابط Focus Desk با Now / Next / Later و کارت‌های اختصاصی؛ از UI عمومی Settings به‌عنوان محصول نهایی استفاده نشود.
+- [ ] افزودن complete/reopen، edit title/date، remove، open original message و مدیریت source unavailable.
+- [ ] اتصال Focus به dock پایین و حفظ state مستقل از Pager پوشه‌ها.
+- [ ] اجرای patch روی clone تمیز و بررسی diff/compile؛ هیچ build APK بدون اجازهٔ جداگانه اجرا نمی‌شود.
+
+**اعتبارسنجی فعلی:** anchorهای upstream برای منوی پیام، dispatch، resource ID و strings هرکدام دقیقاً یک‌بار پیدا شدند. کد patch هنوز روی clone اجرا یا کامپایل نشده و بنابراین runtime-verified نیست.
