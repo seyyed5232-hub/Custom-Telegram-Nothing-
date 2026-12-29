@@ -559,3 +559,19 @@
 - [x] ردکردن استفاده از Pager item جعلی یا replace کردن controllerهای Chats برای Focus.
 - [ ] تکمیل نقشهٔ back-stack و process restoration در MainController/NavigationController.
 - [ ] ثبت طرح نهایی مدیریت state و سپس شروع پیاده‌سازی native.
+
+
+### تکمیل نقشهٔ back، insets و lifecycle در MainController — 2026-12-29
+- `MainController.onCreateView` در حال حاضر `pagerWrap` را به‌اندازهٔ کل فضا می‌سازد و pager را داخل آن قرار می‌دهد؛ پس افزودن dock باید در همین لایهٔ root انجام شود و ارتفاع محتوای فعال را واقعاً محدود کند.
+- `checkPagerMargins()` در حالت bottom folders، هم bottom margin خود ViewPager را با `getHeaderHeight()` تنظیم می‌کند و هم margin مربوط به snackbar را روی `pagerWrap` می‌گذارد. برای Dock مستقل، این منطق legacy دیگر نباید به‌صورت ضمنی فعال بماند؛ محاسبهٔ ارتفاع dock و snackbar باید از هم تفکیک و یک‌بار اعمال شود.
+- `checkComposeWrapPaddings()`، FAB را با ارتفاع bottom folder bar و `extraBottomInsetWithoutIme` بالا می‌برد. پس از جداسازی folder bar از Dock، FAB باید فقط با ارتفاع واقعی dock + system inset جابه‌جا شود؛ Focus نیز نباید FAB ساخت پیام چت را نمایش دهد.
+- callbackهای snackbar مستقیماً translation مربوط به compose و margin مربوط به pager/bottomBar را تغییر می‌دهند. باید به یک تابع واحد محاسبهٔ bottom occupied space منتقل شوند تا Dock، snackbar و FAB هم‌زمان دوبار offset نگیرند.
+- `onPageSelected()` فعلی فقط رفتار compose و pageهای native Chats/Calls/People را مدیریت می‌کند؛ مقصد Focus باید callback مستقل داشته باشد و نباید positionهای Pager را جابه‌جا کند.
+- `onBlur()` composeWrap را می‌بندد و `onFocus()` کارهای account/notification را اجرا می‌کند. تغییر مقصد داخلی Chats ↔ Focus نباید به‌عنوان blur/focus کل MainController تلقی شود؛ این lifecycle فقط برای خروج/ورود واقعی به MainController حفظ شود.
+- `canSlideBackFrom()` gesture بازگشت را با محدودهٔ header/folder selector هماهنگ می‌کند. پس gestureهای Focus باید در محدودهٔ محتوای Focus کنترل شوند و با ناحیهٔ back edge یا folder pager مشترک نباشند.
+- تصمیم back stack: اگر Focus به پیام منبع می‌رود، ناوبری native پیام همچنان push شود؛ هنگام back، همان Focus controller و section/scroll anchor بازیابی شود. اگر MainController دوباره ساخته شد، state سبک مقصد/section/scroll anchor باید از Bundle/PMC بازیابی شود؛ اتکا به cache حافظه کافی نیست.
+- [x] تعیین نقاط اثرگذاری pager، snackbar، FAB، focus/blur و edge-back در MainController.
+- [x] تعیین اینکه تغییر مقصد داخلی نباید lifecycle کل MainController را اجرا کند.
+- [ ] طراحی و پیاده‌سازی یک تابع واحد برای محاسبهٔ فضای اشغال‌شدهٔ پایین (Dock + system inset + snackbar + IME).
+- [ ] طراحی state restoration برای Focus و Chats و بررسی account switch.
+- [ ] طراحی بصری Dock و Focus با ابزارهای طراحی متصل، سپس نگاشت به native Android.
