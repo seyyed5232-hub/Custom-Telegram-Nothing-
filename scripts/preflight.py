@@ -117,6 +117,10 @@ check("DotTimelineHomeOverlay.install(this" in patch_source
       and "setDotTimelineSelected (boolean selected)" in patch_source
       and "dotTimelineNavigationAttached && !selected" in patch_source,
       "Pinned TGX MainController patch must preserve native page attach state while Timeline is active")
+check("ensureDotTimelineCurrentPageFocused ()" in patch_source
+      and "ensureDotTimelineCurrentPageFocused();\\n    // FIXME check tdlib.isUnauthorized()" in patch_source,
+      "Native All Chats page focus must be restored after returning from Timeline")
+
 check("if (dotTimelineSelected)" in patch_source and "Lang.rtl() ? x >= width - edge : x <= edge" in patch_source,
       "Timeline drawer gesture must be limited to the RTL-aware screen edge")
 
