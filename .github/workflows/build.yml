@@ -2,13 +2,9 @@ name: Build Telegram Dot APK
 
 'on':
   workflow_dispatch:
-  push:
-    paths:
-      - 'scripts/final-crash-fix-trigger.txt'
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Telegram Dot crash-fix APK build'
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
