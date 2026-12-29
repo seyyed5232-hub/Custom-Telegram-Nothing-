@@ -269,6 +269,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/assets/icons/sticker.xml" app/src/main/res/drawable/dot_baseline_sticker_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/keyboard.xml" app/src/main/res/drawable/dot_baseline_keyboard_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/chevron_down.xml" app/src/main/res/drawable/dot_baseline_chevron_down_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/arrow_left.xml" app/src/main/res/drawable/dot_baseline_arrow_back_24.xml
           
           cp "$GITHUB_WORKSPACE/assets/icons/tick_single.xml" app/src/main/res/drawable/deproko_baseline_check_single_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/tick_double.xml" app/src/main/res/drawable/deproko_baseline_check_double_24.xml
@@ -350,6 +351,16 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
         "      if (isFailed) {\n        // TODO failure icon\n      } else if (isSending) {",
         "      if (isFailed) {\n        float dotSize = Screen.dp(4f);\n        float dotX = startX - Screen.dp(Icons.TICKS_SHIFT_X) + Screen.dp(10f);\n        float dotY = top - Screen.dp(Icons.TICKS_SHIFT_Y) + Screen.dp(10f);\n        c.drawRect(dotX, dotY, dotX + dotSize, dotY + dotSize, Paints.fillingPaint(Theme.getColor(ColorId.textNegative)));\n      } else if (isSending) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "backButton.setIcon(R.drawable.baseline_arrow_back_24, animated, false);",
+        "backButton.setIcon(R.drawable.dot_baseline_arrow_back_24, animated, false);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "backButton.setIcon(R.drawable.baseline_arrow_back_24, false, false);",
+        "backButton.setIcon(R.drawable.dot_baseline_arrow_back_24, false, false);"
     )
 ]
 
