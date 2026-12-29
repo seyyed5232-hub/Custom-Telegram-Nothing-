@@ -111,7 +111,7 @@ public final class DotNavigationRepository {
             if (anchor != null) {
               long chatId = anchor.optLong("topChatId", 0);
               int offset = anchor.optInt("offsetPx", 0);
-              if (chatId > 0) {
+              if (chatId != 0) {
                 scroll.put(chatListId, new ScrollAnchor(chatId, offset));
               }
             }
@@ -173,8 +173,8 @@ public final class DotNavigationRepository {
     public final int offsetPx;
 
     public ScrollAnchor (long topChatId, int offsetPx) {
-      if (topChatId <= 0) {
-        throw new IllegalArgumentException("A chat anchor must use a positive chat id");
+      if (topChatId == 0) {
+        throw new IllegalArgumentException("A chat anchor must use a non-zero chat id");
       }
       this.topChatId = topChatId;
       this.offsetPx = offsetPx;
