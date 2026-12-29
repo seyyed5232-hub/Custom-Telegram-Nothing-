@@ -173,6 +173,26 @@ patches = [
         "    if (sound != null) {\n      channel.setSound(sound.isEmpty() ? null : Uri.parse(sound), null);\n    }",
         "    if (sound != null) {\n      channel.setSound(sound.isEmpty() ? null : Uri.parse(sound), null);\n    } else {\n      // New channels use Dot's notification sound when the asset is installed.\n      // Existing Android channel choices and explicit custom URIs are left untouched.\n      Context context = UI.getAppContext();\n      int dotSound = context.getResources().getIdentifier(\"dot_mech_notify\", \"raw\", context.getPackageName());\n      if (dotSound != 0) {\n        channel.setSound(Uri.parse(\"android.resource://\" + context.getPackageName() + \"/\" + dotSound), null);\n      }\n    }"
     ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+        "  private OverlayButtonWrap composeWrap;\n",
+        "  private OverlayButtonWrap composeWrap;\n  private DotTimelineHomeOverlay dotTimelineHomeOverlay;\n  private boolean dotTimelineSelected;\n  private boolean dotTimelineNavigationAttached;\n"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+        "  protected View onCreateView (Context context) {\n    initPagerSections();\n    return super.onCreateView(context);\n  }",
+        "  protected View onCreateView (Context context) {\n    initPagerSections();\n    View view = super.onCreateView(context);\n    dotTimelineHomeOverlay = DotTimelineHomeOverlay.install(this, (FrameLayoutFix) view, mainWrap, composeWrap);\n    return view;\n  }"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+        "  @Override\n  protected void onBottomInsetChanged (int extraBottomInset, int extraBottomInsetWithoutIme, boolean isImeInset) {",
+        "  @Override\n  public void onAttachStateChanged (NavigationController navigation, boolean isAttached) {\n    dotTimelineNavigationAttached = isAttached;\n    super.onAttachStateChanged(navigation, isAttached && !dotTimelineSelected);\n  }\n\n  public void setDotTimelineSelected (boolean selected) {\n    if (dotTimelineSelected == selected) return;\n    dotTimelineSelected = selected;\n    super.onAttachStateChanged(navigationController(), dotTimelineNavigationAttached && !selected);\n  }\n\n  @Override\n  protected void onBottomInsetChanged (int extraBottomInset, int extraBottomInsetWithoutIme, boolean isImeInset) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+        "  public void destroy () {\n    super.destroy();",
+        "  public void destroy () {\n    if (dotTimelineHomeOverlay != null) {\n      dotTimelineHomeOverlay.destroy();\n      dotTimelineHomeOverlay = null;\n    }\n    super.destroy();"
+    ),
 ]
 
 for filename, old, new in patches:
