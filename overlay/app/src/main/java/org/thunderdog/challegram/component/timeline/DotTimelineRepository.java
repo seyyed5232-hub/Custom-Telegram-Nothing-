@@ -216,10 +216,30 @@ public final class DotTimelineRepository {
     Set<Long> present = new HashSet<>();
 
     for (TdApi.Chat chat : chats) {
-      if (chat == null || chat.id == 0L || chat.unreadCount <= 0) {
+      if (chat == null || chat.id == 0L) {
         continue;
       }
+      TdApi.Chat currentChat = tdlib.chat(chat.id);
+      if (currentChat != null) {
+        chat = currentChat;
+      }
       present.add(chat.id);
+      if (chat.unreadCount <= 0) {
+        // A loaded chat with an explicit zero-unread update is authoritative
+        // even while another list is still paging; remove its stale rows now.
+        activeChats.remove(chat.id);
+        chatVersions.remove(chat.id);
+        pendingChatIds.remove(chat.id);
+        incompleteChatIds.remove(chat.id);
+        messagesByChat.remove(chat.id);
+        olderHistoryByChat.remove(chat.id);
+        CancellationSignal readSignal = requestSignals.remove(chat.id);
+        if (readSignal != null) {
+          readSignal.cancel();
+        }
+        requestTokens.remove(chat.id);
+        continue;
+      }
       activeChats.put(chat.id, chat);
 
       ChatVersion version = new ChatVersion(chat);
