@@ -1,5 +1,7 @@
 package org.thunderdog.challegram.component.timeline;
 
+import android.os.CancellationSignal;
+
 import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.telegram.Tdlib;
 
@@ -49,6 +51,7 @@ public final class DotTimelineRepository {
   private final Map<Long, TdApi.Chat> activeChats = new HashMap<>();
   private final Map<Long, ChatVersion> chatVersions = new HashMap<>();
   private final Map<Long, Long> requestTokens = new HashMap<>();
+  private final Map<Long, CancellationSignal> requestSignals = new HashMap<>();
   private final Map<Long, List<DotTimelineSnapshot.Entry>> messagesByChat = new HashMap<>();
   private final Set<Long> pendingChatIds = new HashSet<>();
   private final Set<Long> incompleteChatIds = new HashSet<>();
@@ -110,6 +113,10 @@ public final class DotTimelineRepository {
     active = false;
     chatCollector.close();
     requestTokens.clear();
+    for (CancellationSignal signal : requestSignals.values()) {
+      signal.cancel();
+    }
+    requestSignals.clear();
     activeChats.clear();
     chatVersions.clear();
     messagesByChat.clear();
@@ -139,15 +146,22 @@ public final class DotTimelineRepository {
         chatVersions.put(chat.id, version);
         long token = ++nextRequestToken;
         requestTokens.put(chat.id, token);
+        CancellationSignal previousSignal = requestSignals.remove(chat.id);
+        if (previousSignal != null) {
+          previousSignal.cancel();
+        }
+        CancellationSignal signal = new CancellationSignal();
+        requestSignals.put(chat.id, signal);
         pendingChatIds.add(chat.id);
         incompleteChatIds.remove(chat.id);
         messagesByChat.remove(chat.id);
 
-        historyLoader.load(chat, (chatId, messages, historyComplete, failure) -> {
+        historyLoader.load(chat, signal, (chatId, messages, historyComplete, failure) -> {
           Long currentToken = requestTokens.get(chatId);
           if (!active || currentToken == null || currentToken != token) {
             return;
           }
+          requestSignals.remove(chatId);
           pendingChatIds.remove(chatId);
           if (historyComplete) {
             ArrayList<DotTimelineSnapshot.Entry> entries = new ArrayList<>(messages.size());
@@ -172,6 +186,10 @@ public final class DotTimelineRepository {
         pendingChatIds.remove(existingChatId);
         incompleteChatIds.remove(existingChatId);
         messagesByChat.remove(existingChatId);
+        CancellationSignal signal = requestSignals.remove(existingChatId);
+        if (signal != null) {
+          signal.cancel();
+        }
         requestTokens.remove(existingChatId);
       }
     }
