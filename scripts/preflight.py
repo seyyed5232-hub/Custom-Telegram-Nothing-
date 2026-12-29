@@ -62,9 +62,10 @@ timeline_chat_lists = timeline_dir / "DotTimelineChatListSource.java"
 timeline_chat_collector = timeline_dir / "DotTimelineChatCollector.java"
 timeline_history_loader = timeline_dir / "DotTimelineUnreadHistoryLoader.java"
 timeline_repository = timeline_dir / "DotTimelineRepository.java"
+timeline_swipe_executor = timeline_dir / "DotTimelineSwipeReadExecutor.java"
 timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
-for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_read_test, timeline_snapshot_test):
+for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
@@ -96,6 +97,21 @@ check("DotTimelineChatListSource.java" in build, "Dot Timeline chat-list source 
 check("DotTimelineChatCollector.java" in build, "Dot Timeline chat collector is not installed by build workflow")
 check("DotTimelineUnreadHistoryLoader.java" in build, "Dot Timeline unread history loader is not installed by build workflow")
 check("DotTimelineRepository.java" in build, "Dot Timeline repository is not installed by build workflow")
+check("DotTimelineSwipeReadExecutor.java" in build, "Dot Timeline Swipe-Read executor is not installed by build workflow")
+
+swipe_executor_source = timeline_swipe_executor.read_text(encoding="utf-8") if timeline_swipe_executor.is_file() else ""
+check("new TdApi.ViewMessages" in swipe_executor_source
+      and "new TdApi.MessageSourceChatList()" in swipe_executor_source,
+      "Timeline Swipe-Read must use TDLib's native ViewMessages API with chat-list source")
+check("unreadRangeComplete" in swipe_executor_source and "currentChat.lastReadInboxMessageId" in swipe_executor_source,
+      "Timeline Swipe-Read must require a complete range and revalidate the read marker")
+check("DotTimelineReadPlan.evaluate" in swipe_executor_source
+      and "messageId <= selectedMessageId" in swipe_executor_source,
+      "Timeline Swipe-Read must calculate and send only the selected and older unread messages")
+check("public void swipeRead(" in repository_source
+      and "swipeReadExecutor.execute(" in repository_source,
+      "Timeline repository must expose guarded Swipe-Read for a complete chat history")
+
 
 repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_repository.is_file() else ""
 check("new DotTimelineChatCollector(tdlib)" in repository_source
