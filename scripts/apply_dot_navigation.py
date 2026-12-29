@@ -55,7 +55,7 @@ methods = '''
     String scrollAnchorTaskId = dotNavigationState != null ? dotNavigationState.scrollAnchorTaskId : "";
     dotNavigationState = new org.thunderdog.challegram.dot.DotNavigationRepository.State(
       tdlib.id(),
-      org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS,
+      dotActiveDestination,
       selectedChatListId,
       filters,
       scroll,
