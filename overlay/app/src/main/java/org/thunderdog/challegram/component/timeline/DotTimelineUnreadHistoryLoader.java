@@ -31,7 +31,7 @@ public final class DotTimelineUnreadHistoryLoader {
   }
 
   public interface Callback {
-    void onResult(long chatId, List<TdApi.Message> messages, boolean complete, Failure failure);
+    void onResult(long chatId, List<TdApi.Message> messages, boolean complete, boolean hasOlderHistory, Failure failure);
   }
 
   private static final int PAGE_SIZE = 100;
@@ -62,23 +62,23 @@ public final class DotTimelineUnreadHistoryLoader {
 
   private void loadOnTdlibThread(TdApi.Chat chat, CancellationSignal cancellationSignal, Callback callback) {
     if (cancellationSignal.isCanceled()) {
-      callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, Failure.CANCELLED);
+      callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, false, Failure.CANCELLED);
       return;
     }
     if (chat == null || chat.id == 0L) {
-      callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);
+      callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, false, Failure.INVALID_CHAT);
       return;
     }
     if (chat.type == null) {
-      callback.onResult(chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);
+      callback.onResult(chat.id, Collections.emptyList(), false, false, Failure.INVALID_CHAT);
       return;
     }
     if (chat.type.getConstructor() == TdApi.ChatTypeSecret.CONSTRUCTOR) {
-      callback.onResult(chat.id, Collections.emptyList(), false, Failure.SECRET_CHAT_UNSUPPORTED);
+      callback.onResult(chat.id, Collections.emptyList(), false, false, Failure.SECRET_CHAT_UNSUPPORTED);
       return;
     }
     if (chat.unreadCount <= 0) {
-      callback.onResult(chat.id, Collections.emptyList(), true, Failure.NONE);
+      callback.onResult(chat.id, Collections.emptyList(), true, chat.lastReadInboxMessageId > 0L, Failure.NONE);
       return;
     }
 
@@ -109,30 +109,30 @@ public final class DotTimelineUnreadHistoryLoader {
 
     void fetch(long fromMessageId) {
       if (cancellationSignal.isCanceled()) {
-        finish(false, Failure.CANCELLED);
+        finish(false, false, Failure.CANCELLED);
         return;
       }
       if (++pageCount > MAX_PAGES) {
-        finish(false, Failure.PAGE_LIMIT_REACHED);
+        finish(false, false, Failure.PAGE_LIMIT_REACHED);
         return;
       }
 
       tdlib.send(new TdApi.GetChatHistory(chatId, fromMessageId, 0, PAGE_SIZE, false),
           (TdApi.Messages page, TdApi.Error error) -> {
             if (cancellationSignal.isCanceled()) {
-              finish(false, Failure.CANCELLED);
+              finish(false, false, Failure.CANCELLED);
               return;
             }
             if (error != null) {
-              finish(false, Failure.TD_API_ERROR);
+              finish(false, false, Failure.TD_API_ERROR);
               return;
             }
             if (page == null || page.messages == null) {
-              finish(false, Failure.INVALID_HISTORY_RESPONSE);
+              finish(false, false, Failure.INVALID_HISTORY_RESPONSE);
               return;
             }
             if (page.messages.length == 0) {
-              finish(false, Failure.HISTORY_ENDED_BEFORE_UNREAD_RANGE);
+              finish(false, false, Failure.HISTORY_ENDED_BEFORE_UNREAD_RANGE);
               return;
             }
 
@@ -140,14 +140,14 @@ public final class DotTimelineUnreadHistoryLoader {
             boolean crossedReadMarker = false;
             for (TdApi.Message message : page.messages) {
               if (message == null || message.chatId != chatId) {
-                finish(false, Failure.INVALID_HISTORY_RESPONSE);
+                finish(false, false, Failure.INVALID_HISTORY_RESPONSE);
                 return;
               }
               // Locally pending outgoing messages may have non-positive ids;
               // they are not inbox-unread messages and cannot be pagination cursors.
               if (message.id <= 0L) {
                 if (!message.isOutgoing) {
-                  finish(false, Failure.INVALID_HISTORY_RESPONSE);
+                  finish(false, false, Failure.INVALID_HISTORY_RESPONSE);
                   return;
                 }
                 continue;
@@ -161,22 +161,21 @@ public final class DotTimelineUnreadHistoryLoader {
             }
 
             if (unreadMessages.size() > expectedUnreadCount) {
-              finish(false, Failure.CHAT_STATE_CHANGED);
+              finish(false, false, Failure.CHAT_STATE_CHANGED);
               return;
             }
             if (unreadMessages.size() == expectedUnreadCount) {
-              boolean stateIsCurrent = validateCurrentChatState();
-              finish(stateIsCurrent, stateIsCurrent ? Failure.NONE : Failure.CHAT_STATE_CHANGED);
+              probeOlderHistory();
               return;
             }
             if (crossedReadMarker) {
-              finish(false, Failure.HISTORY_ENDED_BEFORE_UNREAD_RANGE);
+              finish(false, false, Failure.HISTORY_ENDED_BEFORE_UNREAD_RANGE);
               return;
             }
             if (oldestMessageId == Long.MAX_VALUE
                 || (fromMessageId != 0L && oldestMessageId >= fromMessageId)
                 || oldestMessageId == previousCursor) {
-              finish(false, Failure.HISTORY_DID_NOT_ADVANCE);
+              finish(false, false, Failure.HISTORY_DID_NOT_ADVANCE);
               return;
             }
 
@@ -193,14 +192,53 @@ public final class DotTimelineUnreadHistoryLoader {
           && (current.lastMessage == null ? 0L : current.lastMessage.id) == latestMessageId;
     }
 
-    void finish(boolean complete, Failure failure) {
+    void probeOlderHistory() {
+      if (cancellationSignal.isCanceled()) {
+        finish(false, false, Failure.CANCELLED);
+        return;
+      }
+      long oldestUnreadId = Long.MAX_VALUE;
+      for (TdApi.Message message : unreadMessages) {
+        oldestUnreadId = Math.min(oldestUnreadId, message.id);
+      }
+      if (readMarker > 0L) {
+        boolean stateIsCurrent = validateCurrentChatState();
+        finish(stateIsCurrent, true, stateIsCurrent ? Failure.NONE : Failure.CHAT_STATE_CHANGED);
+        return;
+      }
+      tdlib.send(new TdApi.GetChatHistory(chatId, oldestUnreadId, -1, 2, false),
+          (TdApi.Messages page, TdApi.Error error) -> {
+            if (cancellationSignal.isCanceled()) {
+              finish(false, false, Failure.CANCELLED);
+              return;
+            }
+            // This probe only classifies feedback; a failed probe is treated
+            // conservatively as "older history may exist" and does not make
+            // an otherwise complete unread range unsafe to read.
+            boolean hasOlderHistory = error != null;
+            if (page != null && page.messages != null) {
+              for (TdApi.Message message : page.messages) {
+                if (message != null && message.chatId == chatId && message.id > 0L
+                    && message.id < oldestUnreadId) {
+                  hasOlderHistory = true;
+                  break;
+                }
+              }
+            }
+            boolean stateIsCurrent = validateCurrentChatState();
+            finish(stateIsCurrent, hasOlderHistory,
+                stateIsCurrent ? Failure.NONE : Failure.CHAT_STATE_CHANGED);
+          });
+    }
+
+    void finish(boolean complete, boolean hasOlderHistory, Failure failure) {
       if (complete) {
         unreadMessages.sort((left, right) -> Long.compare(right.id, left.id));
         callback.onResult(chatId, Collections.unmodifiableList(new ArrayList<>(unreadMessages)),
-            true, Failure.NONE);
+            true, hasOlderHistory, Failure.NONE);
       } else {
         callback.onResult(chatId, Collections.unmodifiableList(new ArrayList<>(unreadMessages)),
-            false, failure);
+            false, hasOlderHistory, failure);
       }
     }
   }
