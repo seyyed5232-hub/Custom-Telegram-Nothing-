@@ -888,4 +888,15 @@ replace_once(main,
     if (!inSearchMode()) {
 ''', "keep dock selection aligned with chat pager")
 
+replace_once(main,
+'''    if (!inSearchMode()) {
+      composeWrap.show();
+    }
+''',
+'''    if (dotActiveDestination != org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_FOCUS &&
+        !inSearchMode()) {
+      composeWrap.show();
+    }
+''', "prevent chat compose button appearing over Focus")
+
 print("Dot navigation snapshot integration applied to MainController and ChatsController.")
