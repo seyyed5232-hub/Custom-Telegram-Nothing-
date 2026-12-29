@@ -154,7 +154,8 @@ if timeline_controller.is_file():
     check("size.width * size.height" in controller_source
           and "smallest.photo" in controller_source,
           "Timeline photo thumbnails must choose the smallest available PhotoSize")
-    check("item.isSecret() || item.isViewOnce()" in controller_source,
+    check("message.selfDestructType.getConstructor() == TdApi.MessageSelfDestructTypeImmediately.CONSTRUCTOR" in controller_source
+          and "private ImageFile timelineThumbnail(TdApi.Message message)" in controller_source,
           "Timeline must not expose view-once media in inline thumbnails")
     check("MediaItem.valueOf(context(), tdlib, message)" in controller_source
           and "MediaViewController.openWithStack(this, stack, null, null, true)" in controller_source,
