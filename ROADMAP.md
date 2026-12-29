@@ -628,3 +628,5 @@
 - مسیر thumbnail به فایل thumbnail مستقل TDLib تغییر کرد: برای عکس کوچک‌ترین PhotoSize و برای ویدئو، انیمیشن، سند و ویدئوی گرد، فایل Thumbnail خود رسانه استفاده می‌شود. ImageFile با اندازه‌ی 156dp و cancellation فعال به ImageReceiver داده می‌شود.
 - پیام‌های View-once به‌صورت مستقل از نوع محتوا thumbnail ندارند؛ این شرط بر اساس selfDestructType نیز اعمال می‌شود. دیگر برای thumbnail از MediaItem.getThumbImageFile() استفاده نمی‌شود.
 - Preflight بررسی می‌کند که مسیر Timeline فاقد getThumbImageFile/downloadAutomatically باشد و کوچک‌ترین PhotoSize را انتخاب کند. هنوز دانلود واقعی، لغو درخواست هنگام scroll و مصرف داده روی دستگاه آزمایش نشده است.
+
+- تکمیل چرخه‌ی عمر thumbnail: با خروج ردیف از viewport، درخواست ImageReceiver فوراً با requestFile(null) لغو می‌شود؛ ImageFile کوچک همان ردیف نگه داشته می‌شود تا در صورت بازگشت ردیف به viewport دوباره درخواست شود. هنگام recycle و dispose مرجع فایل پاک می‌شود و در dispose خود receiver نیز destroy می‌شود. کنترل‌های Preflight برای لغو/بازیابی اضافه شدند.
