@@ -539,7 +539,6 @@ public final class DotTimelineController extends ViewController<Void> {
     private final int slop = ViewConfiguration.get(context()).getScaledTouchSlop();
     private float downX;
     private float downY;
-    private float lastX;
     private View target;
     private boolean horizontal;
 
@@ -547,7 +546,7 @@ public final class DotTimelineController extends ViewController<Void> {
     public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent event) {
       switch (event.getActionMasked()) {
         case MotionEvent.ACTION_DOWN:
-          downX = lastX = event.getX();
+          downX = event.getX();
           downY = event.getY();
           int edge = dp(24);
           boolean drawerEdge = Lang.rtl()
@@ -562,9 +561,22 @@ public final class DotTimelineController extends ViewController<Void> {
             float dy = event.getY() - downY;
             if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.25f) {
               horizontal = true;
-              rv.getParent().requestDisallowInterceptTouchEvent(true);
+              if (rv.getParent() != null) {
+                rv.getParent().requestDisallowInterceptTouchEvent(true);
+              }
               return true;
             }
+          }
+          return horizontal;
+        case MotionEvent.ACTION_UP:
+        case MotionEvent.ACTION_CANCEL:
+          if (!horizontal) {
+            target = null;
+          }
+          return horizontal;
+        case MotionEvent.ACTION_POINTER_DOWN:
+          if (!horizontal) {
+            target = null;
           }
           return horizontal;
         default:
@@ -578,7 +590,6 @@ public final class DotTimelineController extends ViewController<Void> {
         float dx = event.getX() - downX;
         target.setTranslationX(dx);
         target.setAlpha(Math.max(0.35f, 1f - Math.abs(dx) / Math.max(1f, target.getWidth())));
-        lastX = event.getX();
       } else if ((event.getActionMasked() == MotionEvent.ACTION_UP
           || event.getActionMasked() == MotionEvent.ACTION_CANCEL) && horizontal) {
         float dx = event.getX() - downX;
