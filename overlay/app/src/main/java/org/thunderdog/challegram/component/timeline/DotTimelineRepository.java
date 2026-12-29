@@ -1,0 +1,196 @@
+package org.thunderdog.challegram.component.timeline;
+
+import org.drinkless.tdlib.TdApi;
+import org.thunderdog.challegram.telegram.Tdlib;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Joins the live unread-chat collector with per-chat unread-history loading.
+ * It never opens a chat, attaches a message viewport, or marks messages read.
+ *
+ * Listener callbacks are delivered on TDLib's thread. UI consumers must post
+ * rendering work to the main thread. Incomplete chats are exposed separately
+ * and must not be offered to Swipe-Read.
+ */
+public final class DotTimelineRepository {
+  public interface Listener {
+    void onSnapshot(DotTimelineSnapshot snapshot, boolean complete, Set<Long> incompleteChatIds);
+  }
+
+  private static final class ChatVersion {
+    final int unreadCount;
+    final long readMarker;
+    final long latestMessageId;
+
+    ChatVersion(TdApi.Chat chat) {
+      unreadCount = chat.unreadCount;
+      readMarker = chat.lastReadInboxMessageId;
+      latestMessageId = chat.lastMessage == null ? 0L : chat.lastMessage.id;
+    }
+
+    boolean matches(ChatVersion other) {
+      return other != null
+          && unreadCount == other.unreadCount
+          && readMarker == other.readMarker
+          && latestMessageId == other.latestMessageId;
+    }
+  }
+
+  private final Tdlib tdlib;
+  private final DotTimelineChatCollector chatCollector;
+  private final DotTimelineUnreadHistoryLoader historyLoader;
+  private final Map<Long, TdApi.Chat> activeChats = new HashMap<>();
+  private final Map<Long, ChatVersion> chatVersions = new HashMap<>();
+  private final Map<Long, Long> requestTokens = new HashMap<>();
+  private final Map<Long, List<DotTimelineSnapshot.Entry>> messagesByChat = new HashMap<>();
+  private final Set<Long> pendingChatIds = new HashSet<>();
+  private final Set<Long> incompleteChatIds = new HashSet<>();
+  private final Set<DotTimelineSnapshot.Key> dismissed = new HashSet<>();
+
+  private Listener listener;
+  private boolean active;
+  private boolean chatListsComplete;
+  private long nextRequestToken;
+
+  public DotTimelineRepository(Tdlib tdlib) {
+    if (tdlib == null) {
+      throw new IllegalArgumentException("tdlib is required");
+    }
+    this.tdlib = tdlib;
+    this.chatCollector = new DotTimelineChatCollector(tdlib);
+    this.historyLoader = new DotTimelineUnreadHistoryLoader(tdlib);
+  }
+
+  public void start(Listener listener) {
+    if (listener == null) {
+      throw new IllegalArgumentException("listener is required");
+    }
+    tdlib.runOnTdlibThread(() -> {
+      closeOnTdlibThread();
+      active = true;
+      this.listener = listener;
+      chatCollector.start(this::onChatsChanged);
+    });
+  }
+
+  public void close() {
+    tdlib.runOnTdlibThread(this::closeOnTdlibThread);
+  }
+
+  /** Locally hides one message from Timeline without invoking any TDLib read API. */
+  public void dismiss(long chatId, long messageId) {
+    tdlib.runOnTdlibThread(() -> {
+      if (!active || chatId == 0L || messageId <= 0L) {
+        return;
+      }
+      dismissed.add(new DotTimelineSnapshot.Key(chatId, messageId));
+      publish();
+    });
+  }
+
+  /** Retries chats whose history fetch was incomplete, for example after a network error. */
+  public void refresh() {
+    tdlib.runOnTdlibThread(() -> {
+      if (!active) {
+        return;
+      }
+      chatVersions.clear();
+      onChatsChanged(new ArrayList<>(activeChats.values()), chatListsComplete);
+    });
+  }
+
+  private void closeOnTdlibThread() {
+    active = false;
+    chatCollector.close();
+    for (Long chatId : new ArrayList<>(pendingChatIds)) {
+      requestTokens.put(chatId, ++nextRequestToken);
+    }
+    activeChats.clear();
+    chatVersions.clear();
+    messagesByChat.clear();
+    pendingChatIds.clear();
+    incompleteChatIds.clear();
+    chatListsComplete = false;
+    listener = null;
+  }
+
+  private void onChatsChanged(List<TdApi.Chat> chats, boolean complete) {
+    if (!active) {
+      return;
+    }
+    chatListsComplete = complete;
+    Set<Long> present = new HashSet<>();
+
+    for (TdApi.Chat chat : chats) {
+      if (chat == null || chat.id == 0L || chat.unreadCount <= 0) {
+        continue;
+      }
+      present.add(chat.id);
+      activeChats.put(chat.id, chat);
+
+      ChatVersion version = new ChatVersion(chat);
+      ChatVersion previous = chatVersions.get(chat.id);
+      if (!version.matches(previous)) {
+        chatVersions.put(chat.id, version);
+        long token = ++nextRequestToken;
+        requestTokens.put(chat.id, token);
+        pendingChatIds.add(chat.id);
+        incompleteChatIds.remove(chat.id);
+        messagesByChat.remove(chat.id);
+
+        historyLoader.load(chat, (chatId, messages, historyComplete, failure) -> {
+          Long currentToken = requestTokens.get(chatId);
+          if (!active || currentToken == null || currentToken != token) {
+            return;
+          }
+          pendingChatIds.remove(chatId);
+          if (historyComplete) {
+            ArrayList<DotTimelineSnapshot.Entry> entries = new ArrayList<>(messages.size());
+            for (TdApi.Message message : messages) {
+              entries.add(new DotTimelineSnapshot.Entry(chatId, message.id, message.date, message));
+            }
+            messagesByChat.put(chatId, entries);
+            incompleteChatIds.remove(chatId);
+          } else {
+            messagesByChat.remove(chatId);
+            incompleteChatIds.add(chatId);
+          }
+          publish();
+        });
+      }
+    }
+
+    for (Long existingChatId : new ArrayList<>(activeChats.keySet())) {
+      if (!present.contains(existingChatId)) {
+        activeChats.remove(existingChatId);
+        chatVersions.remove(existingChatId);
+        pendingChatIds.remove(existingChatId);
+        incompleteChatIds.remove(existingChatId);
+        messagesByChat.remove(existingChatId);
+        requestTokens.put(existingChatId, ++nextRequestToken);
+      }
+    }
+    publish();
+  }
+
+  private void publish() {
+    if (!active || listener == null) {
+      return;
+    }
+    ArrayList<DotTimelineSnapshot.Entry> entries = new ArrayList<>();
+    for (List<DotTimelineSnapshot.Entry> chatEntries : messagesByChat.values()) {
+      entries.addAll(chatEntries);
+    }
+    DotTimelineSnapshot snapshot = DotTimelineSnapshot.create(entries, dismissed);
+    boolean complete = chatListsComplete && pendingChatIds.isEmpty() && incompleteChatIds.isEmpty();
+    listener.onSnapshot(snapshot, complete,
+        Collections.unmodifiableSet(new HashSet<>(incompleteChatIds)));
+  }
+}
