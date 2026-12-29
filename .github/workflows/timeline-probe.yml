@@ -7,7 +7,7 @@ on:
       - 'spike/timeline/android-harness/**'
       - '.github/workflows/timeline-probe.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -29,9 +29,12 @@ jobs:
       - name: Build standalone probe only
         working-directory: spike/timeline/android-harness
         run: gradle :app:assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dot-timeline-gesture-probe
-          path: spike/timeline/android-harness/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
+      - name: Publish APK to the probe branch
+        run: |
+          mkdir -p spike/timeline/downloads
+          cp spike/timeline/android-harness/app/build/outputs/apk/debug/app-debug.apk spike/timeline/downloads/dot-timeline-gesture-probe.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add spike/timeline/downloads/dot-timeline-gesture-probe.apk
+          git commit -m "Publish standalone Timeline gesture probe APK"
+          git push
