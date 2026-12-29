@@ -82,7 +82,7 @@ Findings:
 
 The pure Java arbitration core was compiled with `javac -Xlint:all -Werror` and its
 executable regression suite completed successfully:
-`PASS: 14 gesture arbitration assertions/groups`.
+`PASS: 21 gesture arbitration assertions`.
 
 This result covers only the platform-neutral arbitration model. It does not prove
 Android ViewGroup interception, Drawer integration, RecyclerView nested scrolling,
