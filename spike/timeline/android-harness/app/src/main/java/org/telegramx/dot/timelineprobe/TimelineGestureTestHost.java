@@ -44,7 +44,7 @@ public final class TimelineGestureTestHost extends FrameLayout {
     card.setTextSize(20f);
     card.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
     card.setGravity(Gravity.CENTER);
-    card.setText("TIMELINE GESTURE PROBE\n\nSwipe ← / →\nVertical drag = scroll\nLong press = native-preview placeholder");
+    card.setText("TIMELINE GESTURE PROBE\n\nSwipe ← / →\nVertical drag = scroll\nLong press = native-preview placeholder\n\nScroll this card vertically. Vertical movement must never commit a read/remove action.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.\n\nVertical scroll test content.");
     card.setBackgroundColor(0xFF171717);
     card.setClickable(true);
     card.setLongClickable(true);
@@ -54,7 +54,12 @@ public final class TimelineGestureTestHost extends FrameLayout {
       show("Long press owner: " + update.state + "\nNo read action");
       return true;
     });
-    addView(card, new FrameLayout.LayoutParams(
+    ScrollView scrollView = new ScrollView(context);
+    scrollView.setFillViewport(true);
+    scrollView.addView(card, new ScrollView.LayoutParams(
+        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
+    ));
+    addView(scrollView, new FrameLayout.LayoutParams(
         LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT
     ));
 
@@ -63,7 +68,8 @@ public final class TimelineGestureTestHost extends FrameLayout {
     status.setTextSize(12f);
     status.setPadding(dp(12), dp(8), dp(12), dp(8));
     status.setBackgroundColor(0xCC000000);
-    status.setText("Ready · LTR · no Telegram data");\n    status.setClickable(true);
+    status.setText("Ready · LTR · no Telegram data");
+    status.setClickable(true);
     FrameLayout.LayoutParams statusParams = new FrameLayout.LayoutParams(
         LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START
     );
