@@ -48,6 +48,7 @@ public final class DotTimelineRepository {
   private final Tdlib tdlib;
   private final DotTimelineChatCollector chatCollector;
   private final DotTimelineUnreadHistoryLoader historyLoader;
+  private final DotTimelineSwipeReadExecutor swipeReadExecutor;
   private final Map<Long, TdApi.Chat> activeChats = new HashMap<>();
   private final Map<Long, ChatVersion> chatVersions = new HashMap<>();
   private final Map<Long, Long> requestTokens = new HashMap<>();
@@ -69,6 +70,7 @@ public final class DotTimelineRepository {
     this.tdlib = tdlib;
     this.chatCollector = new DotTimelineChatCollector(tdlib);
     this.historyLoader = new DotTimelineUnreadHistoryLoader(tdlib);
+    this.swipeReadExecutor = new DotTimelineSwipeReadExecutor(tdlib);
   }
 
   public void start(Listener listener) {
@@ -95,6 +97,39 @@ public final class DotTimelineRepository {
       }
       dismissed.add(new DotTimelineSnapshot.Key(chatId, messageId));
       publish();
+    });
+  }
+
+  /**
+   * Marks the selected unread message read using TDLib's native per-chat read marker.
+   * hasOlderHistory must describe actual history before the oldest unread item; it is
+   * used only for the user-facing feedback classification.
+   */
+  public void swipeRead(long chatId, long messageId, boolean hasOlderHistory,
+                        DotTimelineSwipeReadExecutor.Callback callback) {
+    if (callback == null) {
+      throw new IllegalArgumentException("callback is required");
+    }
+    tdlib.runOnTdlibThread(() -> {
+      if (!active || pendingChatIds.contains(chatId) || incompleteChatIds.contains(chatId)) {
+        callback.onResult(null, false, DotTimelineSwipeReadExecutor.Failure.INCOMPLETE_UNREAD_RANGE);
+        return;
+      }
+      TdApi.Chat chat = activeChats.get(chatId);
+      List<DotTimelineSnapshot.Entry> entries = messagesByChat.get(chatId);
+      if (chat == null || entries == null) {
+        callback.onResult(null, false, DotTimelineSwipeReadExecutor.Failure.INVALID_CHAT);
+        return;
+      }
+      ArrayList<TdApi.Message> messages = new ArrayList<>(entries.size());
+      for (DotTimelineSnapshot.Entry entry : entries) {
+        if (!(entry.message instanceof TdApi.Message)) {
+          callback.onResult(null, false, DotTimelineSwipeReadExecutor.Failure.INVALID_UNREAD_RANGE);
+          return;
+        }
+        messages.add((TdApi.Message) entry.message);
+      }
+      swipeReadExecutor.execute(chat, messages, true, hasOlderHistory, messageId, callback);
     });
   }
 
