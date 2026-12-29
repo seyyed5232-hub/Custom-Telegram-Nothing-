@@ -201,11 +201,8 @@ public final class DotTimelineUnreadHistoryLoader {
       for (TdApi.Message message : unreadMessages) {
         oldestUnreadId = Math.min(oldestUnreadId, message.id);
       }
-      if (readMarker > 0L) {
-        boolean stateIsCurrent = validateCurrentChatState();
-        finish(stateIsCurrent, true, stateIsCurrent ? Failure.NONE : Failure.CHAT_STATE_CHANGED);
-        return;
-      }
+      // Probe the actual history for every read-marker value. A positive marker
+      // alone is not proof that an older message still exists (it may be deleted).
       tdlib.send(new TdApi.GetChatHistory(chatId, oldestUnreadId, 0, 2, false),
           (TdApi.Messages page, TdApi.Error error) -> {
             if (cancellationSignal.isCanceled()) {
