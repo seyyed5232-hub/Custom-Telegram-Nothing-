@@ -630,3 +630,5 @@
 - Preflight بررسی می‌کند که مسیر Timeline فاقد getThumbImageFile/downloadAutomatically باشد و کوچک‌ترین PhotoSize را انتخاب کند. هنوز دانلود واقعی، لغو درخواست هنگام scroll و مصرف داده روی دستگاه آزمایش نشده است.
 
 - تکمیل چرخه‌ی عمر thumbnail: با خروج ردیف از viewport، درخواست ImageReceiver فوراً با requestFile(null) لغو می‌شود؛ ImageFile کوچک همان ردیف نگه داشته می‌شود تا در صورت بازگشت ردیف به viewport دوباره درخواست شود. هنگام recycle و dispose مرجع فایل پاک می‌شود و در dispose خود receiver نیز destroy می‌شود. کنترل‌های Preflight برای لغو/بازیابی اضافه شدند.
+
+- بازبینی نهایی این چرخه، مسیر بدون thumbnail را هم پوشش داد: مرجع ImageFile قبلی پاک می‌شود تا holder بازیافت‌شده تصویر پیام قبلی را دوباره درخواست نکند. توکن قدیمی Preflight مربوط به MediaItem.getThumbImageFile نیز حذف و با پیاده‌سازی فعلی هماهنگ شد.
