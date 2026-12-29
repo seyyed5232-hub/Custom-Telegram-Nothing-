@@ -304,7 +304,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineChatCollector.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineChatCollector.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineUnreadHistoryLoader.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineUnreadHistoryLoader.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineRepository.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineRepository.java
-          echo "Dot Timeline read-only repository and core models installed"
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineSwipeReadExecutor.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineSwipeReadExecutor.java
+          echo "Dot Timeline repository, guarded Swipe-Read executor, and core models installed"
 
       - name: Write local.properties and fixed signing configuration
         working-directory: TGX
