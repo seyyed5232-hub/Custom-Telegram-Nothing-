@@ -125,7 +125,7 @@ if timeline_controller.is_file():
         "TdApi.MessageDocument",
         "TdApi.MessageVideoNote",
         "getReceiver().setNeedProgress()",
-        "getReceiver().setProgress(0f)",
+        "receiver.setProgress(0f)",
         "thumbPlaceholder.setColor(0xff242424)",
         "mediaThumb.setBackground(thumbPlaceholder)",
         "پیش‌نمایش رسانه",
