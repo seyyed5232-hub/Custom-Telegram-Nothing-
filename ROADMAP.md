@@ -381,3 +381,64 @@
 - منوی پیام برای نمایش metadata و reactionها مسیرهای متفاوت دارد؛ اکشن Dot باید در هر دو مسیر عادی و More قابل دسترسی باشد یا با تصمیم طراحی آگاهانه در یکی از آن‌ها قرار گیرد. رفتار برای پیام‌های sponsored و پیام‌های غیرقابل‌ذخیره باید جداگانه رعایت شود.
 - `TdlibSettingsManager.onPerformUserCleanup()` هنگام پاک‌سازی حساب، کلیدهای account-scoped را حذف می‌کند. repository جدید باید cleanup خودش را در همین lifecycle ثبت کند؛ در غیر این صورت taskهای حساب حذف‌شده به‌صورت دادهٔ یتیم باقی می‌مانند.
 - `MainController` فیلترهای folder را با شناسهٔ هر pager item نگه می‌دارد، اما در حالت bottom tabs از global filter استفاده می‌کند. Focus باید یک مقصد مستقل باشد و state فیلترهای چت را دست‌کاری نکند؛ بازگشت از پیام منبع نیز باید به navigation stack و state خود Focus تکیه کند، نه تغییر دستی فیلتر.
+
+
+
+## طرح اجرایی دقیق Focus Desk — بررسی روی upstream قفل‌شده
+
+### مبنای بررسی
+- بررسی این بخش روی همان upstream قفل‌شدهٔ workflow انجام شد: `TGX-Android/Telegram-X`، تگ `v0.28.3.1785`، commit `4ac597cae8d66bd4520f039e7757f131f4f34833`. این تطبیق مهم است؛ یافته‌های شاخهٔ جاری یک mirror به‌تنهایی مبنای patch نخواهند بود.
+- مسیرهای بررسی‌شده: `Settings.java`، `TdlibSettingsManager.java`، `MessageView.java`، `MessagesController.java` و `MainController.java` به‌همراه پیاده‌سازی submodule مربوط به LevelDB.
+
+### تصمیم persistence برای MVP
+- PMC همین حالا از LevelDB با `isThreadSafe=true` استفاده می‌کند. API آن prefix scan با `find(prefix)`، حذف با `removeByPrefix(prefix)` و batch edit با `edit() / apply()` دارد. batch تا زمان `apply()` روی batch native نگه داشته می‌شود و سپس با `dbBatchPerform` ثبت می‌شود؛ پس چند تغییر مرتبط را می‌توان در یک batch انجام داد.
+- هر Focus task یک رکورد مستقل JSON و versioned خواهد داشت؛ نه یک آرایهٔ بزرگ که با هر تغییر بازنویسی شود و نه کلیدهای بی‌شمار برای هر فیلد.
+- قرارداد کلید پیشنهادی: `dot_focus_v1_<accountId>_<taskId>`. برای خواندن فهرست، فقط prefix همان حساب با `find(prefix)` خوانده و در حافظه مرتب می‌شود. در MVP نیازی به index جداگانه نیست؛ اگر اندازه‌گیری واقعی نشان داد prefix scan کند شده، index افزوده می‌شود.
+- schema حداقلی رکورد: `schemaVersion`، `taskId`، `accountId`، `chatId`، `messageId`، `title`، `createdAt`، `dueAt`، `section`، `position`، `completedAt` و `sourceState`. مقادیر زمانی به epoch milliseconds و وضعیت‌ها به enumهای محدود ذخیره شوند.
+- عنوان task پس از ساخت مستقل از پیام باقی می‌ماند. متن و فایل رسانه‌ای پیام snapshot نمی‌شوند؛ منبع فقط با شناسه‌ها ارجاع داده می‌شود و هنگام بازکردن مجدد، دسترسی واقعی از TDLib بررسی خواهد شد.
+- ایجاد/ویرایش/تکمیل/حذف یک رکورد با batch کوتاه و `apply()` انجام می‌شود. جابه‌جایی چند کارت نیز تمام positionهای درگیر را در یک batch می‌نویسد. خطای decode یا schema ناشناخته نباید کل Focus را crash کند؛ رکورد معیوب باید ایزوله شود و خطا ثبت شود.
+- در cleanup حساب، prefix دقیق همان account حذف می‌شود. چون `onPerformUserCleanup()` اکنون از `removeByAnyPrefix` برای داده‌های prefixدار استفاده می‌کند، پاک‌سازی Focus باید با همان الگو و بدون حذف دادهٔ حساب‌های دیگر افزوده شود.
+- **محدودیت بازیابی:** Manifest upstream، Android backup را غیرفعال کرده است. تا زمانی که export/import نسخه‌دار پیاده نشده، Focus باید محلی‌بودن و ریسک از دست‌رفتن داده با حذف برنامه/دستگاه را شفاف اعلام کند. برای استفادهٔ واقعی و اتکاپذیر، export/import پیش از انتشار این قابلیت لازم است؛ صرف ذخیره در PMC به معنی backup نیست.
+
+### طرح تغییرات فایل‌به‌فایل
+| فایل/محدوده | تغییر لازم | شرط صحت |
+|---|---|---|
+| `MessageView.java` | افزودن «افزودن به Focus» به منوی native پیام‌های واجد شرایط؛ مدیریت مسیر معمولی و More با یک ID مشترک | عدم نمایش برای sponsored/پیام غیرمجاز؛ جلوگیری از ارجاع مبهم به پیام آلبومی |
+| `MessagesController.java` | dispatch اکشن؛ بازکردن پنل ساخت سریع و ارسال reference پیام/حساب به repository | استفاده از همان پیام انتخاب‌شده و بررسی زنده‌بودن controller/message |
+| `R.id` و `strings.xml` | تعریف ID و متن‌های لازم برای اکشن، وضعیت خالی، وضعیت منبع ناموجود و خطاها | نام‌گذاری یکتا و ترجمهٔ کامل فارسی/انگلیسی |
+| ماژول Focus جدید | مدل versioned، repository، codec و تست‌های مستقل | جداسازی accountId، batch writes، decode امن و cleanup |
+| `TdlibSettingsManager.java` | حذف prefix داده‌های Focus در `onPerformUserCleanup()` | حذف فقط داده‌های همان حساب و قابل‌آزمایش بودن آن |
+| `MainController.java` و controllerهای navigation | افزودن مقصد Focus به ناوبری موجود، حفظ back stack و state هر folder | عدم تغییر global filter و عدم تداخل با swipe فولدر، header، snackbar و player |
+| layout/drawableهای Focus | پنل افزودن سریع و صفحهٔ Desk با Now / Next / Later | حالت خالی، loading، خطای storage، منبع حذف‌شده و دسترس‌پذیری |
+
+### قرارداد پیام و موارد مرزی
+- MVP فقط پیام تکی با شناسهٔ پایدار را می‌پذیرد. پیام آلبومی/گروهی تا زمان تعریف و تست canonical reference در نسخهٔ اول غیرفعال می‌ماند؛ `getNewestMessage()` به‌تنهایی هویت منبع محسوب نمی‌شود.
+- پیام sponsored، پیام‌های دارای محدودیت ذخیره‌سازی و پیام‌هایی که دسترسی لازم برای ساخت reference ندارند، وارد Focus نمی‌شوند.
+- اگر پیام حذف یا دسترسی آن لغو شد، task و عنوان مستقل آن باقی می‌ماند؛ source به حالت unavailable می‌رود و کاربر می‌تواند task را نگه دارد یا حذف کند.
+- بازکردن source باید از TDLib و با بررسی دسترسی فعلی انجام شود. شناسهٔ پیام، حساب و چت باید پیش از navigation اعتبارسنجی شوند.
+- اگر کاربر حسابی را حذف کند، taskهای همان حساب نیز حذف می‌شوند. جابه‌جایی بین حساب‌ها نباید taskهای حساب دیگر را نمایش دهد.
+
+### ناوبری و طراحی تعامل
+- در upstream فعلی، bottomBar در واقع جابه‌جایی header/folder cell موجود به پایین `pagerWrap` است؛ یک bottom navigation مستقل با چند مقصد عمومی نیست. بنابراین افزودن Focus صرفاً با تغییر آیکن یا تزریق یک overlay انجام‌پذیر و قابل قبول نیست.
+- پیش از پیاده‌سازی باید navigation stack و چرخهٔ ساخت/تخریب pager controllerها کامل map شود. مقصد Focus باید در معماری native جا بگیرد و مسیر بازگشت از پیام، همان section و scroll position را بازیابی کند.
+- رفتار نهایی Focus capsule و جای دقیق کنترل‌ها هنوز نیازمند تأیید طراحی کاربر است؛ این سند فقط قرارداد عملکرد و محدودیت‌های فنی را تثبیت می‌کند و مجوز تغییر بصری تأییدنشده نیست.
+
+### تست‌های الزامی پیش از اجازهٔ build
+1. تست codec و schema version؛ دادهٔ ناقص/نسخهٔ ناشناخته باعث crash نشود.
+2. تست CRUD، تکمیل/بازگشایی، موعد، ترتیب و batch write/read.
+3. تست جداسازی دو account و حذف کامل prefix حساب حذف‌شده.
+4. تست پیام عادی، پیام sponsored، پیام غیرمجاز، پیام حذف‌شده و پیام آلبومیِ خارج از دامنه.
+5. تست رفت‌وبرگشت Focus → source message → Focus با حفظ section و scroll.
+6. تست حفظ folder/filter پس از رفت‌وبرگشت و تغییر حساب.
+7. بررسی static patch روی clone تمیز همان upstream tag، همراه precondition و postcondition برای هر patch؛ سپس build فقط با اجازهٔ صریح کاربر.
+
+### وضعیت
+- [x] تأیید وجود batch edit، prefix scan و prefix deletion در LevelDB مورد استفادهٔ PMC.
+- [x] تطبیق مسیرهای اصلی با upstream tag قفل‌شدهٔ build.
+- [x] تثبیت schema، قرارداد کلید، cleanup و edge caseهای MVP در سطح طراحی.
+- [ ] تکمیل نقشهٔ navigation stack و مسیر دقیق افزودن controller Focus.
+- [ ] طراحی UI/UX نهایی Focus Desk و پنل افزودن سریع.
+- [ ] پیاده‌سازی و تست patchها؛ هنوز شروع نشده است.
+- [ ] export/import نسخه‌دار؛ هنوز خارج از MVP اولیه است اما برای حفظ داده پیش از استفادهٔ جدی لازم خواهد بود.
+
+این طرح، آماده‌سازی فنی است و به معنی پیاده‌سازی، اجرای تست runtime یا build نیست.
