@@ -699,6 +699,18 @@ replace_once(main,
 ''', "reserve space for player above Dot dock")
 
 replace_once(main,
+'''  public boolean performOnBackPressed (boolean fromTop, boolean commit) {
+    if (composeWrap != null && composeWrap.isShowing()) {
+''',
+'''  public boolean performOnBackPressed (boolean fromTop, boolean commit) {
+    if (dotActiveDestination == org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_FOCUS) {
+      if (commit) setDotDestination(org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS, true);
+      return true;
+    }
+    if (composeWrap != null && composeWrap.isShowing()) {
+''', "return to Chats when backing out of Focus")
+
+replace_once(main,
 '''  private void updateBottomBarMargins () {
     if (bottomBar != null) {
 ''',
