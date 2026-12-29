@@ -458,6 +458,14 @@ check("subscribeToChatFoldersUpdates(this)" in collector_source,
       "Timeline collector must observe folder-list changes")
 check("subscribeToChatUpdates(chat.id, this)" in collector_source,
       "Timeline collector must observe per-chat unread and top-message changes")
+check("new ArrayList<>(chats.values())" in collector_source
+      and "onChatsChanged(Collections.unmodifiableList(snapshot), complete)" in collector_source,
+      "Timeline collector must publish explicit zero-unread updates as well as unread chats")
+check("TdApi.Chat currentChat = tdlib.chat(chat.id)" in repository_source
+      and "if (chat.unreadCount <= 0)" in repository_source
+      and "activeChats.remove(chat.id)" in repository_source
+      and "messagesByChat.remove(chat.id)" in repository_source,
+      "Timeline repository must immediately remove stale rows when a loaded chat becomes fully read")
 check("new TdApi.ViewMessages" not in collector_source and "attachViewportToRecyclerView" not in collector_source,
       "Timeline chat collection must never mark messages read through a viewport")
 
