@@ -211,13 +211,11 @@ public final class DotTimelineChatCollector
       }
     }
 
-    ArrayList<TdApi.Chat> unread = new ArrayList<>();
-    for (TdApi.Chat chat : chats.values()) {
-      if (chat.unreadCount > 0) {
-        unread.add(chat);
-      }
-    }
-    listener.onChatsChanged(Collections.unmodifiableList(unread), complete);
+    // Send every currently loaded chat, not only unread chats. The repository
+    // needs explicit zero-unread updates to remove stale Timeline rows even
+    // while another chat list is still loading.
+    ArrayList<TdApi.Chat> snapshot = new ArrayList<>(chats.values());
+    listener.onChatsChanged(Collections.unmodifiableList(snapshot), complete);
   }
 
   @Override
