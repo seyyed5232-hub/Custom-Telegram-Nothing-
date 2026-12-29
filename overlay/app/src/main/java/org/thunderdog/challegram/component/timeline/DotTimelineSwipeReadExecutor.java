@@ -41,16 +41,16 @@ public final class DotTimelineSwipeReadExecutor {
   }
 
   public void execute(TdApi.Chat expectedChat, List<TdApi.Message> unreadMessages,
-                      boolean unreadRangeComplete, long selectedMessageId, Callback callback) {
+                      boolean unreadRangeComplete, boolean hasOlderHistory, long selectedMessageId, Callback callback) {
     if (callback == null) {
       throw new IllegalArgumentException("callback is required");
     }
     tdlib.runOnTdlibThread(() -> executeOnTdlibThread(expectedChat, unreadMessages,
-        unreadRangeComplete, selectedMessageId, callback));
+        unreadRangeComplete, hasOlderHistory, selectedMessageId, callback));
   }
 
   private void executeOnTdlibThread(TdApi.Chat expectedChat, List<TdApi.Message> unreadMessages,
-                                    boolean unreadRangeComplete, long selectedMessageId,
+                                    boolean unreadRangeComplete, boolean hasOlderHistory, long selectedMessageId,
                                     Callback callback) {
     if (expectedChat == null || expectedChat.id == 0L || expectedChat.type == null) {
       callback.onResult(null, false, Failure.INVALID_CHAT);
@@ -103,7 +103,7 @@ public final class DotTimelineSwipeReadExecutor {
     try {
       plan = DotTimelineReadPlan.evaluate(expectedChat.id, selectedMessageId,
           expectedChat.lastReadInboxMessageId, expectedChat.unreadCount, ids,
-          true, expectedChat.lastReadInboxMessageId > 0L);
+          true, hasOlderHistory);
     } catch (IllegalArgumentException error) {
       callback.onResult(null, false, Failure.INVALID_UNREAD_RANGE);
       return;
