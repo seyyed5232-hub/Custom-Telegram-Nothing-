@@ -47,6 +47,10 @@ public final class DotTimelineUnreadHistoryLoader {
     if (callback == null) {
       throw new IllegalArgumentException("callback is required");
     }
+    tdlib.runOnTdlibThread(() -> loadOnTdlibThread(chat, callback));
+  }
+
+  private void loadOnTdlibThread(TdApi.Chat chat, Callback callback) {
     if (chat == null || chat.id == 0L) {
       callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);
       return;
