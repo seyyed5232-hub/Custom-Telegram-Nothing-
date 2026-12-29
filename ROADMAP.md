@@ -430,3 +430,9 @@
 - آخرین اجرای Preflight: موفق، **144 check**، شامل YAML lint، syntax سه اسکریپت، clone دقیق `v0.28.3.1785`، 23 patch anchor، 14 asset، XML، app identity، fonts ZIP، JSON Firebase، ابعاد 1536×1536 لوگوی Nova و SHA-256 گواهی keystore. هیچ build اجرا نشد.
 - سه فایل صدای موقت هنوز در repository نیستند و Preflight آن‌ها را warning می‌دهد: `dot-mech-send.wav`, `dot-mech-receive.wav`, `dot-mech-notify.wav`. آن‌ها را بازتولید نکن؛ ادغام صوتی تا دسترسی به همان بایت‌های تأییدشده باز می‌ماند.
 - بیلد و تست دستگاه همچنان انجام نشده‌اند؛ نقطه‌ی توقف بعدی فقط مجوز صریح کاربر برای بیلد نهایی است.
+
+
+### آماده‌سازی مسیر صوتی Dot — 2026-12-29
+- مسیرهای native حفظ شدند: صدای ارسال/دریافت از SoundPool موجود عبور می‌کند و در صورت وجود منابع `dot_mech_send` / `dot_mech_receive` آن‌ها را پخش می‌کند؛ در نبود فایل‌ها به `sound_out` / `sound_in` اصلی برمی‌گردد.
+- صدای اعلان فقط برای channel پیام جدیدی که preference ذخیره‌شده ندارد و فایل `dot_mech_notify` موجود است تنظیم می‌شود. URI سفارشی و حالت silent حفظ می‌شوند؛ شناسه/نسخه‌ی channel تغییر نمی‌کند تا تنظیمات کانال‌های فعلی Android بازنشانی نشوند.
+- `scripts/install_sounds.py` فقط وقتی هر سه WAV موجود باشند آن‌ها را نصب می‌کند و keep rule منابع پویا را می‌سازد. فعلاً بایت‌های WAV تأییدشده در repo نیستند؛ بنابراین native fallback فعال می‌ماند و Preflight warning می‌دهد.
