@@ -1,10 +1,12 @@
 package org.thunderdog.challegram.component.timeline;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Random;
 
 public final class DotTimelineSnapshotTest {
   private static void check(boolean condition, String message) {
@@ -43,6 +45,42 @@ public final class DotTimelineSnapshotTest {
       immutable = true;
     }
     check(immutable, "snapshot entries must be immutable");
+
+    // Deterministic stress pass: random duplicates, dismissals and sort ties.
+    Random random = new Random(0xD07L);
+    List<DotTimelineSnapshot.Entry> stressSource = new ArrayList<>();
+    Set<DotTimelineSnapshot.Key> stressDismissed = new HashSet<>();
+    for (int i = 0; i < 1000; i++) {
+      long chatId = 1L + random.nextInt(12);
+      long messageId = 1L + random.nextInt(250);
+      int date = 1 + random.nextInt(80);
+      DotTimelineSnapshot.Key key = new DotTimelineSnapshot.Key(chatId, messageId);
+      if (random.nextInt(5) == 0) {
+        stressDismissed.add(key);
+      }
+      stressSource.add(new DotTimelineSnapshot.Entry(chatId, messageId, date, new Object()));
+      if (random.nextInt(4) == 0) {
+        stressSource.add(new DotTimelineSnapshot.Entry(chatId, messageId, date, new Object()));
+      }
+    }
+    DotTimelineSnapshot stress = DotTimelineSnapshot.create(stressSource, stressDismissed);
+    Set<DotTimelineSnapshot.Key> stressKeys = new HashSet<>();
+    for (int i = 0; i < stress.size(); i++) {
+      DotTimelineSnapshot.Entry current = stress.entries().get(i);
+      check(stressKeys.add(current.key()), "stress snapshot contains no duplicate keys");
+      check(!stressDismissed.contains(current.key()), "stress snapshot excludes every dismissed key");
+      if (i > 0) {
+        DotTimelineSnapshot.Entry previous = stress.entries().get(i - 1);
+        check(previous.date >= current.date, "stress snapshot is newest-first by date");
+        if (previous.date == current.date) {
+          check(previous.messageId >= current.messageId, "stress snapshot tie-breaks by descending message id");
+          if (previous.messageId == current.messageId) {
+            check(previous.chatId <= current.chatId, "stress snapshot final tie-breaks by ascending chat id");
+          }
+        }
+      }
+    }
+    check(stress.size() <= stressSource.size(), "stress snapshot never expands its source");
 
     System.out.println("DotTimelineSnapshot: 4 scenarios passed");
   }
