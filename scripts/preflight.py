@@ -124,6 +124,8 @@ check("new TdApi.ViewMessages" not in history_loader_source and "attachViewportT
       "Timeline history loading must never mark messages read")
 check("validateCurrentChatState()" in history_loader_source,
       "Timeline unread loader must reject stale chat read markers/counts")
+check("latestMessageId" in history_loader_source and "current.lastMessage" in history_loader_source,
+      "Timeline unread loader must reject snapshots if a newer message arrives mid-fetch")
 check("CancellationSignal" in history_loader_source and "cancellationSignal.isCanceled()" in history_loader_source,
       "Timeline unread loader must stop paging when its request is cancelled")
 check("requestSignals" in repository_source and "signal.cancel()" in repository_source
