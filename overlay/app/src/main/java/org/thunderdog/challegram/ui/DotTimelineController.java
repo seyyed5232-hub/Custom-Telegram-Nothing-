@@ -532,8 +532,7 @@ public final class DotTimelineController extends ViewController<Void> {
     }
 
     void bindMediaThumb(TdApi.Message message) {
-      // Use only TDLib's dedicated thumbnail file. MediaItem.getThumbImageFile()
-      // may call downloadAutomatically() for the full media payload.
+      // Use only TDLib's dedicated thumbnail file; never request the full media payload here.
       ImageFile thumb = timelineThumbnail(message);
       if (thumb == null) {
         mediaThumb.getReceiver().requestFile(null);
