@@ -140,6 +140,13 @@ check("new TdApi.ViewMessages" not in history_loader_source and "attachViewportT
       "Timeline history loading must never mark messages read")
 check("validateCurrentChatState()" in history_loader_source,
       "Timeline unread loader must reject stale chat read markers/counts")
+check("probeOlderHistory()" in history_loader_source
+      and "new TdApi.GetChatHistory(chatId, oldestUnreadId, -1, 2, false)" in history_loader_source,
+      "Timeline unread loader must determine whether history exists before the unread range")
+check("boolean hasOlderHistory, Failure failure" in history_loader_source
+      and "olderHistoryByChat.put(chatId, hasOlderHistory)" in repository_source,
+      "Timeline repository must retain the older-history classification for accurate swipe feedback")
+
 check("latestMessageId" in history_loader_source and "current.lastMessage" in history_loader_source,
       "Timeline unread loader must reject snapshots if a newer message arrives mid-fetch")
 check("CancellationSignal" in history_loader_source and "cancellationSignal.isCanceled()" in history_loader_source,
