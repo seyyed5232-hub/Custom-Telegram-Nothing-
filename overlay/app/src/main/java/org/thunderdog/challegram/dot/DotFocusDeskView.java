@@ -224,6 +224,7 @@ public final class DotFocusDeskView extends FrameLayout {
     Button done = action(task.isCompleted() ? "Reopen" : "Complete");
     done.setOnClickListener(v -> {
       repository.setCompleted(task.taskId, !task.isCompleted());
+      owner.refreshDotDock();
       render();
     });
     actions.addView(done, new LinearLayout.LayoutParams(0, Screen.dp(38), 1));
@@ -261,6 +262,7 @@ public final class DotFocusDeskView extends FrameLayout {
         .setNegativeButton("Cancel", null)
         .setPositiveButton("Remove", (dialog, which) -> {
           repository.remove(task.taskId);
+          owner.refreshDotDock();
           render();
         })
         .show();
