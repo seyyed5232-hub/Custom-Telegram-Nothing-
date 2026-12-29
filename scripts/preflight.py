@@ -259,6 +259,14 @@ check("tdlib.ui().openMessage(context(), message, null)" in timeline_controller_
 check("dx < 0f" in timeline_controller_source and "performSwipeRead" in timeline_controller_source
       and "performDismiss" in timeline_controller_source,
       "Timeline must map left swipe to read and right swipe to Dismiss")
+check("currentRepository.dismiss(entry.chatId, entry.messageId)" in timeline_controller_source
+      and "withEndAction" not in timeline_controller_source.split("private void performDismiss", 1)[-1].split("private boolean isRowStillBoundTo", 1)[0],
+      "Dismiss must be queued before its animation so a fast tab switch cannot lose the action")
+check("holder.thumbnailAttached = false" in timeline_controller_source.split("public void onViewRecycled", 1)[-1].split("@Override", 1)[0],
+      "Recycled Timeline holders must not retain viewport-attached thumbnail state")
+check("isRowStillBoundTo(row, entry)" in timeline_controller_source
+      and "current.chatId == entry.chatId && current.messageId == entry.messageId" in timeline_controller_source,
+      "Late Swipe-Read failures must not animate a recycled row now showing another message")
 check("case FIRST_MESSAGE_IN_CHAT:" in timeline_controller_source
       and "case ONLY_THIS_MESSAGE:" in timeline_controller_source
       and "case THIS_AND_OLDER_MESSAGES:" in timeline_controller_source,
