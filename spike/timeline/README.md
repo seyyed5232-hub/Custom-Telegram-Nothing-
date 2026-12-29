@@ -130,11 +130,10 @@ TGX preview lifecycle, actual TDLib read receipts, or media viewer runtime behav
 ## Next proof gate
 
 Before any production integration:
-1. Add an Android adapter in a disposable test screen/host, not MainController.
-2. Run pointer-sequence tests on device/emulator in LTR and RTL.
-3. Verify root Drawer edge, card swipe, outer tab taps, and native All Chats folder pager
-   cannot claim the same gesture.
-4. Verify tap-to-message and long-press preview preserve the original TGX behavior.
+1. [x] Create a disposable Android ViewGroup/ScrollView dispatch harness, separate from TGX and MainController.
+2. Run pointer-sequence tests on device/emulator in LTR and RTL; this remains pending.
+3. Verify the real TGX Drawer edge, card swipe, outer tab taps, and native All Chats folder pager cannot claim the same gesture.
+4. Verify TGX tap-to-message and native long-press preview preserve the original behavior.
 5. Verify standard photo/video opening and closing does not change unread state.
 6. Verify view-once/secret media behavior is explicitly documented and follows Telegram.
 7. Only then consider a narrow integration patch. No APK build without separate approval.
