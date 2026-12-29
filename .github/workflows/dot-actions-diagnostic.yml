@@ -1,30 +1,35 @@
-name: Dot Actions Diagnostic
+name: Dot Preflight (no build)
 'on':
   push:
     branches:
       - feat/telegram-dot-rebrand
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  probe:
+  preflight:
+    name: Validate overlays and pinned source anchors
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Checkout repository
+      - name: Checkout Telegram Dot
         uses: actions/checkout@v4
-      - name: Set up Go
+
+      - name: Set up Go for actionlint
         uses: actions/setup-go@v5
         with:
           go-version: stable
-      - name: Lint Telegram Dot workflow
+
+      - name: Lint workflow YAML
         run: go run github.com/rhysd/actionlint/cmd/actionlint@latest -color .github/workflows/build.yml .github/workflows/dot-actions-diagnostic.yml
-      - name: Check Python patch syntax
-        run: python3 -m py_compile scripts/apply_dot_navigation.py scripts/fix_dot_focus_navigation.py
-      - name: Checkout pinned Telegram X source
+
+      - name: Check preflight script syntax
+        run: python3 -m py_compile scripts/preflight.py
+
+      - name: Checkout exact Telegram X source
         run: git clone --branch v0.28.3.1785 --depth 1 --no-recurse-submodules https://github.com/TGX-Android/Telegram-X.git TGX
-      - name: Apply Dot navigation patches to clean upstream source
-        working-directory: TGX
-        run: |
-          mkdir -p app/src/main/java/org/thunderdog/challegram/dot
-          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotFocusRepository.java" app/src/main/java/org/thunderdog/challegram/dot/
-          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotNavigationRepository.java" app/src/main/java/org/thunderdog/challegram/dot/
-          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotFocusDeskView.java" app/src/main/java/org/thunderdog/challegram/dot/
-          python3 "$GITHUB_WORKSPACE/scripts/apply_dot_navigation.py"
-          python3 "$GITHUB_WORKSPACE/scripts/fix_dot_focus_navigation.py"
+
+      - name: Validate all patch anchors and assets (no Gradle)
+        run: python3 scripts/preflight.py TGX
