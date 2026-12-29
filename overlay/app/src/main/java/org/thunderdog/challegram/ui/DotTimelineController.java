@@ -358,11 +358,13 @@ public final class DotTimelineController extends ViewController<Void> {
             return;
           }
           if (success) {
-            row.animate().translationX(-dp(280)).alpha(0f).setDuration(180L).withEndAction(() -> {
-              if (repository != null) {
-                repository.refresh();
-              }
-            }).start();
+            // The repository publishes an optimistic read-through snapshot;
+            // RecyclerView removes the selected and older unread entries.
+            if (plan != null && plan.getMessagesMarkedReadCount() > 1) {
+              Toast.makeText(context(), "این پیام و " +
+                  (plan.getMessagesMarkedReadCount() - 1) + " پیام قدیمی‌تر خوانده شدند",
+                  Toast.LENGTH_SHORT).show();
+            }
           } else {
             row.animate().translationX(0f).alpha(1f).setDuration(160L).start();
             Toast.makeText(context(), "خواندن پیام انجام نشد؛ وضعیت گفتگو تغییر کرده است", Toast.LENGTH_SHORT).show();
