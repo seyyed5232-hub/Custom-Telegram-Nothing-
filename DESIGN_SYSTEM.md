@@ -58,7 +58,10 @@ Red is reserved for meaningful error or danger states. Read status uses neutral 
 
 - Small state changes target 150–200ms and should not introduce continuous decorative motion.
 - Typing matrix step remains 180ms.
-- The approved temporary sound family is mechanical and minimal: `dot-mech-send.wav`, `dot-mech-receive.wav`, `dot-mech-notify.wav`. Do not regenerate alternatives. These exact WAV bytes still need to be added to the repository before audio integration.
+- The approved temporary sound family is mechanical and minimal: `dot-mech-send.wav`, `dot-mech-receive.wav`, `dot-mech-notify.wav`. Do not regenerate alternatives.
+- In-app send/receive use the native SoundPool path with a fallback to Telegram X's original `sound_out` / `sound_in` resources when the Dot WAVs are absent.
+- Notification sound is applied only when a new message channel has no saved sound preference and the Dot resource exists. Explicit silence and custom URIs are preserved; channel IDs are not version-bumped or reset.
+- `scripts/install_sounds.py` installs the three files together and adds a resource-shrinker keep rule. The exact approved WAV bytes are still missing from the repository, so the sound installer currently reports a warning and native fallbacks remain active.
 
 ## Explicit exclusions
 
