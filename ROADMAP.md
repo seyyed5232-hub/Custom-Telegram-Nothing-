@@ -619,3 +619,5 @@
 - برای جلوگیری از افشای محتوای یک‌بارنمایش در فهرست Timeline، thumbnail پیام‌های isViewOnce() نمایش داده نمی‌شود؛ پیام همچنان با لمس عادی در viewer بومی TGX باز می‌شود تا چرخه‌ی مصرف native حفظ شود.
 - پیام‌های Secret Chat همچنان در loader اولیه‌ی Timeline پشتیبانی نمی‌شوند و thumbnailهای secret نیز نمایش داده نمی‌شوند.
 - Preflight اکنون وجود APIهای view-once در سورس pin‌شده و عدم نمایش thumbnail را کنترل می‌کند. این بازبینی سورس است؛ رفتار واقعی viewer و مصرف محتوا هنوز روی دستگاه آزمایش نشده است.
+
+- بررسی تکمیلی MediaViewController در TGX pin‌شده تأیید کرد که view-once هنگام pause و destroy از viewContent(true) عبور می‌کند؛ کنترل Preflight این دو مسیر را نیز بررسی می‌کند.
