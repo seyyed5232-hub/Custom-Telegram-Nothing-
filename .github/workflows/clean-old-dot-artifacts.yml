@@ -1,0 +1,22 @@
+name: Clean old Dot artifacts
+on:
+  push:
+    branches: [spike/timeline-gesture-proof]
+    paths: ['.github/workflows/clean-old-dot-artifacts.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete approved old artifacts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          for id in 18151933239 18145888224 17961972575 17938966313 17926622436 17908686316 17901180658 17800889333 17794442699 17794100098 17792539435 17792074132 17788412290 17785277808 17734476757; do
+            echo "Deleting old artifact $id"
+            gh api --method DELETE "repos/$GH_REPO/actions/artifacts/$id"
+          done
