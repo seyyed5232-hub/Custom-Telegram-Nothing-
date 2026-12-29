@@ -14,4 +14,17 @@ jobs:
         with:
           go-version: stable
       - name: Lint Telegram Dot workflow
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@latest -color .github/workflows/build.yml
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@latest -color .github/workflows/build.yml .github/workflows/dot-actions-diagnostic.yml
+      - name: Check Python patch syntax
+        run: python3 -m py_compile scripts/apply_dot_navigation.py scripts/fix_dot_focus_navigation.py
+      - name: Checkout pinned Telegram X source
+        run: git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 https://github.com/TGX-Android/Telegram-X.git TGX
+      - name: Apply Dot navigation patches to clean upstream source
+        working-directory: TGX
+        run: |
+          mkdir -p app/src/main/java/org/thunderdog/challegram/dot
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotFocusRepository.java" app/src/main/java/org/thunderdog/challegram/dot/
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotNavigationRepository.java" app/src/main/java/org/thunderdog/challegram/dot/
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotFocusDeskView.java" app/src/main/java/org/thunderdog/challegram/dot/
+          python3 "$GITHUB_WORKSPACE/scripts/apply_dot_navigation.py"
+          python3 "$GITHUB_WORKSPACE/scripts/fix_dot_focus_navigation.py"
