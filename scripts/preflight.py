@@ -84,6 +84,7 @@ if timeline_controller.is_file():
         "TdApi.MessageDocument.CONSTRUCTOR",
         "TdApi.MessageVideoNote.CONSTRUCTOR",
         "item.setSourceMessage(message)",
+        "tdlib.senderName(message.senderId)",
     ):
         check(token in controller_source,
               f"Timeline native media integration missing: {token}")
