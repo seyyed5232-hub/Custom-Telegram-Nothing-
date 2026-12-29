@@ -4,6 +4,31 @@ from pathlib import Path
 
 patches = [
     (
+        "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+        "    final float editFactor = inEditModeAnimator.getFloatValue();\n\n    if (sendScale > 0f) {",
+        "    final float editFactor = inEditModeAnimator.getFloatValue();\n\n    if (sendScale > 0f) {\n      final float halfButtonSize = Screen.dpf(20f);\n      final float buttonRadius = Screen.dpf(11f);\n      final float pressScale = isPressed() ? 0.96f : 1f;\n      final int backgroundColor = ColorUtils.color((int) (255f * sendScale), Theme.getColor(ColorId.fillingPressed));\n      c.save();\n      c.scale(pressScale, pressScale, cx, cy);\n      c.drawRoundRect(cx - halfButtonSize, cy - halfButtonSize, cx + halfButtonSize, cy + halfButtonSize, buttonRadius, buttonRadius, Paints.fillingPaint(backgroundColor));\n      c.restore();\n    }\n\n    if (sendScale > 0f) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+        "final Paint paint = Paints.getSendButtonPaint();",
+        "final Paint paint = PorterDuffPaint.get(ColorId.icon);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+        "final int sourceAlpha = Color.alpha(Theme.chatSendButtonColor());",
+        "final int sourceAlpha = Color.alpha(Theme.getColor(ColorId.icon));"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+        "ColorUtils.fromToArgb(Theme.iconLightColor(), Theme.chatSendButtonColor(), activeFactor)",
+        "ColorUtils.fromToArgb(Theme.iconLightColor(), Theme.getColor(ColorId.icon), activeFactor)"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+        "final int activeColor = ColorUtils.color((int) (255f * editScaleFactor), Theme.chatSendButtonColor());",
+        "final int activeColor = ColorUtils.color((int) (255f * editScaleFactor), Theme.getColor(ColorId.icon));"
+    ),
+    (
         "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
         "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.deproko_baseline_send_24",
         "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.dot_baseline_send_24"
