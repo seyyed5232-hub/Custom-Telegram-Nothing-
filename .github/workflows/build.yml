@@ -41,42 +41,6 @@ jobs:
           git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 \
             https://github.com/TGX-Android/Telegram-X.git TGX
 
-      - name: Install Dot Focus local repository
-        working-directory: TGX
-        run: |
-          set -euo pipefail
-          mkdir -p app/src/main/java/org/thunderdog/challegram/dot
-          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotFocusRepository.java" app/src/main/java/org/thunderdog/challegram/dot/DotFocusRepository.java
-          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotNavigationRepository.java" app/src/main/java/org/thunderdog/challegram/dot/DotNavigationRepository.java
-          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotFocusDeskView.java" app/src/main/java/org/thunderdog/challegram/dot/DotFocusDeskView.java
-          python3 "$GITHUB_WORKSPACE/scripts/apply_dot_navigation.py"
-          python3 "$GITHUB_WORKSPACE/scripts/fix_dot_focus_navigation.py"
-
-          python3 - <<'PYEOF'
-          from pathlib import Path
-
-          path = Path("app/src/main/java/org/thunderdog/challegram/telegram/TdlibSettingsManager.java")
-          source = path.read_text(encoding="utf-8")
-          anchor = "    editor.apply();\n\n    _globalTheme = _globalThemeDaylight"
-          replacement = (
-              '    Settings.instance().removeByPrefix("dot_focus_task_v1_" + accountId + "_", editor);\n'
-              + '    Settings.instance().removeByPrefix("dot_nav_v1_" + accountId + "_", editor);\n'
-              + anchor
-          )
-          count = source.count(anchor)
-          if count != 1:
-              raise SystemExit(f"ERROR: expected one account-cleanup anchor, found {count}")
-          focus_cleanup = '    Settings.instance().removeByPrefix("dot_focus_task_v1_" + accountId + "_", editor);'
-          nav_cleanup = '    Settings.instance().removeByPrefix("dot_nav_v1_" + accountId + "_", editor);'
-          if nav_cleanup not in source:
-              if focus_cleanup in source:
-                  source = source.replace(focus_cleanup, focus_cleanup + "\n" + nav_cleanup, 1)
-              else:
-                  source = source.replace(anchor, replacement, 1)
-              path.write_text(source, encoding="utf-8")
-          print("Dot Focus repository installed; account logout removes only that account's local tasks.")
-          PYEOF
-
       - name: Add custom Firebase config
         run: |
           test -f "$GITHUB_WORKSPACE/google-services.json" || (echo "google-services.json not found in repo root!" && exit 1)
