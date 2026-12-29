@@ -80,7 +80,7 @@ methods = '''
       if (filter != null && filter != FILTER_ARCHIVE &&
           (filter == FILTER_NONE || filter == FILTER_PRIVATE || filter == FILTER_GROUPS ||
            filter == FILTER_CHANNELS || filter == FILTER_BOTS || filter == FILTER_UNREAD)) {
-        setSelectedFilter(itemId, filter);
+        pagerChatListFilters.put(itemId, filter);
       }
     }
 
