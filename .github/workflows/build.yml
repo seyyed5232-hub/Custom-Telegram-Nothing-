@@ -300,7 +300,8 @@ jobs:
           mkdir -p app/src/main/java/org/thunderdog/challegram/component/timeline
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineReadPlan.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineReadPlan.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineSnapshot.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineSnapshot.java
-          echo "Dot Timeline core models installed"
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineChatListSource.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineChatListSource.java
+          echo "Dot Timeline core models and chat-list source installed"
 
       - name: Write local.properties and fixed signing configuration
         working-directory: TGX
