@@ -378,6 +378,16 @@ check("new TdApi.ViewMessages" not in repository_source
 
 
 history_loader_source = timeline_history_loader.read_text(encoding="utf-8") if timeline_history_loader.is_file() else ""
+td_api_source = source("tdlib/src/main/java/org/drinkless/tdlib/TdApi.java")
+check("Specify 0 to get results from exactly the message fromMessageId" in td_api_source
+      and "messages are returned in reverse chronological order" in td_api_source,
+      "Pinned TDLib GetChatHistory cursor and ordering semantics changed")
+check("public GetChatHistory(long chatId, long fromMessageId, int offset, int limit, boolean onlyLocal)" in td_api_source,
+      "Pinned TDLib GetChatHistory constructor changed")
+check("Pass true to mark as read the specified messages even if the chat is closed." in td_api_source
+      and "public ViewMessages(long chatId, long[] messageIds, MessageSource source, boolean forceRead)" in td_api_source,
+      "Pinned TDLib ViewMessages forceRead contract changed")
+
 message_list_manager_source = source("app/src/main/java/org/thunderdog/challegram/telegram/MessageListManager.java")
 check("new TdApi.GetChatHistory" in message_list_manager_source,
       "Pinned TGX GetChatHistory usage changed")
