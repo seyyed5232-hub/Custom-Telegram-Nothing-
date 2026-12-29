@@ -142,6 +142,32 @@ methods+'''  private boolean useGlobalFilter () {
 ''', "MainController snapshot methods")
 
 replace_once(main,
+'''  private boolean useGlobalFilter () {
+    return displayTabsAtBottom();
+  }
+''',
+'''  private boolean useGlobalFilter () {
+    return false;
+  }
+''', "keep filters scoped to individual chat folders")
+
+replace_once(main,
+'''  private void showGlobalFilter () {
+    if (headerView == null) return;
+''',
+'''  private void showGlobalFilter () {
+    if (!useGlobalFilter() || headerView == null) return;
+''', "disable global filter popup for independent folders")
+
+replace_once(main,
+'''  private boolean applyGlobalFilter (@Filter int filterToApply) {
+    if ((!useGlobalFilter() && filterToApply != FILTER_NONE) || (globalFilter == filterToApply && !menuNeedArchive && !hasSelectedFilters())) {
+''',
+'''  private boolean applyGlobalFilter (@Filter int filterToApply) {
+    if (!useGlobalFilter() || (globalFilter == filterToApply && !menuNeedArchive && !hasSelectedFilters())) {
+''', "prevent global filter from clearing per-folder state")
+
+replace_once(main,
 '''  private void setSelectedFilter (long pagerItemId, @Filter int filter) {
     if (filter != FILTER_NONE) {
       pagerChatListFilters.put(pagerItemId, filter);
