@@ -118,6 +118,26 @@ patches = [
         "Drawables.drawRtl(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), iconX, y - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? Paints.getTicksPaint() : Paints.getTicksReadPaint(), viewWidth, rtl);",
         "Drawables.drawRtl(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), iconX, y - Screen.dp(Icons.TICKS_SHIFT_Y), Paints.getTicksPaint(), viewWidth, rtl);"
     )
+    (
+        "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
+        "  // In-App Sounds\n\n  private void playOutgoingSound () {",
+        "  // In-App Sounds\n\n  private int getDotSoundOrFallback (String resourceName, @RawRes int fallback) {\n    Context context = UI.getAppContext();\n    int resourceId = context.getResources().getIdentifier(resourceName, \"raw\", context.getPackageName());\n    return resourceId != 0 ? resourceId : fallback;\n  }\n\n  private void playOutgoingSound () {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
+        "playSound(R.raw.sound_out, 100);",
+        "playSound(getDotSoundOrFallback(\"dot_mech_send\", R.raw.sound_out), 100);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
+        "playSound(R.raw.sound_in, 500);",
+        "playSound(getDotSoundOrFallback(\"dot_mech_receive\", R.raw.sound_in), 500);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationChannelGroup.java",
+        "    if (sound != null) {\n      channel.setSound(sound.isEmpty() ? null : Uri.parse(sound), null);\n    }",
+        "    if (sound != null) {\n      channel.setSound(sound.isEmpty() ? null : Uri.parse(sound), null);\n    } else {\n      // New channels use Dot's notification sound when the asset is installed.\n      // Existing Android channel choices and explicit custom URIs are left untouched.\n      Context context = UI.getAppContext();\n      int dotSound = context.getResources().getIdentifier(\"dot_mech_notify\", \"raw\", context.getPackageName());\n      if (dotSound != 0) {\n        channel.setSound(Uri.parse(\"android.resource://\" + context.getPackageName() + \"/\" + dotSound), null);\n      }\n    }"
+    ),
 ]
 
 for filename, old, new in patches:
