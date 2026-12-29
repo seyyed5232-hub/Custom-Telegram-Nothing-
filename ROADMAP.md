@@ -891,3 +891,17 @@
 - [ ] کامپایل Gradle و تست دستی روی دستگاه؛ هنوز اجرا نشده‌اند.
 
 **مرز اعتبار این نتیجه:** موفقیت run شمارهٔ 112 فقط lint، syntax و اعمال patch روی سورس pinned را ثابت می‌کند؛ کامپایل Java/Gradle یا صحت runtime را ثابت نمی‌کند. workflow بیلد همچنان فقط با `workflow_dispatch` اجرا می‌شود و هیچ APK ساخته نشده است.
+
+### بیلد نهایی Telegram Dot — 2026-12-29
+
+- [x] اجرای بیلد نهایی از workflow رسمی Telegram Dot؛ اجرای GitHub Actions شمارهٔ ۱۴۰، run ID: `52519330032`.
+- [x] سورس upstream دقیقاً از tag `v0.28.3.1785` دریافت شد و تمام overlayها و patchهای Dot اعمال شدند.
+- [x] `assembleLatestUniversalDebug` با موفقیت کامل شد؛ خروجی APK تولید و در artifact با نام `Telegram-Dot-debug` بارگذاری شد.
+- [x] امضای APK با keystore ثابت پروژه تطبیق داده شد؛ fingerprint گواهی: `4F3CFF6EB34E1AAAD6E640A903E42D7284C4996AFCD17D88CA19164D3A03F66C`.
+- [x] artifact با موفقیت دانلود و APK از ZIP استخراج شد؛ اندازهٔ APK: 105,701,702 bytes.
+- [x] سلامت ساختار ZIP داخلی APK بررسی شد؛ خطای فشرده‌سازی/ساختار گزارش نشد.
+- [x] SHA-256 فایل APK: `f3c6aa19c75d8149b59856f17cc1eb2a60b4570aac060e5cdf07607e794a188f`.
+- [x] trigger موقت بیلد حذف شد و workflow به حالت manual-only (`workflow_dispatch`) برگشت.
+- [ ] تست نصب و اجرای واقعی روی دستگاه کاربر؛ این مورد از محیط GitHub Actions قابل تأیید نیست.
+
+**نتیجه:** بیلد و امضای APK موفق است و فایل مستقیم APK استخراج شده است. این موفقیت، تست نصب/رفتار روی دستگاه را جایگزین نمی‌کند.
