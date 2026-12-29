@@ -231,11 +231,35 @@ replace_once(main,
 ''',
 '''  public void onPrepareToShow () {
     super.onPrepareToShow();
+''', "restore after folder sections")
+
+replace_once(main,
+'''    if (needUpdatePagerSections) {
+      needUpdatePagerSections = false;
+      updatePagerSections(true);
+      if (headerCell != null) {
+        ViewUtils.runJustBeforeBeingDrawn(headerCell.getView(), () ->
+          headerCell.getTopView().updateAnchorPosition(false)
+        );
+      }
+    }
+    if (headerView != null) {
+''',
+'''    if (needUpdatePagerSections) {
+      needUpdatePagerSections = false;
+      updatePagerSections(true);
+      if (headerCell != null) {
+        ViewUtils.runJustBeforeBeingDrawn(headerCell.getView(), () ->
+          headerCell.getTopView().updateAnchorPosition(false)
+        );
+      }
+    }
     restoreDotNavigationSnapshot();
     setDotDestination(dotActiveDestination, false);
     renderDotDock();
     if (dotFocusView != null) dotFocusView.refresh();
-''', "restore after folder sections")
+    if (headerView != null) {
+''', "restore after folder pager is up to date")
 
 replace_once(main,
 '''    if (chatFilter != null) {
@@ -766,8 +790,10 @@ replace_once(main,
     if (!inSearchMode()) {
 ''',
 '''  public void onPageSelected (int position, int actualPosition) {
-    dotActiveDestination = org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS;
-    renderDotDock();
+    if (dotActiveDestination != org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_FOCUS) {
+      dotActiveDestination = org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS;
+      renderDotDock();
+    }
     saveDotNavigationSnapshot();
     if (!inSearchMode()) {
 ''', "keep dock selection aligned with chat pager")
