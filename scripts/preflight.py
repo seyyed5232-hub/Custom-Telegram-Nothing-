@@ -288,7 +288,7 @@ if not errors and patches:
 
         # Apply the separately-authored typing-indicator replacement.
         if typing_step:
-            pair = re.search(r'old = ("(?:[^"\\\\]|\\\\.)*")\\s+new = ("(?:[^"\\\\]|\\\\.)*")',
+            pair = re.search(r'old = ("(?:[^"\\]|\\.)*")\s+new = ("(?:[^"\\]|\\.)*")',
                              typing_step.group(1), re.S)
             if pair:
                 typing_old, typing_new = ast.literal_eval(pair.group(1)), ast.literal_eval(pair.group(2))
@@ -342,7 +342,7 @@ if not errors and patches:
 
 # Parse every inline Python heredoc in build.yml before any future workflow run.
 inline_scripts = re.findall(
-    r"(?m)^\\s*python3 - <<'PYEOF'\\s*\\n(.*?)^\\s*PYEOF\\s*$",
+    r"(?m)^\s*python3 - <<'PYEOF'\s*\n(.*?)^\s*PYEOF\s*$",
     build,
     re.S | re.M,
 )
