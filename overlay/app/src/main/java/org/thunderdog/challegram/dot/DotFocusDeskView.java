@@ -43,13 +43,15 @@ public final class DotFocusDeskView extends FrameLayout {
   private final LinearLayout content;
   private final LinearLayout sections;
   private final LinearLayout taskList;
-  private int selectedSection = DotFocusRepository.SECTION_NOW;
+  private int selectedSection;
+  private boolean showCompleted;
 
   public DotFocusDeskView (Context context, MainController owner, Tdlib tdlib) {
     super(context);
     this.owner = owner;
     this.tdlib = tdlib;
     this.repository = new DotFocusRepository(tdlib.id());
+    this.selectedSection = owner.getDotFocusSection();
     setBackgroundColor(BLACK);
 
     ScrollView scroll = new ScrollView(context);
@@ -126,6 +128,7 @@ public final class DotFocusDeskView extends FrameLayout {
       tab.setBackground(selectedSection == i ? round(SURFACE_ACTIVE, 14) : null);
       tab.setOnClickListener(v -> {
         selectedSection = section;
+        owner.setDotFocusSection(section);
         render();
       });
       sections.addView(tab, new LinearLayout.LayoutParams(0, MATCH, 1));
@@ -134,7 +137,7 @@ public final class DotFocusDeskView extends FrameLayout {
     taskList.removeAllViews();
     List<DotFocusRepository.Task> visible = new ArrayList<>();
     for (DotFocusRepository.Task task : repository.getTasks()) {
-      if (task.section == selectedSection && !task.isCompleted()) visible.add(task);
+      if (task.section == selectedSection && task.isCompleted() == showCompleted) visible.add(task);
     }
 
     int totalOpen = 0;
@@ -142,7 +145,13 @@ public final class DotFocusDeskView extends FrameLayout {
       if (!task.isCompleted()) totalOpen++;
     }
 
-    TextView count = text(String.format("%02d  /  OPEN TASKS", visible.size()), 11, MUTED, true);
+    TextView count = text(String.format("%02d  /  %s", visible.size(),
+      showCompleted ? "COMPLETED" : "OPEN TASKS"), 11, MUTED, true);
+    count.setOnClickListener(v -> {
+      showCompleted = !showCompleted;
+      render();
+    });
+    count.setText(count.getText() + (showCompleted ? "   ·   SHOW OPEN" : "   ·   SHOW COMPLETED"));
     taskList.addView(count, params(MATCH, Screen.dp(28), 0, 0, 0, Screen.dp(10)));
 
     if (visible.isEmpty()) {
@@ -154,10 +163,11 @@ public final class DotFocusDeskView extends FrameLayout {
       TextView mark = text("—", 28, ACCENT, true);
       mark.setGravity(Gravity.CENTER);
       empty.addView(mark, params(MATCH, Screen.dp(40), 0, 0, 0, Screen.dp(8)));
-      TextView heading = text("Nothing here yet", 17, WHITE, true);
+      TextView heading = text(showCompleted ? "No completed tasks" : "Nothing here yet", 17, WHITE, true);
       heading.setGravity(Gravity.CENTER);
       empty.addView(heading, params(MATCH, WRAP, 0, 0, 0, Screen.dp(5)));
-      TextView detail = text("Add a message to Focus from its message menu.", 13, MUTED, false);
+      TextView detail = text(showCompleted ? "Completed tasks will appear here." :
+        "Add a message to Focus from its message menu.", 13, MUTED, false);
       detail.setGravity(Gravity.CENTER);
       empty.addView(detail, params(MATCH, WRAP, 0, 0, 0, 0));
       taskList.addView(empty, params(MATCH, WRAP, 0, Screen.dp(8), 0, 0));
@@ -194,17 +204,28 @@ public final class DotFocusDeskView extends FrameLayout {
 
     LinearLayout actions = new LinearLayout(getContext());
     actions.setGravity(Gravity.CENTER_VERTICAL);
-    Button done = action("Complete");
+    Button done = action(task.isCompleted() ? "Reopen" : "Complete");
     done.setOnClickListener(v -> {
-      repository.setCompleted(task.taskId, true);
+      repository.setCompleted(task.taskId, !task.isCompleted());
       render();
     });
     actions.addView(done, new LinearLayout.LayoutParams(0, Screen.dp(38), 1));
 
+    Button move = action("Move");
+    move.setOnClickListener(v -> {
+      int next = task.section == DotFocusRepository.SECTION_LATER
+        ? DotFocusRepository.SECTION_NOW : task.section + 1;
+      repository.save(task.withSection(next, 0));
+      render();
+    });
+    LinearLayout.LayoutParams moveParams = new LinearLayout.LayoutParams(0, Screen.dp(38), 1);
+    moveParams.leftMargin = Screen.dp(5);
+    actions.addView(move, moveParams);
+
     Button edit = action("Edit");
     edit.setOnClickListener(v -> editTask(task));
     LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(0, Screen.dp(38), 1);
-    editParams.leftMargin = Screen.dp(7);
+    editParams.leftMargin = Screen.dp(5);
     actions.addView(edit, editParams);
 
     Button open = action("Open ↗");
@@ -212,10 +233,22 @@ public final class DotFocusDeskView extends FrameLayout {
     open.setAlpha(open.isEnabled() ? 1f : .45f);
     open.setOnClickListener(v -> owner.openDotFocusSource(task.chatId, task.messageId));
     LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(0, Screen.dp(38), 1);
-    openParams.leftMargin = Screen.dp(7);
+    openParams.leftMargin = Screen.dp(5);
     actions.addView(open, openParams);
 
     card.addView(actions, params(MATCH, WRAP, 0, 0, 0, 0));
+    card.setOnLongClickListener(v -> {
+      new AlertDialog.Builder(getContext())
+        .setTitle("Remove from Focus?")
+        .setMessage("The original Telegram message will not be deleted.")
+        .setNegativeButton("Cancel", null)
+        .setPositiveButton("Remove", (dialog, which) -> {
+          repository.remove(task.taskId);
+          render();
+        })
+        .show();
+      return true;
+    });
     return card;
   }
 
