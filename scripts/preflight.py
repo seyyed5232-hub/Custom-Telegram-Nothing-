@@ -65,9 +65,10 @@ timeline_repository = timeline_dir / "DotTimelineRepository.java"
 timeline_swipe_executor = timeline_dir / "DotTimelineSwipeReadExecutor.java"
 timeline_dismiss_store = timeline_dir / "DotTimelineDismissStore.java"
 timeline_controller = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineController.java"
+timeline_home_overlay = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineHomeOverlay.java"
 timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
-for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_controller, timeline_read_test, timeline_snapshot_test):
+for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_controller, timeline_home_overlay, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
@@ -102,6 +103,21 @@ check("DotTimelineRepository.java" in build, "Dot Timeline repository is not ins
 check("DotTimelineSwipeReadExecutor.java" in build, "Dot Timeline Swipe-Read executor is not installed by build workflow")
 check("DotTimelineDismissStore.java" in build, "Dot Timeline persistent Dismiss store is not installed by build workflow")
 check("DotTimelineController.java" in build, "Dot Timeline independent screen is not installed by build workflow")
+check("DotTimelineHomeOverlay.java" in build, "Dot Timeline home overlay is not installed by build workflow")
+
+home_overlay_source = timeline_home_overlay.read_text(encoding="utf-8") if timeline_home_overlay.is_file() else ""
+check("Timeline" in home_overlay_source and "All Chats" in home_overlay_source
+      and "setDotTimelineSelected(selected)" in home_overlay_source,
+      "Timeline home overlay must expose tap-only Timeline and All Chats tabs")
+check("host.getCustomHeaderCell()" in home_overlay_source
+      and "timelineController.getValue()" in home_overlay_source,
+      "Timeline home overlay must host the independent screen and manage native header visibility")
+patch_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
+check("DotTimelineHomeOverlay.install(this" in patch_source
+      and "setDotTimelineSelected (boolean selected)" in patch_source
+      and "dotTimelineNavigationAttached && !selected" in patch_source,
+      "Pinned TGX MainController patch must preserve native page attach state while Timeline is active")
+
 
 timeline_controller_source = timeline_controller.read_text(encoding="utf-8") if timeline_controller.is_file() else ""
 check("extends ViewController<Void>" in timeline_controller_source
