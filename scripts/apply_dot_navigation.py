@@ -685,7 +685,7 @@ replace_once(main,
     if (chatId == 0 || messageId <= 0) return;
     tdlib.ui().openChat(this, chatId,
       new org.thunderdog.challegram.telegram.TdlibUi.ChatOpenParameters()
-        .highlightMessage(new org.thunderdog.challegram.data.MessageId(chatId, messageId)));
+        .highlightMessage(new tgx.td.MessageId(chatId, messageId)));
   }
 
   private void updateBottomBarMargins () {
