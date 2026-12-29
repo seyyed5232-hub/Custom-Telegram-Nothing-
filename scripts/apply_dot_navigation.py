@@ -519,4 +519,237 @@ replace_once(strings_path,
   <string name="DotFocusSourceUnavailable">This message cannot be added to Focus.</string>
 ''', "add Focus task strings")
 
+
+# Independent Focus destination and persistent bottom dock. The native chat pager stays
+# alive (hidden, not recreated) while Focus is active, preserving folders and scroll state.
+replace_once(main,
+'''  private FrameLayoutFix mainWrap;
+  private FrameLayoutFix pagerWrap;
+  private OverlayButtonWrap composeWrap;
+''',
+'''  private FrameLayoutFix mainWrap;
+  private FrameLayoutFix pagerWrap;
+  private OverlayButtonWrap composeWrap;
+  private org.thunderdog.challegram.dot.DotFocusDeskView dotFocusView;
+  private android.widget.LinearLayout dotDock;
+  private int dotActiveDestination = org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS;
+  private static final int DOT_DOCK_HEIGHT_DP = 64;
+''', "MainController Focus destination fields")
+
+replace_once(main,
+'''    dotNavigationRepository = new org.thunderdog.challegram.dot.DotNavigationRepository(tdlib.id());
+    dotNavigationState = dotNavigationRepository.load();
+''',
+'''    dotNavigationRepository = new org.thunderdog.challegram.dot.DotNavigationRepository(tdlib.id());
+    dotNavigationState = dotNavigationRepository.load();
+    dotActiveDestination = dotNavigationState.activeDestination;
+''', "restore active main destination")
+
+replace_once(main,
+'''    mainWrap.addView(pagerWrap);
+    generateChatSearchView(mainWrap);
+
+    contentView.addView(mainWrap);
+''',
+'''    mainWrap.addView(pagerWrap);
+    generateChatSearchView(mainWrap);
+
+    dotFocusView = new org.thunderdog.challegram.dot.DotFocusDeskView(context, this, tdlib);
+    android.widget.FrameLayout.LayoutParams focusParams = new android.widget.FrameLayout.LayoutParams(
+      ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+    );
+    focusParams.bottomMargin = Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme;
+    mainWrap.addView(dotFocusView, focusParams);
+    dotFocusView.setVisibility(View.GONE);
+
+    dotDock = new android.widget.LinearLayout(context);
+    dotDock.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+    dotDock.setGravity(android.view.Gravity.CENTER);
+    dotDock.setPadding(Screen.dp(5), Screen.dp(5), Screen.dp(5), Screen.dp(5));
+    dotDock.setBackgroundColor(android.graphics.Color.rgb(17, 17, 17));
+    android.widget.FrameLayout.LayoutParams dockParams = new android.widget.FrameLayout.LayoutParams(
+      ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(DOT_DOCK_HEIGHT_DP),
+      android.view.Gravity.BOTTOM
+    );
+    dockParams.leftMargin = Screen.dp(16);
+    dockParams.rightMargin = Screen.dp(16);
+    dockParams.bottomMargin = extraBottomInsetWithoutIme;
+    mainWrap.addView(dotDock, dockParams);
+    renderDotDock();
+
+    contentView.addView(mainWrap);
+''', "add independent Focus surface and bottom dock")
+
+replace_once(main,
+'''  private void updateBottomBarMargins () {
+    if (bottomBar != null) {
+''',
+'''  private void updateDotDockInsets () {
+    if (dotDock != null) {
+      Views.setBottomMargin(dotDock, extraBottomInsetWithoutIme);
+    }
+    if (dotFocusView != null) {
+      Views.setBottomMargin(dotFocusView, Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme);
+    }
+  }
+
+  private void renderDotDock () {
+    if (dotDock == null) return;
+    dotDock.removeAllViews();
+    int openCount = 0;
+    for (org.thunderdog.challegram.dot.DotFocusRepository.Task task :
+        new org.thunderdog.challegram.dot.DotFocusRepository(tdlib.id()).getTasks()) {
+      if (!task.isCompleted()) openCount++;
+    }
+    addDotDockItem("CHATS", org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS, "");
+    addDotDockItem("FOCUS", org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_FOCUS,
+      openCount > 0 ? String.valueOf(openCount) : "");
+  }
+
+  private void addDotDockItem (String label, int destination, String count) {
+    android.widget.TextView item = new android.widget.TextView(context);
+    item.setText(count.isEmpty() ? label : label + "   " + count);
+    item.setTextSize(12);
+    item.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+    item.setGravity(android.view.Gravity.CENTER);
+    item.setTextColor(dotActiveDestination == destination ?
+      android.graphics.Color.WHITE : android.graphics.Color.rgb(145, 145, 145));
+    android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+    background.setColor(dotActiveDestination == destination ?
+      android.graphics.Color.rgb(43, 43, 43) : android.graphics.Color.TRANSPARENT);
+    background.setCornerRadius(Screen.dp(14));
+    item.setBackground(background);
+    item.setOnClickListener(v -> setDotDestination(destination, true));
+    android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(0,
+      ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+    params.setMargins(Screen.dp(3), 0, Screen.dp(3), 0);
+    dotDock.addView(item, params);
+  }
+
+  private void setDotDestination (int destination, boolean persist) {
+    if (destination != org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS &&
+        destination != org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_FOCUS) {
+      return;
+    }
+    dotActiveDestination = destination;
+    boolean focus = destination == org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_FOCUS;
+    if (pagerWrap != null) pagerWrap.setVisibility(focus ? View.GONE : View.VISIBLE);
+    if (dotFocusView != null) {
+      dotFocusView.setVisibility(focus ? View.VISIBLE : View.GONE);
+      if (focus) dotFocusView.refresh();
+    }
+    if (headerCell != null && headerCell.getView() != null) {
+      headerCell.getView().setVisibility(focus ? View.GONE : View.VISIBLE);
+    }
+    if (composeWrap != null) {
+      if (focus) composeWrap.forceHide(); else composeWrap.show();
+    }
+    renderDotDock();
+    checkMargins();
+    if (persist) saveDotNavigationSnapshot();
+    context.notifyBackPressAvailabilityChanged();
+  }
+
+  public void openDotFocusSource (long chatId, long messageId) {
+    if (chatId == 0 || messageId <= 0) return;
+    tdlib.ui().openChat(this, chatId,
+      new org.thunderdog.challegram.telegram.TdlibUi.ChatOpenParameters()
+        .highlightMessage(new org.thunderdog.challegram.data.MessageId(chatId, messageId)));
+  }
+
+  private void updateBottomBarMargins () {
+    if (bottomBar != null) {
+''', "add dock rendering, switching and source navigation")
+
+replace_once(main,
+'''    Views.setPaddingBottom(updateSnackBar, extraBottomInsetWithoutIme);
+    updateBottomBarMargins();
+    checkMargins();
+''',
+'''    Views.setPaddingBottom(updateSnackBar, extraBottomInsetWithoutIme);
+    updateBottomBarMargins();
+    updateDotDockInsets();
+    checkMargins();
+''', "keep dock above system navigation inset")
+
+replace_once(main,
+'''    long selectedChatListId = hasFolders() ? getCurrentPagerItemId() : MAIN_PAGER_ITEM_ID;
+    int focusSection = dotNavigationState != null ? dotNavigationState.focusSectionId : org.thunderdog.challegram.dot.DotFocusRepository.SECTION_LATER;
+''',
+'''    long selectedChatListId = hasFolders() ? getCurrentPagerItemId() : MAIN_PAGER_ITEM_ID;
+    int focusSection = dotNavigationState != null ? dotNavigationState.focusSectionId : org.thunderdog.challegram.dot.DotFocusRepository.SECTION_LATER;
+''', "keep selected folder while Focus is active")
+
+replace_once(main,
+'''      org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS,
+      selectedChatListId,
+''',
+'''      dotActiveDestination,
+      selectedChatListId,
+''', "persist active destination")
+
+replace_once(main,
+'''    if (hasFolders()) {
+      updatePagerSections(true);
+    }
+  }
+
+  public void onDotChatsScrollSettled () {
+''',
+'''    if (hasFolders()) {
+      updatePagerSections(true);
+    }
+    setDotDestination(dotNavigationState.activeDestination, false);
+  }
+
+  public void onDotChatsScrollSettled () {
+''', "restore active destination after folder pager")
+
+replace_once(main,
+'''  private void checkComposeWrapPaddings () {
+    if (composeWrap != null) {
+      int paddingBottom = (displayTabsAtBottom() ? getHeaderHeight() : 0) + extraBottomInsetWithoutIme;
+''',
+'''  private void checkComposeWrapPaddings () {
+    if (composeWrap != null) {
+      int paddingBottom = (displayTabsAtBottom() ? getHeaderHeight() : 0) +
+        Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme;
+''', "reserve space for persistent dock above compose button")
+
+replace_once(main,
+'''  private void checkPagerMargins () {
+    if (!Config.CHAT_FOLDERS_HIDE_BOTTOM_BAR_ON_SCROLL && displayTabsAtBottom()) {
+      Views.setBottomMargin(getViewPager(), getHeaderHeight());
+      Views.setBottomMargin(pagerWrap, updateSnackBar != null ? Math.round(updateSnackBar.getHeight() * updateSnackBar.getVisibilityFactor()) : 0); // FIXME
+    } else {
+      Views.setBottomMargin(getViewPager(), 0);
+      Views.setBottomMargin(pagerWrap, 0);
+    }
+  }
+''',
+'''  private void checkPagerMargins () {
+    int dockAndSnack = Screen.dp(DOT_DOCK_HEIGHT_DP) +
+      (updateSnackBar != null ? Math.round(updateSnackBar.getHeight() * updateSnackBar.getVisibilityFactor()) : 0);
+    if (!Config.CHAT_FOLDERS_HIDE_BOTTOM_BAR_ON_SCROLL && displayTabsAtBottom()) {
+      Views.setBottomMargin(getViewPager(), getHeaderHeight());
+      Views.setBottomMargin(pagerWrap, dockAndSnack);
+    } else {
+      Views.setBottomMargin(getViewPager(), 0);
+      Views.setBottomMargin(pagerWrap, dockAndSnack);
+    }
+  }
+''', "reserve dock space without destroying folder pager")
+
+replace_once(main,
+'''  public void onPageSelected (int position, int actualPosition) {
+    saveDotNavigationSnapshot();
+    if (!inSearchMode()) {
+''',
+'''  public void onPageSelected (int position, int actualPosition) {
+    dotActiveDestination = org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS;
+    renderDotDock();
+    saveDotNavigationSnapshot();
+    if (!inSearchMode()) {
+''', "keep dock selection aligned with chat pager")
+
 print("Dot navigation snapshot integration applied to MainController and ChatsController.")
