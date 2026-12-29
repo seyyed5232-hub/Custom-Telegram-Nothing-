@@ -190,8 +190,8 @@ patches = [
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
-        "  public void destroy () {\n    super.destroy();",
-        "  public void destroy () {\n    if (dotTimelineHomeOverlay != null) {\n      dotTimelineHomeOverlay.destroy();\n      dotTimelineHomeOverlay = null;\n    }\n    super.destroy();"
+        "    if (!super.canSlideBackFrom(navigationController, x, y)) {\n      return false;\n    }\n    if (headerCell != null) {",
+        "    if (!super.canSlideBackFrom(navigationController, x, y)) {\n      return false;\n    }\n    if (dotTimelineSelected) {\n      int edge = Screen.dp(24f);\n      int width = context().getResources().getDisplayMetrics().widthPixels;\n      return Lang.rtl() ? x >= width - edge : x <= edge;\n    }\n    if (headerCell != null) {"
     ),
 ]
 
