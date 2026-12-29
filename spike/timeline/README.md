@@ -91,6 +91,32 @@ Findings:
   second preview system. It remains subject to the user's native preview setting
   and TGX's secret-chat restriction (`needForceTouch` returns NONE for secret chats).
 
+
+### Drawer swipe conflict — confirmed in source
+
+- `NavigationGestureController.onDown` enables its horizontal navigation listener using
+  `canSlideBack(currentController, startX, startY)`.
+- The default `ViewController.canSlideBackFrom(...)` returns `true`, so the gesture
+  is not edge-limited by default.
+- In the root-stack case (`stackSize == 1`), a qualifying horizontal swipe is routed
+  to `DrawerController.prepare()` and `DrawerController.translate()`. The opening
+  direction is rightward in LTR and leftward in RTL.
+- Therefore the current native drawer gesture genuinely conflicts with a right/left
+  card swipe across most of the Timeline surface. Merely putting an edge zone inside
+  the card recognizer is not enough: the root navigation recognizer currently claims
+  the gesture first.
+
+**Proposed narrow fix:** while Timeline is the active top-level tab, have
+`MainController.canSlideBackFrom(...)` allow the drawer gesture only when the initial
+pointer is inside the logical START edge strip (provisionally 24dp). Outside that strip,
+the root navigation controller declines the gesture and the Timeline card may own it.
+When All Chats is active, preserve the native `canSlideBackFrom` behavior unchanged.
+The existing drawer still opens by tapping its hamburger control. The outer
+Timeline/All Chats switch remains tap-only; the existing inner folder ViewPager remains
+untouched inside All Chats.
+
+This is a source-grounded integration design, not yet patched or runtime-verified.
+
 ## Local validation
 
 The pure Java arbitration core was compiled with `javac -Xlint:all -Werror` and its
