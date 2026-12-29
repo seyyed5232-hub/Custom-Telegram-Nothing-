@@ -55,7 +55,10 @@ public final class DotTimelineUnreadHistoryLoader {
       callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);
       return;
     }
-    if (chat.type == null) {\n      callback.onResult(chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);\n      return;\n    }\n    if (chat.type.getConstructor() == TdApi.ChatTypeSecret.CONSTRUCTOR) {
+    if (chat.type == null) {
+      callback.onResult(chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);
+      return;
+    }\n    if (chat.type.getConstructor() == TdApi.ChatTypeSecret.CONSTRUCTOR) {
       callback.onResult(chat.id, Collections.emptyList(), false, Failure.SECRET_CHAT_UNSUPPORTED);
       return;
     }
