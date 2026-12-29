@@ -46,8 +46,10 @@ public final class DotTimelineChatCollector
       this.expectedCount = source.totalCount();
     }
 
-    boolean isComplete() {
-      return endReached && chatIds.size() >= expectedCount;
+    boolean isComplete(Tdlib tdlib) {
+      return endReached
+          && chatIds.size() >= expectedCount
+          && (expectedCount > 0 || !tdlib.hasUnreadChats(source.chatList()));
     }
   }
 
@@ -195,7 +197,7 @@ public final class DotTimelineChatCollector
     boolean complete = true;
     for (ListState state : lists.values()) {
       state.expectedCount = state.source.totalCount();
-      if (!state.isComplete()) {
+      if (!state.isComplete(tdlib)) {
         complete = false;
       }
     }
