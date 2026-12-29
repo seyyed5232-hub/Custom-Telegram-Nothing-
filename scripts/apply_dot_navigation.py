@@ -599,7 +599,11 @@ replace_once(main,
     dotDock.setOrientation(android.widget.LinearLayout.HORIZONTAL);
     dotDock.setGravity(android.view.Gravity.CENTER);
     dotDock.setPadding(Screen.dp(5), Screen.dp(5), Screen.dp(5), Screen.dp(5));
-    dotDock.setBackgroundColor(android.graphics.Color.rgb(17, 17, 17));
+    android.graphics.drawable.GradientDrawable dockBackground = new android.graphics.drawable.GradientDrawable();
+    dockBackground.setColor(android.graphics.Color.rgb(17, 17, 17));
+    dockBackground.setCornerRadius(Screen.dp(24));
+    dockBackground.setStroke(Screen.dp(1), android.graphics.Color.rgb(42, 42, 42));
+    dotDock.setBackground(dockBackground);
     android.widget.FrameLayout.LayoutParams dockParams = new android.widget.FrameLayout.LayoutParams(
       ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(DOT_DOCK_HEIGHT_DP),
       android.view.Gravity.BOTTOM
