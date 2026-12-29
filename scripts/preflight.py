@@ -61,9 +61,10 @@ timeline_snapshot = timeline_dir / "DotTimelineSnapshot.java"
 timeline_chat_lists = timeline_dir / "DotTimelineChatListSource.java"
 timeline_chat_collector = timeline_dir / "DotTimelineChatCollector.java"
 timeline_history_loader = timeline_dir / "DotTimelineUnreadHistoryLoader.java"
+timeline_repository = timeline_dir / "DotTimelineRepository.java"
 timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
-for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_read_test, timeline_snapshot_test):
+for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
@@ -94,6 +95,20 @@ check("DotTimelineSnapshot.java" in build, "Dot Timeline snapshot model is not i
 check("DotTimelineChatListSource.java" in build, "Dot Timeline chat-list source is not installed by build workflow")
 check("DotTimelineChatCollector.java" in build, "Dot Timeline chat collector is not installed by build workflow")
 check("DotTimelineUnreadHistoryLoader.java" in build, "Dot Timeline unread history loader is not installed by build workflow")
+check("DotTimelineRepository.java" in build, "Dot Timeline repository is not installed by build workflow")
+
+repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_repository.is_file() else ""
+check("new DotTimelineChatCollector(tdlib)" in repository_source
+      and "new DotTimelineUnreadHistoryLoader(tdlib)" in repository_source,
+      "Timeline repository must compose the chat collector and unread history loader")
+check("DotTimelineSnapshot.create(entries, dismissed)" in repository_source,
+      "Timeline repository must apply local Dismiss filtering to its merged snapshot")
+check("public void dismiss(long chatId, long messageId)" in repository_source,
+      "Timeline repository must expose local per-message Dismiss")
+check("new TdApi.ViewMessages" not in repository_source
+      and "attachViewportToRecyclerView" not in repository_source,
+      "Timeline repository must not mark messages read while collecting")
+
 
 history_loader_source = timeline_history_loader.read_text(encoding="utf-8") if timeline_history_loader.is_file() else ""
 message_list_manager_source = source("app/src/main/java/org/thunderdog/challegram/telegram/MessageListManager.java")
