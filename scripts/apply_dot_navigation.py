@@ -202,6 +202,7 @@ replace_once(main,
 '''  public void onPrepareToShow () {
     super.onPrepareToShow();
     restoreDotNavigationSnapshot();
+    setDotDestination(dotActiveDestination, false);
 ''', "restore after folder sections")
 
 replace_once(main,
@@ -687,23 +688,6 @@ replace_once(main,
 '''      dotActiveDestination,
       selectedChatListId,
 ''', "persist active destination")
-
-replace_once(main,
-'''    if (hasFolders()) {
-      updatePagerSections(true);
-    }
-  }
-
-  public void onDotChatsScrollSettled () {
-''',
-'''    if (hasFolders()) {
-      updatePagerSections(true);
-    }
-    setDotDestination(dotNavigationState.activeDestination, false);
-  }
-
-  public void onDotChatsScrollSettled () {
-''', "restore active destination after folder pager")
 
 replace_once(main,
 '''  private void checkComposeWrapPaddings () {
