@@ -9,6 +9,7 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
 import shutil
 import textwrap
 import zipfile
@@ -51,6 +52,28 @@ check("assembleLatestUniversalDebug" in build, "Expected APK task missing")
 check(bool(re.search(r"(?m)^  workflow_dispatch:\s*$", build)), "Build workflow must be manual-only")
 check(not re.search(r"(?m)^  (push|pull_request|schedule):\s*$", build),
       "Build workflow contains an automatic trigger")
+
+# Compile and execute the isolated Timeline read planner tests. This is a Java
+# unit-level check only; it does not compile Telegram X or produce an APK.
+timeline_planner = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineReadPlan.java"
+timeline_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
+check(timeline_planner.is_file(), "Dot Timeline read planner source is missing")
+check(timeline_test.is_file(), "Dot Timeline read planner tests are missing")
+if timeline_planner.is_file() and timeline_test.is_file():
+    try:
+        with tempfile.TemporaryDirectory(prefix="dot-timeline-read-") as output_dir:
+            subprocess.run(
+                ["javac", "-d", output_dir, str(timeline_planner), str(timeline_test)],
+                check=True, capture_output=True, text=True
+            )
+            result = subprocess.run(
+                ["java", "-cp", output_dir, "org.thunderdog.challegram.component.timeline.DotTimelineReadPlanTest"],
+                check=True, capture_output=True, text=True
+            )
+            check("6 scenarios passed" in result.stdout,
+                  "Dot Timeline read planner scenarios did not all pass")
+    except (OSError, subprocess.CalledProcessError) as exc:
+        errors.append(f"Dot Timeline read planner test failed: {exc}")
 check("if: github.event_name == 'workflow_dispatch'" in build, "APK job must be guarded to manual dispatch")
 check("scripts/install_assets.py" in build, "Dot icon installer is not called by build workflow")
 check("scripts/apply_patches.py" in build, "Scoped TGX patch script is not called by build workflow")
