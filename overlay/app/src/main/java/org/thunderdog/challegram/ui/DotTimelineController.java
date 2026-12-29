@@ -62,6 +62,7 @@ public final class DotTimelineController extends ViewController<Void> {
   private TimelineAdapter adapter;
   private TextView emptyView;
   private boolean repositoryStarted;
+  private long repositoryGeneration;
 
   public DotTimelineController(Context context, Tdlib tdlib) {
     super(context, tdlib);
@@ -103,12 +104,40 @@ public final class DotTimelineController extends ViewController<Void> {
 
     recyclerView.addOnItemTouchListener(new SwipeListener());
 
-    repository = new DotTimelineRepository(tdlib,
+    return root;
+  }
+
+  /** Starts unread-history collection only while Timeline is the active home tab. */
+  public void setTimelineActive(boolean active) {
+    if (isDestroyed() || adapter == null || emptyView == null) {
+      return;
+    }
+    if (!active) {
+      if (repository != null) {
+        repository.close();
+        repository = null;
+      }
+      repositoryStarted = false;
+      repositoryGeneration++;
+      adapter.setEntries(Collections.emptyList());
+      emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
+      emptyView.setVisibility(View.VISIBLE);
+      return;
+    }
+    if (repositoryStarted) {
+      return;
+    }
+    repositoryStarted = true;
+    final long generation = ++repositoryGeneration;
+    repository = new DotTimelineRepository(tdlib(),
         new DotTimelineDismissStore(
-            context.getSharedPreferences("telegram_dot_timeline", Context.MODE_PRIVATE),
-            tdlib.id()));
+            context().getSharedPreferences("telegram_dot_timeline", Context.MODE_PRIVATE),
+            tdlib().id()));
+    emptyView.setText("در حال دریافت پیام‌های ناخوانده…");
+    emptyView.setVisibility(View.VISIBLE);
     repository.start((snapshot, complete, incompleteChatIds) -> context().runOnUiThread(() -> {
-      if (isDestroyed() || adapter == null) {
+      if (isDestroyed() || adapter == null || !repositoryStarted
+          || repositoryGeneration != generation) {
         return;
       }
       adapter.setEntries(snapshot.entries());
@@ -119,12 +148,12 @@ public final class DotTimelineController extends ViewController<Void> {
         emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
       }
     }));
-
-    return root;
   }
 
   @Override
   public void destroy() {
+    repositoryGeneration++;
+    repositoryStarted = false;
     if (repository != null) {
       repository.close();
       repository = null;
