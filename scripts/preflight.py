@@ -70,6 +70,25 @@ timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
 for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_controller, timeline_home_overlay, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
+
+# Timeline media must use the pinned TGX fullscreen viewer, not a chat viewport.
+if timeline_controller.is_file():
+    controller_source = timeline_controller.read_text(encoding="utf-8")
+    for token in (
+        "MediaItem.valueOf(context(), tdlib, message)",
+        "new MediaStack(context(), tdlib)",
+        "MediaViewController.openWithStack(this, stack, null, null, true)",
+        "TdApi.MessagePhoto.CONSTRUCTOR",
+        "TdApi.MessageVideo.CONSTRUCTOR",
+        "TdApi.MessageAnimation.CONSTRUCTOR",
+        "TdApi.MessageDocument.CONSTRUCTOR",
+        "TdApi.MessageVideoNote.CONSTRUCTOR",
+        "item.setSourceMessage(message)",
+    ):
+        check(token in controller_source,
+              f"Timeline native media integration missing: {token}")
+    check("attachViewportToRecyclerView" not in controller_source,
+          "Timeline must not attach native chat viewport read tracking")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
         with tempfile.TemporaryDirectory(prefix="dot-timeline-core-") as output_dir:
