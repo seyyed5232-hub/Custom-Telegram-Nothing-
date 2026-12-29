@@ -653,6 +653,15 @@ replace_once(main,
 ''', "keep folder selector at top above Chats")
 
 replace_once(main,
+'''            updateSnackBar = null;
+          }
+''',
+'''            updateSnackBar = null;
+            checkPagerMargins();
+          }
+''', "restore Dot dock content inset after update snackbar closes")
+
+replace_once(main,
 '''  protected boolean applyPlayerOffset (float factor, float top) {
     boolean result = super.applyPlayerOffset(factor, top);
     if (result) {
