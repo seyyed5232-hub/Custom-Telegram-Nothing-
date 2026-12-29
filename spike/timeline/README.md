@@ -78,6 +78,19 @@ Findings:
   native long-press preview still requires checking the entry point, lifecycle, and
   read behavior in an Android runtime.
 
+
+- `TdlibUi.openMessage(context, chatId, MessageId, threadInfo, ...)` routes to
+  `openChat(...highlightMessage(...).ensureHighlightAvailable())`, so the native
+  message-specific navigation/highlight path exists. Forum-topic metadata still
+  needs to be carried separately and verified.
+- `BaseView` already owns TGX's Force Touch chat-preview pipeline. Its
+  `setPreviewChatId(..., highlightMessageId, ...)` and
+  `createChatPreviewArguments(...)` can construct a preview anchored to a
+  specific message. A Timeline card implemented as a suitable `BaseView`
+  subclass can potentially reuse this native path rather than inventing a
+  second preview system. It remains subject to the user's native preview setting
+  and TGX's secret-chat restriction (`needForceTouch` returns NONE for secret chats).
+
 ## Local validation
 
 The pure Java arbitration core was compiled with `javac -Xlint:all -Werror` and its
