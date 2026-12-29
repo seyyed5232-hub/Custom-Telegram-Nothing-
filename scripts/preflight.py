@@ -242,6 +242,8 @@ if pin and keystore.is_file():
 
 sound_installer = ROOT / "scripts/install_sounds.py"
 check(sound_installer.is_file(), "Approved WAV installer script missing")
+check("tools:keep" in sound_installer.read_text(encoding="utf-8") if sound_installer.is_file() else False,
+      "Dynamic Dot WAV resources are not protected from resource shrinking")
 sound_installer_source = sound_installer.read_text(encoding="utf-8") if sound_installer.is_file() else ""
 for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav"):
     check(sound_name in sound_installer_source, f"Sound installer mapping missing: {sound_name}")
