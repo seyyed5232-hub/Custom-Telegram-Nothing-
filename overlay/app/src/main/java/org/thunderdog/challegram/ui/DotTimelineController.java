@@ -28,6 +28,8 @@ import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.widget.BaseView;
+import org.thunderdog.challegram.widget.ImageReceiverView;
+import org.thunderdog.challegram.loader.ImageFile;
 
 import org.thunderdog.challegram.component.timeline.DotTimelineDismissStore;
 import org.thunderdog.challegram.component.timeline.DotTimelineRepository;
@@ -176,6 +178,14 @@ public final class DotTimelineController extends ViewController<Void> {
       card.addView(textColumn, new FrameLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+      ImageReceiverView mediaThumb = new ImageReceiverView(context);
+      mediaThumb.getReceiver().setRadius(dp(12));
+      mediaThumb.setVisibility(View.GONE);
+      LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, dp(156));
+      thumbParams.bottomMargin = dp(11);
+      textColumn.addView(mediaThumb, 0, thumbParams);
+
       TextView title = new TextView(context);
       title.setTextColor(COLOR_ACCENT);
       title.setTextSize(13f);
@@ -226,7 +236,26 @@ public final class DotTimelineController extends ViewController<Void> {
       TimelineRow touchLayer = new TimelineRow(context, tdlib);
       card.addView(touchLayer, new FrameLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-      return new TimelineHolder(card, title, sender, mediaType, preview, time, touchLayer);
+      return new TimelineHolder(card, title, sender, mediaType, preview, time, mediaThumb, touchLayer);
+    }
+
+    @Override
+    public void onViewAttachedToWindow(@NonNull TimelineHolder holder) {
+      super.onViewAttachedToWindow(holder);
+      holder.mediaThumb.attach();
+    }
+
+    @Override
+    public void onViewDetachedFromWindow(@NonNull TimelineHolder holder) {
+      holder.mediaThumb.detach();
+      super.onViewDetachedFromWindow(holder);
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull TimelineHolder holder) {
+      holder.mediaThumb.getReceiver().requestFile(null);
+      holder.mediaThumb.setVisibility(View.GONE);
+      super.onViewRecycled(holder);
     }
 
     @Override
@@ -237,6 +266,7 @@ public final class DotTimelineController extends ViewController<Void> {
       holder.title.setText(chat != null ? chat.title : "گفتگو");
       holder.sender.setText(tdlib.senderName(message.senderId));
       holder.mediaType.setText(messageTypeLabel(message));
+      holder.bindMediaThumb(message);
       holder.preview.setText(previewText(message));
       holder.time.setText(DateFormat.getTimeInstance(DateFormat.SHORT)
           .format(new Date(entry.date * 1000L)));
@@ -333,17 +363,46 @@ public final class DotTimelineController extends ViewController<Void> {
     final TextView mediaType;
     final TextView preview;
     final TextView time;
+    final ImageReceiverView mediaThumb;
     final TimelineRow touchLayer;
 
     TimelineHolder(View itemView, TextView title, TextView sender, TextView mediaType, TextView preview, TextView time,
-                    TimelineRow touchLayer) {
+                    ImageReceiverView mediaThumb, TimelineRow touchLayer) {
       super(itemView);
       this.title = title;
       this.sender = sender;
       this.mediaType = mediaType;
       this.preview = preview;
       this.time = time;
+      this.mediaThumb = mediaThumb;
       this.touchLayer = touchLayer;
+    }
+
+    void bindMediaThumb(TdApi.Message message) {
+      boolean supported = message.content instanceof TdApi.MessagePhoto
+          || message.content instanceof TdApi.MessageVideo
+          || message.content instanceof TdApi.MessageAnimation
+          || message.content instanceof TdApi.MessageDocument
+          || message.content instanceof TdApi.MessageVideoNote;
+      if (!supported) {
+        mediaThumb.getReceiver().requestFile(null);
+        mediaThumb.setVisibility(View.GONE);
+        return;
+      }
+      MediaItem item = MediaItem.valueOf(context(), tdlib, message);
+      if (item == null || item.isSecret()) {
+        mediaThumb.getReceiver().requestFile(null);
+        mediaThumb.setVisibility(View.GONE);
+        return;
+      }
+      ImageFile thumb = item.getThumbImageFile(dp(156), true);
+      if (thumb == null) {
+        mediaThumb.getReceiver().requestFile(null);
+        mediaThumb.setVisibility(View.GONE);
+        return;
+      }
+      mediaThumb.setVisibility(View.VISIBLE);
+      mediaThumb.getReceiver().requestFile(thumb);
     }
   }
 
