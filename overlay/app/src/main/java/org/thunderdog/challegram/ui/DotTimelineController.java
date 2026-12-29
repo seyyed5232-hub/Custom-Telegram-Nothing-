@@ -356,7 +356,7 @@ public final class DotTimelineController extends ViewController<Void> {
     }
   }
 
-  private static final class TimelineHolder extends RecyclerView.ViewHolder {
+  private final class TimelineHolder extends RecyclerView.ViewHolder {
     final TextView title;
     final TextView sender;
     final TextView mediaType;
