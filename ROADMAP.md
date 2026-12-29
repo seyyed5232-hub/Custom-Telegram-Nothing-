@@ -590,3 +590,11 @@
 - هنگام recycle عادی، فقط درخواست فایل تصویر پاک می‌شود تا Holder همچنان قابل استفاده‌ی مجدد باشد. هنگام نابودی دائمی صفحه، ابتدا انیمیشن‌ها متوقف، Adapter از RecyclerView جدا و pool خالی می‌شود؛ سپس تمام ImageReceiverها با پاک‌کردن درخواست، detach و `performDestroy()` آزاد می‌شوند.
 - این ترتیب مانع destroy زودهنگام receiver در recycle عادی و مانع باقی‌ماندن receiverهای pooled پس از خروج از Timeline می‌شود. Preflight نیز ترتیب teardown و تفاوت recycle/dispose را بررسی می‌کند.
 - این تغییر با بازبینی منبع انجام شده است؛ هنوز Preflight روی clone، Gradle compile و تست دستگاه اجرا نشده‌اند. هیچ build یا APK اجرا نشده است.
+
+
+### وضعیت بارگذاری thumbnail در Timeline — 2026-12-30
+- برای تصویر رسانه، placeholder تیره‌ی هم‌گوشه با تصویر اضافه شد تا هنگام دانلود یا در صورت نبودن تصویر، فضای خالی/روشن ناگهانی دیده نشود.
+- `ImageReceiver.setNeedProgress()` فعال شد و پیش از هر درخواست جدید، progress برای همان Receiver از صفر آغاز می‌شود؛ دریافت و رسم تصویر همچنان با pipeline بومی TGX انجام می‌شود.
+- توضیح دسترس‌پذیری برای ناحیه‌ی thumbnail اضافه شد. اگر رسانه thumbnail معتبر نداشته باشد، تصویر مخفی می‌ماند و متن/نوع رسانه‌ی کارت همچنان اطلاعات لازم را نشان می‌دهد.
+- بررسی سورس pinned، وجود `setNeedProgress()`، `setProgress(float)` و callbackهای داخلی `imageLoaded/imageProgress` را تأیید کرد؛ رابط سفارشی برای دانلود یا listener موازی اضافه نشد.
+- Preflight علاوه بر این مسیر، قرارداد درست MediaItem را کنترل می‌کند تا `TdApi.Message` به APIای که `TGMessage` می‌خواهد پاس داده نشود. هنوز اجرای Preflight، کامپایل و تست دستگاه انجام نشده و build اجرا نشده است.
