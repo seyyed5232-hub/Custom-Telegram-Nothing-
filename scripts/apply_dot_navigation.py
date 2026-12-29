@@ -132,34 +132,14 @@ methods = '''
 
 '''
 replace_once(main,
-'''  public void onDotChatsScrollSettled () {
-    saveDotNavigationSnapshot();
+'''  private boolean useGlobalFilter () {
+    return displayTabsAtBottom();
   }
 ''',
-'''  public int getDotFocusSection () {
-    return dotNavigationState != null ? dotNavigationState.focusSectionId :
-      org.thunderdog.challegram.dot.DotFocusRepository.SECTION_LATER;
+methods+'''  private boolean useGlobalFilter () {
+    return displayTabsAtBottom();
   }
-
-  public void setDotFocusSection (int section) {
-    if (section < org.thunderdog.challegram.dot.DotFocusRepository.SECTION_NOW ||
-        section > org.thunderdog.challegram.dot.DotFocusRepository.SECTION_LATER) {
-      return;
-    }
-    org.thunderdog.challegram.dot.DotNavigationRepository.State old = dotNavigationState;
-    if (old == null) return;
-    dotNavigationState = new org.thunderdog.challegram.dot.DotNavigationRepository.State(
-      tdlib.id(), dotActiveDestination, old.selectedChatListId,
-      old.filtersByChatListId, old.scrollByChatListId,
-      section, old.selectedTaskId, old.scrollAnchorTaskId
-    );
-    dotNavigationRepository.save(dotNavigationState);
-  }
-
-  public void onDotChatsScrollSettled () {
-    saveDotNavigationSnapshot();
-  }
-''', "persist Focus section selection")
+''', "MainController snapshot methods")
 
 replace_once(main,
 '''  public void onDotChatsScrollSettled () {
