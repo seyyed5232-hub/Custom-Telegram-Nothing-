@@ -2,15 +2,9 @@ name: Build Telegram Dot APK
 
 'on':
   workflow_dispatch:
-  push:
-    branches:
-      - feat/telegram-dot-rebrand
-    paths:
-      - scripts/final-build-trigger.txt
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Telegram Dot final APK build'
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
