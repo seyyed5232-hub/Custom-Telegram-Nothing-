@@ -113,7 +113,15 @@ if timeline_controller.is_file():
         "thumbPlaceholder.setColor(0xff242424)",
         "mediaThumb.setBackground(thumbPlaceholder)",
         "پیش‌نمایش رسانه",
-        "((TdApi.MessageText) message.content).linkPreview != null",
+        "private ImageFile timelineThumbnail(TdApi.Message message)",
+        "new ImageFile(tdlib, file)",
+        "image.setNeedCancellation(true)",
+        "image.setSize(dp(156))",
+        "TdApi.MessageSelfDestructTypeImmediately.CONSTRUCTOR",
+        "TdApi.MessageVideo",
+        "TdApi.MessageAnimation",
+        "TdApi.MessageDocument",
+        "TdApi.MessageVideoNote",
         "getReceiver().setNeedProgress()",
         "getReceiver().setProgress(0f)",
         "thumbPlaceholder.setColor(0xff242424)",
@@ -134,6 +142,12 @@ if timeline_controller.is_file():
           "Pinned TGX message-to-MediaItem factory changed")
     check("setSourceMessage(message)" not in controller_source,
           "Timeline must not pass TdApi.Message to TGX's TGMessage-only source binding")
+    check("getThumbImageFile(" not in controller_source
+          and "downloadAutomatically(" not in controller_source,
+          "Timeline thumbnails must not trigger TGX automatic full-media downloads")
+    check("size.width * size.height" in controller_source
+          and "smallest.photo" in controller_source,
+          "Timeline photo thumbnails must choose the smallest available PhotoSize")
     check("item.isSecret() || item.isViewOnce()" in controller_source,
           "Timeline must not expose view-once media in inline thumbnails")
     check("MediaItem.valueOf(context(), tdlib, message)" in controller_source
