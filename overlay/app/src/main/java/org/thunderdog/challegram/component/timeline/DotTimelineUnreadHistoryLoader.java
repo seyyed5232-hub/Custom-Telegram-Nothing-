@@ -1,6 +1,6 @@
 package org.thunderdog.challegram.component.timeline;
 
-import org.drinkless.tdlib.TdApi;
+import android.os.CancellationSignal;\n\nimport org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.telegram.Tdlib;
 
 import java.util.ArrayList;
@@ -44,13 +44,24 @@ public final class DotTimelineUnreadHistoryLoader {
   }
 
   public void load(TdApi.Chat chat, Callback callback) {
+    load(chat, new CancellationSignal(), callback);
+  }
+
+  public void load(TdApi.Chat chat, CancellationSignal cancellationSignal, Callback callback) {
+    if (cancellationSignal == null) {
+      throw new IllegalArgumentException("cancellationSignal is required");
+    }
     if (callback == null) {
       throw new IllegalArgumentException("callback is required");
     }
-    tdlib.runOnTdlibThread(() -> loadOnTdlibThread(chat, callback));
+    tdlib.runOnTdlibThread(() -> loadOnTdlibThread(chat, cancellationSignal, callback));
   }
 
-  private void loadOnTdlibThread(TdApi.Chat chat, Callback callback) {
+  private void loadOnTdlibThread(TdApi.Chat chat, CancellationSignal cancellationSignal, Callback callback) {
+    if (cancellationSignal.isCanceled()) {
+      callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, Failure.CANCELLED);
+      return;
+    }
     if (chat == null || chat.id == 0L) {
       callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);
       return;
@@ -68,7 +79,7 @@ public final class DotTimelineUnreadHistoryLoader {
       return;
     }
 
-    Session session = new Session(chat, callback);
+    Session session = new Session(chat, cancellationSignal, callback);
     session.fetch(0L);
   }
 
@@ -83,7 +94,7 @@ public final class DotTimelineUnreadHistoryLoader {
     int pageCount;
     long previousCursor;
 
-    Session(TdApi.Chat chat, Callback callback) {
+    Session(TdApi.Chat chat, CancellationSignal cancellationSignal, Callback callback) {
       this.chatId = chat.id;
       this.readMarker = chat.lastReadInboxMessageId;
       this.latestMessageId = chat.lastMessage == null ? 0L : chat.lastMessage.id;
