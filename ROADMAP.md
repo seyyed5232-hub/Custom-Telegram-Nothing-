@@ -442,3 +442,14 @@
 - [ ] export/import نسخه‌دار؛ هنوز خارج از MVP اولیه است اما برای حفظ داده پیش از استفادهٔ جدی لازم خواهد بود.
 
 این طرح، آماده‌سازی فنی است و به معنی پیاده‌سازی، اجرای تست runtime یا build نیست.
+
+
+
+### تکمیل نقشهٔ navigation در upstream قفل‌شده
+- `MainController.getPagerItemCount()` در حالت folder، تعداد صفحه‌ها را دقیقاً از `pagerChatLists.size()` می‌گیرد؛ `getPagerItemId(position)` نیز شناسهٔ هر صفحه را از ChatList واقعی استخراج می‌کند. در حالت بدون folder، صفحه‌های پیش‌فرض Chats و Calls هستند.
+- ساخت صفحه در `onCreatePagerItemForPosition(...)` بین Main/Archive، folder، Calls و People شاخه‌بندی شده است. برای Focus باید یک شناسهٔ مجازی ثابت و یک controller مستقل به این factory اضافه شود؛ Focus نباید به‌صورت ChatList جعلی وارد TDLib شود.
+- در حالت folder، `pagerSections` و `pagerChatLists` به‌صورت موازی از رویدادهای واقعی folder بازسازی می‌شوند. اگر Focus به این pager اضافه شود، باید در هر بار بازسازی دقیقاً یک‌بار به انتهای sectionها اضافه شود و هرگز به آرایهٔ ChatList یا ترتیب folderهای TDLib وارد نشود.
+- `onPagerItemLongClick` در حالت folder فرض می‌کند هر صفحه ChatList است؛ پس برای صفحهٔ مجازی Focus باید guard جدا داشته باشد تا long-press باعث index error یا نمایش منوی folder اشتباه نشود.
+- نکتهٔ تعیین‌کننده: bottomBar فعلی، bottom navigation مستقل نیست؛ همان header/folder selector است که با `displayTabsAtBottom()` به پایین منتقل می‌شود. در نتیجه «افزودن یک تب Focus» از نظر فنی فقط افزودن یک item نیست: باید حالت folder-top، folder-bottom، بدون folder، تغییر folderها، Archive و بازسازی pager هم پوشش داده شوند.
+- تصمیم باز برای طراحی: آیا Focus باید فقط کنار folderها در همان نوار انتخاب‌گر قرار بگیرد، یا کنترل مستقل پایین صفحه داشته باشد و folder selector در جایگاه فعلی خود باقی بماند؟ این انتخاب تجربهٔ کاربری و معماری UI را عوض می‌کند و قبل از patch بصری باید در طراحی نهایی مشخص شود. هیچ‌کدام را به‌صورت حدسی پیاده نمی‌کنیم.
+- حفظ وضعیت صفحهٔ Focus و برگشت از پیام منبع باید از back stack خود `ViewPagerController`/navigation controller انجام شود؛ هنوز بررسی کامل lifecycle و restoration آن باقی است.
