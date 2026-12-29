@@ -46,8 +46,8 @@ public final class TimelineGestureArbiter {
       this.state = state;
       this.interceptParent = state == State.CARD_SWIPE || state == State.DRAWER
           || state == State.EDGE_RESERVED;
-      this.suppressNativeClick = interceptParent || state == State.CANCELLED;
-      this.allowNativeLongPress = state == State.UNDECIDED || state == State.VERTICAL_SCROLL;
+      this.suppressNativeClick = interceptParent || state == State.VERTICAL_SCROLL || state == State.CANCELLED;
+      this.allowNativeLongPress = state == State.UNDECIDED;
     }
   }
 
