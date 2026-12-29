@@ -724,3 +724,18 @@
 - اگر MainController در stack وجود نداشت، callback فقط از persistence قبلی استفاده می‌کند و نباید state حساب جدید را روی کلید حساب قدیمی بنویسد.
 - [x] تأیید API پیمایش stack و امکان یافتن MainController غیرجاری.
 - [x] نهایی‌شدن ترتیب امن flush قبل از account assignment.
+
+
+### شروع پیاده‌سازی داده‌های Dot Focus — 2026-12-29
+
+- [x] افزودن `DotFocusRepository` به overlay نسخهٔ فعلی TGX و اتصال کپی آن به workflow پس از clone تگ ثابت.
+- [x] تعریف رکورد نسخه‌بندی‌شدهٔ task با فیلدهای accountId، taskId، chatId، messageId، title، createdAt، dueAt، section، position، completedAt و sourceState.
+- [x] جداسازی داده‌ها با کلید `dot_focus_task_v1_<accountId>_<taskId>`؛ شناسهٔ حساب صفر نیز صریحاً پشتیبانی می‌شود.
+- [x] افزودن عملیات پایهٔ فهرست، جست‌وجوی پیام مبدأ، افزودن، ذخیره/ویرایش، حذف، تکمیل/بازگشایی و علامت‌گذاری مبدأ حذف‌شده.
+- [x] هنگام logout/account cleanup فقط prefix داده‌های Focus همان حساب پاک می‌شود.
+- [x] رکوردها فقط ارجاع پیام و metadata task را ذخیره می‌کنند؛ متن، رسانه یا snapshot محتوای پیام ذخیره نمی‌شود.
+- [ ] بازبینی مستقل کد و تکمیل integration با منوی native پیام؛ گروه/آلبوم در MVP تا تعیین canonical reference وارد Focus نمی‌شود.
+- [ ] ساخت رابط افزودن task و ویرایش عنوان/موعد، سپس صفحهٔ Focus و ناوبری پایین.
+- [ ] تست serialization، account isolation، حذف task و بازیابی داده؛ کامپایل و تست دستگاه فقط در بیلدی با اجازهٔ جداگانه.
+
+**وضعیت این تحویل:** لایهٔ ذخیره‌سازی به workflow متصل شده، اما هنوز از UI فراخوانی نمی‌شود و کامپایل/اجرای آن تأیید نشده است. هیچ بیلدی اجرا نشده است.
