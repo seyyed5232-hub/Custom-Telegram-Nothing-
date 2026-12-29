@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import ast
+import hashlib
+import json
 import re
+import struct
+import subprocess
 import sys
+import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -12,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TGX = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "TGX"
 WORKFLOW = ROOT / ".github/workflows/build.yml"
 errors: list[str] = []
+warnings: list[str] = []
 checks = 0
 
 
@@ -179,6 +185,70 @@ for name in outline_icons + ["tick_single", "tick_double"]:
     except (ET.ParseError, OSError) as exc:
         errors.append(f"{name}.xml: invalid vector XML: {exc}")
 
+# Validate non-build inputs before any APK build is authorized.
+setup_script = TGX / "scripts/setup.sh"
+check(setup_script.is_file(), "Pinned TGX setup.sh is missing")
+
+google_services = ROOT / "google-services.json"
+try:
+    json.loads(google_services.read_text(encoding="utf-8"))
+    check(True, "google-services.json parses")
+except (OSError, json.JSONDecodeError) as exc:
+    check(False, f"google-services.json is invalid: {exc}")
+
+font_archive = ROOT / "assets/fonts/IRANSharp-Mobile-Dot.zip"
+try:
+    with zipfile.ZipFile(font_archive) as archive:
+        bad_member = archive.testzip()
+        names = archive.namelist()
+        check(bad_member is None, f"Font ZIP has a corrupt member: {bad_member}")
+        for weight in ("Light", "Regular", "Bold"):
+            check(any(name.endswith(f"IRANSharpMobile_{weight}.ttf") for name in names),
+                  f"Font ZIP is missing IranSharp {weight}")
+except (OSError, zipfile.BadZipFile) as exc:
+    check(False, f"Font ZIP is unreadable: {exc}")
+
+launcher = ROOT / "assets/icons/dot_launcher.png"
+try:
+    data = launcher.read_bytes()
+    valid_png = data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(data) >= 24
+    check(valid_png, "Nova launcher source is not a valid PNG")
+    if valid_png:
+        width, height = struct.unpack(">II", data[16:24])
+        check((width, height) == (1536, 1536),
+              f"Nova launcher source must remain 1536x1536, got {width}x{height}")
+except OSError as exc:
+    check(False, f"Nova launcher source missing: {exc}")
+
+# Verify the fixed keystore certificate before a build can be approved.
+pin = re.search(r'PINNED_CERT_SHA256="([A-Fa-f0-9]{64})"', build)
+check(pin is not None, "Pinned APK signer SHA-256 is missing")
+keystore = ROOT / "debug.keystore"
+if pin and keystore.is_file():
+    try:
+        result = subprocess.run(
+            ["keytool", "-exportcert", "-alias", "androiddebugkey",
+             "-keystore", str(keystore), "-storepass", "android"],
+            check=True, capture_output=True,
+        )
+        actual = hashlib.sha256(result.stdout).hexdigest().upper()
+        check(actual == pin.group(1).upper(),
+              f"debug.keystore certificate mismatch: {actual}")
+    except (OSError, subprocess.CalledProcessError) as exc:
+        check(False, f"Could not verify debug.keystore: {exc}")
+
+for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav"):
+    if not (ROOT / "assets/sounds" / sound_name).is_file():
+        warnings.append(f"Approved temporary sound asset is not in repo yet: {sound_name}")
+
+for stale in (
+    "scripts/apply_dot_navigation.py",
+    "scripts/fix_dot_focus_navigation.py",
+    "overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFocusDeskView.java",
+    "overlay/app/src/main/java/org/thunderdog/challegram/component/dialogs/DotFocusTrayView.java",
+):
+    check(not (ROOT / stale).exists(), f"Removed Focus/navigation file still exists: {stale}")
+
 # Required overlay sources and fixed app identity inputs.
 for rel in [
     "overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java",
@@ -190,6 +260,10 @@ if errors:
     print(f"Telegram Dot preflight FAILED ({checks} checks)")
     for error in errors:
         print(f" - {error}")
+    for warning in warnings:
+        print(f" - WARNING: {warning}")
     sys.exit(1)
 
 print(f"Telegram Dot preflight PASSED ({checks} checks); no build was run.")
+for warning in warnings:
+    print(f"WARNING: {warning}")
