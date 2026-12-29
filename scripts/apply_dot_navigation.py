@@ -742,7 +742,7 @@ replace_once(main,
   }
 ''',
 '''  private void checkPagerMargins () {
-    int dockAndSnack = Screen.dp(DOT_DOCK_HEIGHT_DP) +
+    int dockAndSnack = Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme +
       (updateSnackBar != null ? Math.round(updateSnackBar.getHeight() * updateSnackBar.getVisibilityFactor()) : 0);
     if (!Config.CHAT_FOLDERS_HIDE_BOTTOM_BAR_ON_SCROLL && displayTabsAtBottom()) {
       Views.setBottomMargin(getViewPager(), getHeaderHeight());
