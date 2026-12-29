@@ -194,6 +194,7 @@ public final class DotTimelineController extends ViewController<Void> {
       for (TimelineHolder holder : createdHolders) {
         holder.mediaThumb.getReceiver().requestFile(null);
         holder.boundThumbnail = null;
+        holder.thumbnailAttached = false;
         holder.mediaThumb.detach();
         holder.mediaThumb.performDestroy();
       }
@@ -339,6 +340,7 @@ public final class DotTimelineController extends ViewController<Void> {
     @Override
     public void onViewAttachedToWindow(@NonNull TimelineHolder holder) {
       super.onViewAttachedToWindow(holder);
+      holder.thumbnailAttached = true;
       holder.mediaThumb.attach();
       holder.requestBoundThumbnail();
     }
@@ -346,6 +348,7 @@ public final class DotTimelineController extends ViewController<Void> {
     @Override
     public void onViewDetachedFromWindow(@NonNull TimelineHolder holder) {
       // Cancel the receiver request as soon as the row leaves the viewport.
+      holder.thumbnailAttached = false;
       holder.mediaThumb.getReceiver().requestFile(null);
       holder.mediaThumb.detach();
       super.onViewDetachedFromWindow(holder);
@@ -513,6 +516,7 @@ public final class DotTimelineController extends ViewController<Void> {
     final ImageReceiverView mediaThumb;
     final TimelineRow touchLayer;
     @Nullable ImageFile boundThumbnail;
+    boolean thumbnailAttached;
 
     TimelineHolder(View itemView, TextView title, TextView sender, TextView mediaType, TextView preview, TextView time,
                     ImageReceiverView mediaThumb, TimelineRow touchLayer) {
@@ -542,7 +546,7 @@ public final class DotTimelineController extends ViewController<Void> {
     }
 
     void requestBoundThumbnail() {
-      if (boundThumbnail != null) {
+      if (thumbnailAttached && boundThumbnail != null) {
         org.thunderdog.challegram.loader.ImageReceiver receiver = mediaThumb.getReceiver();
         if (receiver.getCurrentFile() != boundThumbnail) {
           receiver.setProgress(0f);
