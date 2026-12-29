@@ -119,160 +119,141 @@ jobs:
       - name: Patch Telegram Dot script-aware font fallback
         working-directory: TGX
         run: |
-          python3 "$GITHUB_WORKSPACE/scripts/apply_patches.py"
-
-      - name: Replace ProgressComponent with dot-matrix version
-        working-directory: TGX
-        run: |
-          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java
-          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
-          echo "ProgressComponent files replaced successfully"
-
-      - name: Nothing-style rounded badge corners
-        working-directory: TGX
-        run: |
           python3 - <<'PYEOF'
-          path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
-          with open(path, "r", encoding="utf-8") as f:
-              content = f.read()
-
-          edits = [
-              ("final float radius, outlineWidth;",
-               "final float radius, outlineWidth, cornerRadius;"),
-              ("radius = drawRectHeight;",
-               "radius = drawRectHeight;\n      cornerRadius = Screen.dp(4f);"),
-              ("radius = outlineWidth = 0f;",
-               "radius = outlineWidth = cornerRadius = 0f;"),
-              ("if (rectF.width() == rectF.height()) {",
-               "if (false && rectF.width() == rectF.height()) {"),
-              ("float fillingRadius = outlineAffectsBackgroundSize || !haveOutline ? radius : radius - outlineWidth;",
-               "float fillingRadius = outlineAffectsBackgroundSize || !haveOutline ? cornerRadius : cornerRadius - outlineWidth;"),
+          from pathlib import Path
+          
+          path = Path("app/src/main/java/org/thunderdog/challegram/tool/Fonts.java")
+          source = path.read_text(encoding="utf-8")
+          
+          typeface_import = "import android.graphics.Typeface;" + chr(10)
+          font_imports = typeface_import + (
+              "import android.graphics.fonts.Font;" + chr(10)
+              + "import android.graphics.fonts.FontFamily;" + chr(10)
+              + "import android.graphics.fonts.FontStyle;" + chr(10)
+          )
+          if "import android.graphics.fonts.FontFamily;" not in source:
+              assert source.count(typeface_import) == 1, "Typeface import anchor changed"
+              source = source.replace(typeface_import, font_imports, 1)
+          
+          helper = """  private static synchronized Typeface loadDotTypeface (
+              int weight, int slant, String persianAsset, String legacyAsset, @NonNull Future<Typeface> systemFallback
+            ) {
+              boolean firstFont = false;
+              if (needSystemFonts == null) {
+                needSystemFonts = Settings.instance().useSystemFonts();
+                firstFont = true;
+              }
+          
+              if (needSystemFonts) {
+                return systemFallback.getValue();
+              }
+          
+              try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                  AssetManager assets = UI.getContext().getResources().getAssets();
+                  Font latinFont = new Font.Builder(assets, "fonts/dot/NType82-Regular.ttf")
+                    .setWeight(FontStyle.FONT_WEIGHT_NORMAL)
+                    .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
+                    .build();
+                  Font persianFont = new Font.Builder(assets, persianAsset)
+                    .setWeight(weight)
+                    .setSlant(FontStyle.FONT_SLANT_UPRIGHT)
+                    .build();
+                  FontFamily latinFamily = new FontFamily.Builder(latinFont).build();
+                  FontFamily persianFamily = new FontFamily.Builder(persianFont).build();
+                  return new Typeface.CustomFallbackBuilder(latinFamily)
+                    .addCustomFallback(persianFamily)
+                    .setStyle(new FontStyle(weight, slant))
+                    .build();
+                }
+                return loadBuiltinFont(legacyAsset);
+              } catch (Throwable t) {
+                if (firstFont) {
+                  needSystemFonts = true;
+                }
+                Log.e("Unable to load Telegram Dot fonts", t);
+                return systemFallback.getValue();
+              }
+            }
+          
+          """
+          getter_anchor = "  public static Typeface getRobotoRegular () {"
+          assert source.count(getter_anchor) == 1, "Roboto getter anchor changed"
+          if "private static synchronized Typeface loadDotTypeface" not in source:
+              source = source.replace(getter_anchor, helper + getter_anchor, 1)
+          
+          replacements = [
+              (
+                  "  public static Typeface getRobotoRegular () {",
+                  "  public static Typeface getRobotoBold () {",
+                  """  public static Typeface getRobotoRegular () {
+              return robotoRegular != null ? robotoRegular : (robotoRegular = loadDotTypeface(
+                FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT,
+                "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Regular.ttf",
+                () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.NORMAL, Typeface.DEFAULT) : Typeface.DEFAULT
+              ));
+            }
+          
+          """
+              ),
+              (
+                  "  public static Typeface getRobotoBold () {",
+                  "  public static Typeface getRobotoMedium () {",
+                  """  public static Typeface getRobotoBold () {
+              return robotoBold != null ? robotoBold : (robotoBold = loadDotTypeface(
+                FontStyle.FONT_WEIGHT_BOLD, FontStyle.FONT_SLANT_UPRIGHT,
+                "fonts/dot/IRANSharpMobile_Bold.ttf", "fonts/Roboto-Bold.ttf",
+                () -> LOAD_SANS ? loadSystemFont("sans-serif", Typeface.BOLD, Typeface.DEFAULT_BOLD) : Typeface.DEFAULT_BOLD
+              ));
+            }
+          
+          """
+              ),
+              (
+                  "  public static Typeface getRobotoMedium () {",
+                  "  public static Typeface getRobotoItalic () {",
+                  """  public static Typeface getRobotoMedium () {
+              return robotoMedium != null ? robotoMedium : (robotoMedium = loadDotTypeface(
+                500, FontStyle.FONT_SLANT_UPRIGHT,
+                "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Medium.ttf",
+                () -> {
+                  if (LOAD_SANS) {
+                    Typeface typeface = loadSystemFont("sans-serif-medium", Typeface.NORMAL, null);
+                    return typeface != null ? typeface : Typeface.DEFAULT_BOLD;
+                  }
+                  return Typeface.DEFAULT_BOLD;
+                }
+              ));
+            }
+          
+          """
+              ),
+              (
+                  "  public static Typeface getRobotoItalic () {",
+                  "  public static Typeface getRobotoMono () {",
+                  """  public static Typeface getRobotoItalic () {
+              return robotoItalic != null ? robotoItalic : (robotoItalic = loadDotTypeface(
+                FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_ITALIC,
+                "fonts/dot/IRANSharpMobile_Regular.ttf", "fonts/Roboto-Italic.ttf",
+                () -> LOAD_SANS
+                  ? loadSystemFont("sans-serif", Typeface.ITALIC, Typeface.defaultFromStyle(Typeface.ITALIC))
+                  : Typeface.defaultFromStyle(Typeface.ITALIC)
+              ));
+            }
+          
+          """
+              )
           ]
-
-          for old, new in edits:
-              count = content.count(old)
-              if count != 1:
-                  raise SystemExit(f"ERROR: expected 1 match for {old!r}, found {count}")
-              content = content.replace(old, new)
-
-          with open(path, "w", encoding="utf-8") as f:
-              f.write(content)
-
-          print("Badge corner radius patched successfully")
-          PYEOF
-
-      - name: Nothing-style sequential typing indicator dots
-        working-directory: TGX
-        run: |
-          python3 - <<'PYEOF'
-          path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
-          with open(path, "r", encoding="utf-8") as f:
-              content = f.read()
-
-          old = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int minRadius = Screen.dp(1.25f);\n        int maxRadius = Screen.dp(2.5f);\n        int spacing = Screen.dp(6.5f);\n        cx += (minRadius * 2) * direction;\n        for (int i = 0; i < 3; i++) {\n          long time = (now - TYPING_DURATION_STEP * i) % TYPING_DURATION;\n          float factor = time < TYPING_DURATION_STEP_TIME ? (float) time / (float) TYPING_DURATION_STEP_TIME : 1f - (float) (time - TYPING_DURATION_STEP_TIME) / (float) TYPING_DURATION_STEP_TIME;\n          c.drawCircle(cx, cy, minRadius + (maxRadius - minRadius) * factor, Paints.fillingPaint(color));\n          cx += (spacing) * direction;\n        }\n        return Screen.dp(24f);\n      }"
-
-          new = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int dotSize = Screen.dp(1.5f);\n        int rowGap = Screen.dp(2.5f);\n        int columnGap = Screen.dp(5f);\n        long stepDuration = 180l;\n        int activeColumn = (int) ((now / stepDuration) % 3);\n        int startX = (int) cx + direction * Screen.dp(3f);\n        for (int column = 0; column < 3; column++) {\n          int relative = (column - activeColumn + 3) % 3;\n          float alpha = relative == 0 ? 1f : (relative == 1 ? 0.52f : 0.22f);\n          int dotColor = ColorUtils.alphaColor(alpha, color);\n          for (int row = 0; row < 3; row++) {\n            float x = startX + direction * column * columnGap;\n            float y = cy + (row - 1) * rowGap;\n            c.drawRect(x - dotSize, y - dotSize, x + dotSize, y + dotSize, Paints.fillingPaint(dotColor));\n          }\n        }\n        return Screen.dp(24f);\n      }"
-
-          count = content.count(old)
-          if count != 1:
-              raise SystemExit(f"ERROR: expected 1 match for typing indicator block, found {count}")
-
-          content = content.replace(old, new)
-
-          with open(path, "w", encoding="utf-8") as f:
-              f.write(content)
-
-          print("Sequential typing indicator patched successfully")
-          PYEOF
-
-      - name: Write local.properties and fixed signing configuration
-        working-directory: TGX
-        run: |
-          mkdir -p "$ANDROID_SDK_ROOT"
-          # TGX expects keystore.file in local.properties to point to a
-          # separate properties file, not directly to the binary keystore.
-          cat > keystore.properties <<EOF
-          keystore.file=$GITHUB_WORKSPACE/debug.keystore
-          keystore.password=android
-          key.alias=androiddebugkey
-          key.password=android
-          EOF
-
-          cat > local.properties <<EOF
-          sdk.dir=${ANDROID_HOME}
-          keystore.file=keystore.properties
-          app.id=org.telegramx.nothing
-          app.name=Telegram Dot
-          app.download_url=https://github.com/TGX-Android/Telegram-X
-          telegram.api_id=${{ secrets.TG_API_ID }}
-          telegram.api_hash=${{ secrets.TG_API_HASH }}
-          tgx.extension=none
-          EOF
-
-      - name: Run official TGX setup (SDK/NDK/native deps)
-        working-directory: TGX
-        env:
-          TERM: xterm-256color
-        run: |
-          mkdir -p "$ANDROID_SDK_ROOT"
-          chmod +x gradlew scripts/*.sh scripts/private/*.sh || true
-          scripts/setup.sh
-
-      - name: Disable EXPERIMENTAL flag
-        working-directory: TGX
-        run: |
-          python3 - <<'PYEOF'
-          path = "app/build.gradle.kts"
-          with open(path, "r", encoding="utf-8") as f:
-              content = f.read()
-
-          old = 'buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())'
-          new = 'buildConfigField("boolean", "EXPERIMENTAL", "false")'
-
-          count = content.count(old)
-          if count != 1:
-              raise SystemExit(f"ERROR: expected 1 match, found {count}")
-
-          content = content.replace(old, new)
-
-          with open(path, "w", encoding="utf-8") as f:
-              f.write(content)
-
-          print("EXPERIMENTAL flag disabled successfully")
-          PYEOF
-
-      - name: Apply Google Services plugin
-        working-directory: TGX
-        run: |
-          python3 - <<'PYEOF'
-          # 1) Add classpath to root build.gradle.kts
-          root_path = "build.gradle.kts"
-          with open(root_path, "r", encoding="utf-8") as f:
-              root = f.read()
-          if "com.google.gms:google-services" not in root:
-              marker = "buildscript {"
-              inject = 'buildscript {\n    dependencies {\n        classpath("com.google.gms:google-services:4.4.2")\n    }\n'
-              if marker in root:
-                  root = root.replace(marker, inject, 1)
-                  with open(root_path, "w", encoding="utf-8") as f:
-                      f.write(root)
-                  print("Added google-services classpath to root build.gradle.kts")
-              else:
-                  print("WARNING: buildscript block not found in root build.gradle.kts")
-          else:
-              print("google-services classpath already present in root")
-
-          # 2) Apply plugin in app/build.gradle.kts
-          app_path = "app/build.gradle.kts"
-          with open(app_path, "r", encoding="utf-8") as f:
-              app = f.read()
-          if 'com.google.gms.google-services' not in app:
-              app += '\n\napply(plugin = "com.google.gms.google-services")\n'
-              with open(app_path, "w", encoding="utf-8") as f:
-                  f.write(app)
-              print("Applied google-services plugin in app/build.gradle.kts")
-          else:
-              print("google-services plugin already applied in app/build.gradle.kts")
+          
+          for start, end, replacement in replacements:
+              a = source.find(start)
+              b = source.find(end, a + len(start))
+              if a < 0 or b < 0:
+                  raise SystemExit(f"Could not locate getter range: {start}")
+              source = source[:a] + replacement + source[b:]
+          
+          path.write_text(source, encoding="utf-8")
+          print("Telegram Dot font routing patched: system font preference is preserved; API 29+ uses NType82 + IranSharp fallback.")
           PYEOF
 
       - name: Install Dot icon resources and apply scoped patches
