@@ -557,3 +557,5 @@
 - چرخه‌ی تصویر به attach/detach/recycle شدن ViewHolder متصل شد؛ هنگام recycle درخواست تصویر آزاد می‌شود و محتوای غیررسانه‌ای یا رسانه‌ی secret thumbnail نمی‌گیرد. این کار از باقی‌ماندن تصویر ردیف قبلی در ردیف recycled جلوگیری می‌کند.
 - اصلاح فنی مهم: MediaItem.valueOf(context, tdlib, message) خودش پیام TDLib را در MediaItem داخلی bind می‌کند؛ متد setSourceMessage ورودی TGMessage می‌خواهد، نه TdApi.Message، بنابراین فراخوانی ناسازگار حذف شد. بررسی Preflight نیز به lifecycle واقعی thumbnail تغییر کرد.
 - هنوز کامپایل و تست دستگاه انجام نشده است. در ادامه باید جزئیات file-download/loading/error state، thumbnail انواع محتوای دیگر و سازگاری lifecycle تصویر در RecyclerView بررسی شوند.
+
+- در بازبینی static پس از افزودن thumbnail، Holder از static به inner class تغییر کرد تا به context/tdlib/dp کنترلر دسترسی معتبر داشته باشد. بررسی متنی نهایی وجود مسیر attach/detach/recycle و حذف setSourceMessage ناسازگار را تأیید کرد؛ این جایگزین کامپایل واقعی نیست.
