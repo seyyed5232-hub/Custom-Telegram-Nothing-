@@ -583,3 +583,10 @@
 - Preflight اکنون این فیلدهای واقعی را کنترل می‌کند و ارجاع به فیلدهای ناموجود را رد می‌کند.
 - بررسی منبع ImageReceiverView در نسخه‌ی pinned نیز تأیید کرد که getReceiver(), attach(), detach() و performDestroy() در API آن وجود دارند؛ اتصال/جداسازی فعلی با چرخه‌ی عمر ViewHolder هم‌راستاست.
 - همچنان هیچ کامپایل یا بیلدی اجرا نشده است.
+
+
+### چرخه‌ی عمر نهایی thumbnailهای Timeline — 2026-12-30
+- `TimelineAdapter` اکنون تمام ViewHolderهای ساخته‌شده را تا زمان پایان عمر صفحه ردیابی می‌کند؛ این شامل Holderهایی است که از صفحه خارج شده‌اند اما هنوز در RecycledViewPool نگه‌داری می‌شوند.
+- هنگام recycle عادی، فقط درخواست فایل تصویر پاک می‌شود تا Holder همچنان قابل استفاده‌ی مجدد باشد. هنگام نابودی دائمی صفحه، ابتدا انیمیشن‌ها متوقف، Adapter از RecyclerView جدا و pool خالی می‌شود؛ سپس تمام ImageReceiverها با پاک‌کردن درخواست، detach و `performDestroy()` آزاد می‌شوند.
+- این ترتیب مانع destroy زودهنگام receiver در recycle عادی و مانع باقی‌ماندن receiverهای pooled پس از خروج از Timeline می‌شود. Preflight نیز ترتیب teardown و تفاوت recycle/dispose را بررسی می‌کند.
+- این تغییر با بازبینی منبع انجام شده است؛ هنوز Preflight روی clone، Gradle compile و تست دستگاه اجرا نشده‌اند. هیچ build یا APK اجرا نشده است.
