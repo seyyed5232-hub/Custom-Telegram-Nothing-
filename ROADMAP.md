@@ -714,3 +714,13 @@
 - [x] تعیین پنجرهٔ امن flush پیش از تغییر this.account.
 - [x] تعیین نیاز به write-through/debounced persistence مستقل از callback switch.
 - [ ] بررسی دقیق stack lookup برای یافتن MainController حتی وقتی MessagesController بالای stack است.
+
+
+### بررسی stack lookup برای flush حساب قبلی — 2026-12-29
+
+- NavigationStack APIهای size(), get(index) و getAll() را ارائه می‌دهد؛ بنابراین در account switch لازم نیست فرض کنیم MainController حتماً controller جاری است.
+- نقطهٔ اتصال پیشنهادی در MainActivity.onAccountSwitched()، پیش از تغییر this.account: پیمایش stack از بالاترین index به پایین، یافتن MainControllerای که tdlib().id() آن برابر oldAccount.id است و فراخوانی flush snapshot با همان accountId.
+- پیمایش باید از بالا به پایین باشد تا اگر ساختار stack غیرمعمول و بیش از یک controller وابسته به آن حساب داشت، نزدیک‌ترین MainController زنده پیدا شود؛ بعد از آن this.account تغییر کند.
+- اگر MainController در stack وجود نداشت، callback فقط از persistence قبلی استفاده می‌کند و نباید state حساب جدید را روی کلید حساب قدیمی بنویسد.
+- [x] تأیید API پیمایش stack و امکان یافتن MainController غیرجاری.
+- [x] نهایی‌شدن ترتیب امن flush قبل از account assignment.
