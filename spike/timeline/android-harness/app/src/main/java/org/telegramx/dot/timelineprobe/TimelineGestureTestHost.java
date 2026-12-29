@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -62,7 +63,7 @@ public final class TimelineGestureTestHost extends FrameLayout {
     status.setTextSize(12f);
     status.setPadding(dp(12), dp(8), dp(12), dp(8));
     status.setBackgroundColor(0xCC000000);
-    status.setText("Ready · LTR · no Telegram data");
+    status.setText("Ready · LTR · no Telegram data");\n    status.setClickable(true);
     FrameLayout.LayoutParams statusParams = new FrameLayout.LayoutParams(
         LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START
     );
