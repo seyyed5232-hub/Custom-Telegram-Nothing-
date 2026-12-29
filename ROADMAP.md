@@ -856,3 +856,13 @@
 - [ ] اجرای static checks و Gradle compile؛ هیچ APK build یا تست دستگاهی بدون اجازهٔ جداگانه انجام نمی‌شود.
 
 **وضعیت اعتبارسنجی:** ایراد از روی منطق patch شناسایی و اصلاح شد؛ هنوز اجرای واقعی patch روی clone و کامپایل انجام نشده است.
+
+
+### رفع خطای workflow و جلوگیری از نمایش Compose در Focus — 2026-12-29
+
+- [x] اجرای خودکار `actionlint` خطای واقعی `archive: false` در `actions/upload-artifact@v4` را گزارش کرد؛ ورودی نامعتبر حذف شد.
+- [x] اجرای تشخیصی commit `575dc66` موفق شد؛ workflow از نظر actionlint معتبر است.
+- [x] بازبینی `MainController.onPageSelected()` نشان داد مسیر native می‌توانست دکمهٔ Compose را هنگام فعال‌بودن Focus دوباره نمایش دهد؛ patch اکنون نمایش Compose را در مقصد Focus مسدود می‌کند (`747219b`).
+- [ ] دریافت نتیجهٔ actionlint برای آخرین commit و بررسی اجرای Python patchها روی clone pinned.
+- [ ] کامپایل Gradle و تست lifecycle؛ بیلد APK هنوز بدون اجازهٔ جداگانه اجرا نمی‌شود.
+
