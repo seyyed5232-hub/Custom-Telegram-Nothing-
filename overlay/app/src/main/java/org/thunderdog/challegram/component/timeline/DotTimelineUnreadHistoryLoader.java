@@ -68,13 +68,14 @@ public final class DotTimelineUnreadHistoryLoader {
       return;
     }
 
-    Session session = new Session(chat.id, chat.lastReadInboxMessageId, chat.unreadCount, callback);
+    Session session = new Session(chat, callback);
     session.fetch(0L);
   }
 
   private final class Session {
     final long chatId;
     final long readMarker;
+    final long latestMessageId;
     final int expectedUnreadCount;
     final Callback callback;
     final ArrayList<TdApi.Message> unreadMessages = new ArrayList<>();
@@ -82,10 +83,11 @@ public final class DotTimelineUnreadHistoryLoader {
     int pageCount;
     long previousCursor;
 
-    Session(long chatId, long readMarker, int expectedUnreadCount, Callback callback) {
-      this.chatId = chatId;
-      this.readMarker = readMarker;
-      this.expectedUnreadCount = expectedUnreadCount;
+    Session(TdApi.Chat chat, Callback callback) {
+      this.chatId = chat.id;
+      this.readMarker = chat.lastReadInboxMessageId;
+      this.latestMessageId = chat.lastMessage == null ? 0L : chat.lastMessage.id;
+      this.expectedUnreadCount = chat.unreadCount;
       this.callback = callback;
     }
 
@@ -163,7 +165,8 @@ public final class DotTimelineUnreadHistoryLoader {
       TdApi.Chat current = tdlib.chat(chatId);
       return current != null
           && current.unreadCount == expectedUnreadCount
-          && current.lastReadInboxMessageId == readMarker;
+          && current.lastReadInboxMessageId == readMarker
+          && (current.lastMessage == null ? 0L : current.lastMessage.id) == latestMessageId;
     }
 
     void finish(boolean complete, Failure failure) {
