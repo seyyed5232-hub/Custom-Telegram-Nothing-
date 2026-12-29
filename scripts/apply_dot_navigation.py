@@ -468,7 +468,7 @@ replace_once(messages,
           }
 
           @Override
-          public boolean onDonePressed (EditTextController<?> controller, DoneButton button, CharSequence value) {
+          public boolean onDonePressed (EditTextController<?> controller, org.thunderdog.challegram.widget.DoneButton button, CharSequence value) {
             if (value == null || value.toString().trim().isEmpty()) {
               return false;
             }
