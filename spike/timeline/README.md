@@ -44,3 +44,58 @@ java -ea -cp /tmp/dot-timeline-spike \
 This tests the decision core only. It is not an Android build/device test and does not
 prove that the real TGX Drawer, ViewPager, RecyclerView, Preview or MediaViewController
 are correctly wired. No Telegram/TDLib read action exists in this spike.
+
+## Pinned Telegram X source audit (v0.28.3.1785)
+
+Reviewed source paths:
+- `component/chat/MessagesManager.java`
+- `telegram/TdlibMessageViewer.java`
+- `mediaview/data/MediaItem.java`
+- `mediaview/MediaViewController.java`
+- `data/TGSourceChat.java`
+- `ui/MessageStatisticsController.java`
+
+Findings:
+- Normal chat reading is coupled to a chat message viewport: `MessagesManager.viewMessages(...)`
+  evaluates displayed messages, and the loader creates a `TdlibMessageViewer.Viewport`.
+  Timeline must not create/reuse a chat-history viewport or call the chat's automatic
+  `viewMessages` path.
+- `TdlibMessageViewer` sends `TdApi.ViewMessages` for messages collected by its
+  registered visible-chat viewports. This is the path to audit when opening the
+  original conversation; Timeline itself must not register as a chat-history viewport.
+- In `MediaItem.viewContent(false)`, ordinary media does not issue `ViewMessages`.
+  The method only reads a secret-photo payload in that branch. When closing, view-once
+  media invokes `OpenMessageContent`; this is Telegram's intentional one-time-content
+  consumption behavior and must be treated as an explicit exception, not silently
+  overridden.
+- The media controller source audit did not find a separate normal-message
+  `ViewMessages` call. This is encouraging for standard photo/video safety, but it
+  does not replace runtime verification with unread private/group/channel fixtures.
+- TGX has a direct `TdlibUi.openMessage(controller, chatId, MessageId, ...)` path,
+  used elsewhere to open a message at its source location. This is the preferred
+  route for Timeline card taps, subject to verifying topic/thread destinations.
+- `MessagesController` has preview-mode construction paths, but reusing the exact
+  native long-press preview still requires checking the entry point, lifecycle, and
+  read behavior in an Android runtime.
+
+## Local validation
+
+The pure Java arbitration core was compiled with `javac -Xlint:all -Werror` and its
+executable regression suite completed successfully:
+`PASS: 14 gesture arbitration assertions/groups`.
+
+This result covers only the platform-neutral arbitration model. It does not prove
+Android ViewGroup interception, Drawer integration, RecyclerView nested scrolling,
+TGX preview lifecycle, actual TDLib read receipts, or media viewer runtime behavior.
+
+## Next proof gate
+
+Before any production integration:
+1. Add an Android adapter in a disposable test screen/host, not MainController.
+2. Run pointer-sequence tests on device/emulator in LTR and RTL.
+3. Verify root Drawer edge, card swipe, outer tab taps, and native All Chats folder pager
+   cannot claim the same gesture.
+4. Verify tap-to-message and long-press preview preserve the original TGX behavior.
+5. Verify standard photo/video opening and closing does not change unread state.
+6. Verify view-once/secret media behavior is explicitly documented and follows Telegram.
+7. Only then consider a narrow integration patch. No APK build without separate approval.
