@@ -48,6 +48,7 @@ jobs:
           mkdir -p app/src/main/java/org/thunderdog/challegram/dot
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotFocusRepository.java" app/src/main/java/org/thunderdog/challegram/dot/DotFocusRepository.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/dot/DotNavigationRepository.java" app/src/main/java/org/thunderdog/challegram/dot/DotNavigationRepository.java
+          python3 "$GITHUB_WORKSPACE/scripts/apply_dot_navigation.py"
 
           python3 - <<'PYEOF'
           from pathlib import Path
