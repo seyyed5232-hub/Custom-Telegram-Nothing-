@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Apply scoped Telegram Dot resource and Canvas patches to the pinned TGX checkout."""
+from pathlib import Path
+
+patches = [
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.deproko_baseline_send_24",
+        "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.dot_baseline_send_24"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
+        "sendIcon = Drawables.get(getResources(), R.drawable.deproko_baseline_send_24);",
+        "sendIcon = Drawables.get(getResources(), R.drawable.dot_baseline_send_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
+        "micIcon = Drawables.get(getResources(), R.drawable.deproko_baseline_msg_voice_24);",
+        "micIcon = Drawables.get(getResources(), R.drawable.dot_baseline_msg_voice_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
+        "videoIcon = Drawables.get(getResources(), R.drawable.deproko_baseline_msg_video_24);",
+        "videoIcon = Drawables.get(getResources(), R.drawable.dot_baseline_msg_video_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
+        "searchIcon = Drawables.get(getResources(), R.drawable.baseline_search_24);",
+        "searchIcon = Drawables.get(getResources(), R.drawable.dot_baseline_search_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
+        "return isMessage ? R.drawable.deproko_baseline_insert_emoticon_26 : R.drawable.baseline_emoticon_outline_24;",
+        "return isMessage ? R.drawable.dot_baseline_emoji_24 : R.drawable.baseline_emoticon_outline_24;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
+        "return section == EmojiMediaType.GIF ? R.drawable.deproko_baseline_gif_24 : R.drawable.deproko_baseline_insert_sticker_26;",
+        "return section == EmojiMediaType.GIF ? R.drawable.dot_baseline_gif_24 : R.drawable.dot_baseline_sticker_24;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "emojiButton.setImageResource(R.drawable.baseline_keyboard_24);",
+        "emojiButton.setImageResource(R.drawable.dot_baseline_keyboard_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "emojiButton.setImageResource(R.drawable.baseline_direction_arrow_down_24);",
+        "emojiButton.setImageResource(R.drawable.dot_baseline_chevron_down_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "mediaButton.setImageResource(R.drawable.deproko_baseline_attach_26);",
+        "mediaButton.setImageResource(R.drawable.dot_baseline_attach_26);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "cameraButton.setImageResource(R.drawable.deproko_baseline_camera_26);",
+        "cameraButton.setImageResource(R.drawable.dot_baseline_camera_26);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/Waveform.java",
+        "    public void draw (Canvas c, int startX, float centerY, Paint paint) {\n      float height = minimumHeight + heightDiff;\n      rect.left = startX;\n      rect.top = centerY - height;\n      rect.bottom = centerY + height;\n      rect.right = startX + width;\n      c.drawRoundRect(rect, radius, radius, paint);\n    }",
+        "    public void draw (Canvas c, int startX, float centerY, Paint paint) {\n      float height = minimumHeight + heightDiff;\n      rect.left = startX;\n      rect.top = centerY - height;\n      rect.bottom = centerY + height;\n      rect.right = startX + width;\n      c.drawRect(rect, paint);\n    }"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/Waveform.java",
+        "      }\n    }\n  }\n\n  public int getHeight () {",
+        "      }\n    }\n    if (mode == MODE_BITMAP && !hideActive && chunks != null && currentWidth > 0) {\n      float markerX = startX + Math.max(0f, Math.min(1f, progress)) * currentWidth;\n      float markerHalfWidth = Screen.dpf(0.75f);\n      float markerHalfHeight = Screen.dpf(5f);\n      rect.set(markerX - markerHalfWidth, centerY - markerHalfHeight, markerX + markerHalfWidth, centerY + markerHalfHeight);\n      c.drawRect(rect, Paints.fillingPaint(Theme.getColor(ColorId.textNegative)));\n    }\n  }\n\n  public int getHeight () {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "      } else if (isFailed()) {\n        // TODO failure icon\n      } else if (shouldShowTicks() && getViewCountMode() != VIEW_COUNT_MAIN) {",
+        "      } else if (isFailed()) {\n        float dotSize = Screen.dp(4f);\n        float dotX = viewsX + Screen.dp(10f);\n        float dotY = pTicksTop - Screen.dp(Icons.TICKS_SHIFT_Y) + Screen.dp(10f);\n        c.drawRect(dotX, dotY, dotX + dotSize, dotY + dotSize, Paints.fillingPaint(Theme.getColor(ColorId.textNegative)));\n      } else if (shouldShowTicks() && getViewCountMode() != VIEW_COUNT_MAIN) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "      if (isFailed) {\n        // TODO failure icon\n      } else if (isSending) {",
+        "      if (isFailed) {\n        float dotSize = Screen.dp(4f);\n        float dotX = startX - Screen.dp(Icons.TICKS_SHIFT_X) + Screen.dp(10f);\n        float dotY = top - Screen.dp(Icons.TICKS_SHIFT_Y) + Screen.dp(10f);\n        c.drawRect(dotX, dotY, dotX + dotSize, dotY + dotSize, Paints.fillingPaint(Theme.getColor(ColorId.textNegative)));\n      } else if (isSending) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "backButton.setIcon(R.drawable.baseline_arrow_back_24, animated, false);",
+        "backButton.setIcon(R.drawable.dot_baseline_arrow_back_24, animated, false);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "backButton.setIcon(R.drawable.baseline_arrow_back_24, false, false);",
+        "backButton.setIcon(R.drawable.dot_baseline_arrow_back_24, false, false);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "      inputView = new InputView(context, tdlib, this) {\n        @Override\n        protected void onMeasure",
+        "      inputView = new InputView(context, tdlib, this) {\n        @Override\n        protected void onDraw (Canvas c) {\n          float inset = Screen.dp(50f);\n          float verticalInset = Screen.dp(5f);\n          float radius = Screen.dp(10f);\n          c.drawRoundRect(inset, verticalInset, getMeasuredWidth() - inset, getMeasuredHeight() - verticalInset, radius, radius, Paints.fillingPaint(Theme.getColor(ColorId.fillingPressed)));\n          super.onDraw(c);\n        }\n\n        @Override\n        protected void onMeasure"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "      ViewSupport.setThemedBackground(inputView, ColorId.filling, this);",
+        "      ViewSupport.setThemedBackground(inputView, ColorId.filling, this);\n      addThemeInvalidateListener(inputView);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "Drawables.draw(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticksRead), viewsX, pTicksTop - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? Paints.getTicksPaint() : Paints.getTicksReadPaint());",
+        "Drawables.draw(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), viewsX, pTicksTop - Screen.dp(Icons.TICKS_SHIFT_Y), Paints.getTicksPaint());"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "      ticksPaint = Paints.getBubbleTicksPaint();\n      ticksReadPaint = Paints.getBubbleTicksReadPaint();",
+        "      ticksPaint = Paints.getTicksPaint();\n      ticksReadPaint = Paints.getTicksPaint();"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "        boolean unread = isUnread() && !noUnread();\n        Drawables.draw(c, unread ? Icons.getSingleTick(iconColorId) : Icons.getDoubleTick(iconColorId), startX - Screen.dp(Icons.TICKS_SHIFT_X), top - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? ticksPaint : ticksReadPaint);",
+        "        boolean unread = isUnread() && !noUnread();\n        int ticksColorId = isWhite ? iconColorId : ColorId.ticks;\n        Drawables.draw(c, unread ? Icons.getSingleTick(ticksColorId) : Icons.getDoubleTick(ticksColorId), startX - Screen.dp(Icons.TICKS_SHIFT_X), top - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? ticksPaint : ticksReadPaint);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+        "Drawables.drawRtl(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), iconX, y - Screen.dp(Icons.TICKS_SHIFT_Y), unread ? Paints.getTicksPaint() : Paints.getTicksReadPaint(), viewWidth, rtl);",
+        "Drawables.drawRtl(c, unread ? Icons.getSingleTick(ColorId.ticks) : Icons.getDoubleTick(ColorId.ticks), iconX, y - Screen.dp(Icons.TICKS_SHIFT_Y), Paints.getTicksPaint(), viewWidth, rtl);"
+    )
+]
+
+for filename, old, new in patches:
+    path = Path(filename)
+    source = path.read_text(encoding="utf-8")
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"ERROR: expected 1 patch anchor in {filename}, found {count}")
+    path.write_text(source.replace(old, new), encoding="utf-8")
+
+print(f"Applied {len(patches)} scoped Telegram Dot patches.")
