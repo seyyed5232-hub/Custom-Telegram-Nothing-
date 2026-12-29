@@ -57,8 +57,6 @@ check("app.id=org.telegramx.nothing" in build, "Telegram Dot application id miss
 check("app.name=Telegram Dot" in build, "Telegram Dot application name missing from local.properties")
 check("keystore.file=keystore.properties" in build, "Fixed keystore.properties indirection missing")
 check("scripts/setup.sh" in build, "Official TGX setup step missing")
-check("getDotSoundOrFallback" in patch_source, "In-app Dot sound routing patch missing")
-check("dot_mech_notify" in patch_source, "Dot notification sound routing patch missing")
 check("Apply Google Services plugin" in build, "Google Services plugin step missing")
 check("PINNED_CERT_SHA256=" in build, "APK signer certificate pin missing")
 check(not re.search(r"Focus|DotNavigation|apply_dot_navigation|fix_dot_focus_navigation", build),
@@ -73,6 +71,8 @@ for rel in sorted(set(re.findall(r'"\$GITHUB_WORKSPACE/([^"]+)"', build))):
 # Parse and simulate the scoped Java/resource patch list from its source script.
 patch_script = ROOT / "scripts/apply_patches.py"
 patch_source = patch_script.read_text(encoding="utf-8") if patch_script.is_file() else ""
+check("getDotSoundOrFallback" in patch_source, "In-app Dot sound routing patch missing")
+check("dot_mech_notify" in patch_source, "Dot notification sound routing patch missing")
 match = re.search(r"patches = \[(.*?)\n\]\n\nfor filename, old, new in patches:", patch_source, re.S)
 check(match is not None, "Could not locate patch table in scripts/apply_patches.py")
 patches = []
