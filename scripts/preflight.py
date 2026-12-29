@@ -124,6 +124,12 @@ check("new TdApi.ViewMessages" not in history_loader_source and "attachViewportT
       "Timeline history loading must never mark messages read")
 check("validateCurrentChatState()" in history_loader_source,
       "Timeline unread loader must reject stale chat read markers/counts")
+check("CancellationSignal" in history_loader_source and "cancellationSignal.isCanceled()" in history_loader_source,
+      "Timeline unread loader must stop paging when its request is cancelled")
+check("requestSignals" in repository_source and "signal.cancel()" in repository_source
+      and "historyLoader.load(chat, signal" in repository_source,
+      "Timeline repository must cancel obsolete per-chat history requests")
+
 
 
 # Validate collector calls against the pinned TGX APIs before any build is allowed.
