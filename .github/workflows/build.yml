@@ -294,12 +294,13 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java" app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java
           echo "ProgressComponent files replaced successfully"
 
-      - name: Install Dot Timeline read planner
+      - name: Install Dot Timeline core models
         working-directory: TGX
         run: |
           mkdir -p app/src/main/java/org/thunderdog/challegram/component/timeline
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineReadPlan.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineReadPlan.java
-          echo "Dot Timeline read planner installed"
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineSnapshot.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineSnapshot.java
+          echo "Dot Timeline core models installed"
 
       - name: Write local.properties and fixed signing configuration
         working-directory: TGX
