@@ -134,6 +134,15 @@ if timeline_controller.is_file():
           "Pinned TGX message-to-MediaItem factory changed")
     check("setSourceMessage(message)" not in controller_source,
           "Timeline must not pass TdApi.Message to TGX's TGMessage-only source binding")
+    check("item.isSecret() || item.isViewOnce()" in controller_source,
+          "Timeline must not expose view-once media in inline thumbnails")
+    check("MediaItem.valueOf(context(), tdlib, message)" in controller_source
+          and "MediaViewController.openWithStack(this, stack, null, null, true)" in controller_source,
+          "Fullscreen media must use the original TDLib message and Telegram X native viewer lifecycle")
+    check("public boolean isViewOnce ()" in media_item_source
+          and "TdApi.MessageSelfDestructTypeImmediately.CONSTRUCTOR" in media_item_source
+          and "new TdApi.OpenMessageContent(msg.chatId, msg.id)" in media_item_source,
+          "Pinned TGX view-once media consumption lifecycle changed")
     check("public @Nullable ImageFile getThumbImageFile (int thumbHeight, boolean noScale)" in media_item_source,
           "Pinned TGX thumbnail factory changed")
     check("public String senderName (TdApi.MessageSender sender)" in tdlib_source,
