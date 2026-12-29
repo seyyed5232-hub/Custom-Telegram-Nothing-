@@ -4,7 +4,8 @@
 
 ## نقطهٔ شروع قطعی
 - شاخه: `feat/telegram-dot-rebrand`
-- HEAD بررسی‌شده: `5cb2d715c292205c904b4ad9ed374f227ceb2f7e`
+- commit مبنای کدِ ممیزی‌شده: `5cb2d715c292205c904b4ad9ed374f227ceb2f7e`
+- commit فعلی شاخه پس از ثبت این گزارش: `1533408e3aec4be2849e652050476a942f161787`
 - پایهٔ upstream در workflow: Telegram X `v0.28.3.1785`
 - شناسهٔ بسته: `org.telegramx.nothing`
 - هیچ build یا تست دستگاهی در این ممیزی اجرا نشده است.
