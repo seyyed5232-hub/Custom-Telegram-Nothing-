@@ -151,6 +151,8 @@ if timeline_controller.is_file():
           and "holder.requestBoundThumbnail()" in controller_source
           and "boundThumbnail = null" in controller_source,
           "Timeline must cancel offscreen thumbnail requests and resume only visible holders")
+check("receiver.getCurrentFile() != boundThumbnail" in controller_source,
+      "Timeline must not restart an already-active thumbnail request on row attachment")
     check("size.width * size.height" in controller_source
           and "smallest.photo" in controller_source,
           "Timeline photo thumbnails must choose the smallest available PhotoSize")
