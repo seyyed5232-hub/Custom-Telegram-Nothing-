@@ -535,3 +535,9 @@
 - Workflow دستی، نصب دو کلاس UI و Preflight بررسی‌های static مربوط به tabها، preview، بازکردن پیام، جهت swipe، عدم اتصال viewport و lifecycle میزبان را دریافت کردند. Repository نیز در Swipe-Read موفق، پیام انتخابی و پیام‌های قدیمی‌تر را به‌صورت optimistic از snapshot برمی‌دارد؛ پیام‌های جدیدتر حفظ می‌شوند.
 - **موارد باقی‌مانده:** بررسی واقعی سازگاری compile با TDLib/TGX (بدون اجرای build تا اجازه‌ی صریح)، بررسی UI در اندازه‌ها و RTL واقعی، media fullscreen مستقیم از Timeline، نمایش کامل محتوای انواع پیام/مدیا و تکمیل انیمیشن/بازخوردها، و تست end-to-end رفتار read marker و lifecycle هنگام رفت‌وبرگشت بین تب‌ها.
 - وضعیت تأیید: کد و patchهای منبع نوشته شده‌اند اما هنوز Gradle compile، اجرای Preflight روی clone واقعی، تست دستگاه و APK build انجام نشده‌اند. این مرحله را نباید تست‌شده یا آماده‌ی نصب تلقی کرد.
+
+### ادامه‌ی Timeline — بازکردن رسانه با نمایشگر تمام‌صفحه‌ی بومی — 2026-12-30
+- مسیر لمس رسانه در Timeline از بازکردن چت جدا شد: عکس، ویدئو، GIF/Animation، سندهای رسانه‌ای پشتیبانی‌شده و ویدئوی گرد اکنون از MediaItem و MediaStack بومی TGX به MediaViewController.openWithStack سپرده می‌شوند؛ پیام‌های غیررسانه‌ای همچنان به پیام دقیق در چت می‌روند.
+- خود پیام به MediaItem متصل می‌شود تا metadata و رفتار native مربوط به view-once در مسیر بستن نمایشگر حفظ شود. Secret Chat همچنان از Timeline/read planner کنار گذاشته است؛ این تغییر مجوزی برای دورزدن قواعد مصرف رسانه‌ی محرمانه نیست.
+- Preflight بررسی static مسیر نمایشگر fullscreen و عدم اتصال viewport خواندن را دریافت کرد. امضای APIها با سورس pinned v0.28.3.1785 تطبیق داده شد، اما هنوز کامپایل کل TGX یا اجرای Preflight روی clone واقعی انجام نشده است. هیچ build یا APK اجرا نشده.
+- باقی‌مانده‌ی تجربه‌ی Timeline: thumbnail واقعی رسانه، فرستنده/اطلاعات بیشتر پیام، انیمیشن و polish کارت‌ها و gesture feedback، سپس اجرای Preflight و بررسی lifecycle/read semantics در clone و دستگاه پس از مجوزهای لازم.
