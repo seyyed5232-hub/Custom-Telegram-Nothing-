@@ -173,7 +173,7 @@ for anchor in [
 # Check active icon vectors are well-formed and outline-only. Tick resources are
 # intentionally filled squares.
 outline_icons = [
-    "send", "mic", "paperclip", "camera", "video", "search", "emoji",
+    "send", "send_schedule", "mic", "paperclip", "camera", "video", "search", "emoji",
     "gif", "sticker", "keyboard", "chevron_down", "arrow_left",
 ]
 for name in outline_icons + ["tick_single", "tick_double"]:
@@ -320,6 +320,8 @@ if not errors and patches:
              "final int inactiveColor = ColorUtils.color((int) (255f * editScaleFactor), Theme.getColor(ColorId.icon));"),
             ("app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
              "dot_baseline_camera_26"),
+            ("app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+             "dot_baseline_send_schedule_24"),
             ("app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
              "dot_baseline_emoji_24"),
             ("app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
