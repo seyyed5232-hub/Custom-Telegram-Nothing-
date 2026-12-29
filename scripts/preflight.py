@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Static preflight for Telegram Dot. Never invokes Gradle or builds an APK."""
+from __future__ import annotations
+
+import ast
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TGX = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "TGX"
+WORKFLOW = ROOT / ".github/workflows/build.yml"
+errors: list[str] = []
+checks = 0
+
+
+def check(condition: bool, message: str) -> None:
+    global checks
+    checks += 1
+    if not condition:
+        errors.append(message)
+
+
+def source(path: str) -> str:
+    file = TGX / path
+    if not file.is_file():
+        errors.append(f"Missing upstream source: {path}")
+        return ""
+    return file.read_text(encoding="utf-8")
+
+
+def replace_once(text: str, old: str, new: str, label: str) -> str:
+    count = text.count(old)
+    check(count == 1, f"{label}: expected exactly one anchor, found {count}")
+    return text.replace(old, new, 1) if count == 1 else text
+
+
+build = WORKFLOW.read_text(encoding="utf-8")
+check("v0.28.3.1785" in build, "Pinned Telegram X tag missing")
+check("app.id=org.telegramx.nothing" in build, "Telegram Dot package id changed")
+check("assembleLatestUniversalDebug" in build, "Expected APK task missing")
+check(bool(re.search(r"(?m)^  workflow_dispatch:\s*$", build)), "Build workflow must be manual-only")
+check(not re.search(r"(?m)^  (push|pull_request|schedule):\s*$", build),
+      "Build workflow contains an automatic trigger")
+check(not re.search(r"Focus|DotNavigation|apply_dot_navigation|fix_dot_focus_navigation", build),
+      "Removed Focus/navigation code is still referenced by build workflow")
+
+# Verify all workflow inputs exist in the overlay repository.
+for rel in sorted(set(re.findall(r'"\$GITHUB_WORKSPACE/([^"]+)"', build))):
+    if rel == "upload" or rel.startswith("upload/"):
+        continue
+    check((ROOT / rel).is_file(), f"Missing workflow input: {rel}")
+
+# Parse and simulate the scoped Java/resource patch list against the exact upstream tag.
+match = re.search(
+    r"patches = \[(.*?)\n\]\n\nfor filename, old, new in patches:",
+    build,
+    re.S,
+)
+check(match is not None, "Could not locate workflow patch table")
+patches = []
+if match:
+    try:
+        patches = ast.literal_eval("[" + match.group(1) + "]")
+        check(isinstance(patches, list) and len(patches) >= 20,
+              f"Unexpected workflow patch count: {len(patches)}")
+    except (SyntaxError, ValueError) as exc:
+        errors.append(f"Could not parse workflow patch table: {exc}")
+
+patched_sources: dict[str, str] = {}
+for filename, old, new in patches:
+    current = patched_sources.get(filename)
+    if current is None:
+        current = source(filename)
+    current = replace_once(current, old, new, f"{filename} patch")
+    patched_sources[filename] = current
+
+# Validate the additional DrawAlgorithms patches that are kept as a separate,
+# ordered step in the build workflow.
+draw_path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
+draw = source(draw_path)
+badge_match = re.search(r"edits = \[(.*?)\n\s*\]", build, re.S)
+check(badge_match is not None, "Could not locate badge geometry patch table")
+if badge_match:
+    try:
+        edits = ast.literal_eval("[" + badge_match.group(1) + "]")
+        for old, new in edits:
+            draw = replace_once(draw, old, new, "DrawAlgorithms badge patch")
+    except (SyntaxError, ValueError) as exc:
+        errors.append(f"Could not parse badge patch table: {exc}")
+
+typing_step = re.search(
+    r"- name: Nothing-style sequential typing indicator dots(.*?)(?=\n      - name:|\Z)",
+    build,
+    re.S,
+)
+check(typing_step is not None, "Typing indicator step missing")
+if typing_step:
+    pair = re.search(r'old = ("(?:[^"\\]|\\.)*")\s+new = ("(?:[^"\\]|\\.)*")',
+                     typing_step.group(1), re.S)
+    check(pair is not None, "Could not parse typing indicator replacement")
+    if pair:
+        old, new = ast.literal_eval(pair.group(1)), ast.literal_eval(pair.group(2))
+        draw = replace_once(draw, old, new, "DrawAlgorithms typing patch")
+
+# Validate remaining workflow anchors that are outside the scoped patch table.
+extra_anchors = [
+    ("app/src/main/java/org/thunderdog/challegram/util/AppUpdater.java",
+     "  public void checkForUpdates () {"),
+    ("app/src/main/java/org/thunderdog/challegram/telegram/TdlibSettingsManager.java",
+     "pmc.putString(key(DEVICE_TDLIB_VERSION2_KEY, accountId), BuildConfig.TDLIB_VERSION);"),
+    ("app/src/main/java/org/thunderdog/challegram/telegram/TdlibSettingsManager.java",
+     "BuildConfig.TDLIB_VERSION.equals(getRegisteredDeviceTdlibVersion2(accountId)) &&"),
+    ("app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java",
+     "if (TdlibSettingsManager.checkRegisteredDeviceToken(id(), myUserId, deviceToken, otherUserIds, false)) {"),
+    ("app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java",
+     '    TDLib.Tag.notifications("Registering device token... accountId:%d", accountId);'),
+    ("app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java",
+     '        TDLib.Tag.notifications("Successfully registered device token:%s, accountId:%d, otherUserIdsCount:%d", deviceToken, accountId, otherUserIds.length);'),
+    ("app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java",
+     "        if (seconds > 60 && isDebugInstance()) {"),
+    ("app/src/google/java/org/thunderdog/challegram/service/FirebaseListenerService.java",
+     "import org.thunderdog.challegram.TDLib;"),
+    ("app/src/google/java/org/thunderdog/challegram/service/FirebaseListenerService.java",
+     "  public void onNewToken (@NonNull String newToken) {\n    PushManagerBridge.onNewToken"),
+    ("app/src/google/java/org/thunderdog/challegram/service/FirebaseListenerService.java",
+     "    final int ttl = remoteMessage.getTtl();\n    PushManagerBridge.onMessageReceived"),
+    ("app/build.gradle.kts",
+     'buildConfigField("boolean", "EXPERIMENTAL", config.isExperimentalBuild.toString())'),
+    ("version.properties", "version.app="),
+]
+for filename, anchor in extra_anchors:
+    check(source(filename).count(anchor) == 1,
+          f"{filename}: expected one additional workflow anchor: {anchor[:70]!r}")
+
+fonts = source("app/src/main/java/org/thunderdog/challegram/tool/Fonts.java")
+for anchor in [
+    "import android.graphics.Typeface;",
+    "  public static Typeface getRobotoRegular () {",
+    "  public static Typeface getRobotoBold () {",
+    "  public static Typeface getRobotoMedium () {",
+    "  public static Typeface getRobotoItalic () {",
+]:
+    check(fonts.count(anchor) == 1, f"Fonts.java anchor mismatch: {anchor.strip()}")
+
+# Check active icon vectors are well-formed and outline-only. Tick resources are
+# intentionally filled squares.
+outline_icons = [
+    "send", "mic", "paperclip", "camera", "video", "search", "emoji",
+    "gif", "sticker", "keyboard", "chevron_down", "arrow_left",
+]
+for name in outline_icons + ["tick_single", "tick_double"]:
+    path = ROOT / "assets/icons" / f"{name}.xml"
+    try:
+        root = ET.parse(path).getroot()
+        check(root.tag == "vector", f"{name}.xml: root is not vector")
+        paths = root.findall("path")
+        check(bool(paths), f"{name}.xml: no vector paths")
+        if name in outline_icons:
+            check(all(p.get("{http://schemas.android.com/apk/res/android}fillColor")
+                      == "@android:color/transparent" for p in paths),
+                  f"{name}.xml: an outline path has a non-transparent fill")
+    except (ET.ParseError, OSError) as exc:
+        errors.append(f"{name}.xml: invalid vector XML: {exc}")
+
+# Required overlay sources and fixed app identity inputs.
+for rel in [
+    "overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java",
+    "overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java",
+]:
+    check((ROOT / rel).is_file(), f"Missing overlay source: {rel}")
+
+if errors:
+    print(f"Telegram Dot preflight FAILED ({checks} checks)")
+    for error in errors:
+        print(f" - {error}")
+    sys.exit(1)
+
+print(f"Telegram Dot preflight PASSED ({checks} checks); no build was run.")
