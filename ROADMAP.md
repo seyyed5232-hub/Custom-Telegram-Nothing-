@@ -769,3 +769,16 @@
 - [ ] پیاده‌سازی منوی native «افزودن به Focus» و UI افزودن/ویرایش task.
 
 **محدودیت این مرحله:** patch در workflow ثبت شده و anchorهای upstream آن بررسی شده‌اند، اما هنوز روی clone واقعی اجرا یا کامپایل نشده است؛ بنابراین این مرحله را integration تأییدشدهٔ runtime حساب نمی‌کنیم.
+
+
+### تکمیل جداسازی فیلترهای پوشه و بازیابی anchor — 2026-12-29
+
+- [x] غیرفعال‌کردن global filter مشترک در حالت bottom folders؛ فیلتر هر پوشه از این پس از `pagerChatListFilters` خودش خوانده می‌شود و انتخاب global filter نمی‌تواند map فیلترهای پوشه‌ها را پاک کند.
+- [x] جلوگیری از بازشدن popup فیلتر global در این حالت؛ فیلترهای محلی هر پوشه از مسیر native خود باقی می‌مانند.
+- [x] هنگام بازیابی، controller cacheشده‌ای که با فیلتر ذخیره‌شده هم‌خوان نیست با controller همان پوشه/فیلتر جایگزین می‌شود؛ anchor آن پوشه از repository به controller جدید تحویل داده می‌شود.
+- [x] پس از restore، sectionهای پوشه دوباره ساخته می‌شوند تا عنوان/نشان فیلتر با state بازیابی‌شده هماهنگ شود.
+- [x] anchorهای scroll شناسهٔ chat غیرصفر را می‌پذیرند؛ شناسهٔ chat در TDLib را نباید به مثبت‌بودن محدود کرد.
+- [ ] بازبینی نهایی رفتار header و bottom folder selector پس از حذف global filter toggle.
+- [ ] بررسی خروجی diff واقعی روی clone تمیز و اجرای static/compile checks؛ بیلد دستگاه همچنان نیازمند اجازهٔ جداگانه است.
+
+**تأکید:** workflow اکنون patch را به سورس pinned اعمال می‌کند؛ تا وقتی آن patch روی clone تمیز اجرا و diff آن بررسی نشود، این را build-verified یا runtime-verified اعلام نمی‌کنیم.
