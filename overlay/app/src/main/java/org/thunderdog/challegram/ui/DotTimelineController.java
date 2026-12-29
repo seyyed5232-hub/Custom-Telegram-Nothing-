@@ -543,8 +543,11 @@ public final class DotTimelineController extends ViewController<Void> {
 
     void requestBoundThumbnail() {
       if (boundThumbnail != null) {
-        mediaThumb.getReceiver().setProgress(0f);
-        mediaThumb.getReceiver().requestFile(boundThumbnail);
+        org.thunderdog.challegram.loader.ImageReceiver receiver = mediaThumb.getReceiver();
+        if (receiver.getCurrentFile() != boundThumbnail) {
+          receiver.setProgress(0f);
+          receiver.requestFile(boundThumbnail);
+        }
       }
     }
 
