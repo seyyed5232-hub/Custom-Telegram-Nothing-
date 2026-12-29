@@ -407,14 +407,16 @@ public final class DotTimelineController extends ViewController<Void> {
       TdApi.Game game = ((TdApi.MessageGame) content).game;
       return game == null ? "بازی" : game.title;
     } else if (content instanceof TdApi.MessageCall) {
-      TdApi.Call call = ((TdApi.MessageCall) content).call;
-      return call == null ? "تماس" : "تماس · " + call.duration + " ثانیه";
+      TdApi.MessageCall call = (TdApi.MessageCall) content;
+      String callType = call.isVideo ? "تماس تصویری" : "تماس صوتی";
+      return call.duration > 0 ? callType + " · " + call.duration + " ثانیه" : callType;
     } else if (content instanceof TdApi.MessageDice) {
       TdApi.Dice dice = ((TdApi.MessageDice) content).dice;
       return dice == null ? "تاس" : dice.emoji + " · " + dice.value;
     } else if (content instanceof TdApi.MessageInvoice) {
-      TdApi.Invoice invoice = ((TdApi.MessageInvoice) content).invoice;
-      return invoice == null ? "فاکتور" : invoice.title;
+      TdApi.ProductInfo product = ((TdApi.MessageInvoice) content).productInfo;
+      return product == null || product.title == null || product.title.isEmpty()
+          ? "فاکتور" : product.title;
     }
     return "پیام جدید";
   }
