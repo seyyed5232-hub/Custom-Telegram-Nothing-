@@ -197,7 +197,6 @@ public final class DotTimelineChatCollector
       state.expectedCount = state.source.totalCount();
       if (!state.isComplete()) {
         complete = false;
-        break;
       }
     }
 
