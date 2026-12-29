@@ -155,7 +155,12 @@ public final class DotTimelineChatCollector
     state.chatIds.add(chat.id);
     state.expectedCount = state.source.totalCount();
     chats.put(chat.id, chat);
-    memberships.computeIfAbsent(chat.id, ignored -> new LinkedHashSet<>()).add(listKey);
+    Set<String> chatMemberships = memberships.get(chat.id);
+    if (chatMemberships == null) {
+      chatMemberships = new LinkedHashSet<>();
+      memberships.put(chat.id, chatMemberships);
+    }
+    chatMemberships.add(listKey);
     if (subscribedChatIds.add(chat.id)) {
       tdlib.listeners().subscribeToChatUpdates(chat.id, this);
     }
