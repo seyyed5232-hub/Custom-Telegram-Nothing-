@@ -337,6 +337,12 @@ check("DotTimelineReadPlan.evaluate" in swipe_executor_source
 check("public void swipeRead(" in repository_source
       and "swipeReadExecutor.execute(" in repository_source,
       "Timeline repository must expose guarded Swipe-Read for a complete chat history")
+check("chatTypeConstructor" in repository_source
+      and "chatTypeConstructor == other.chatTypeConstructor" in repository_source,
+      "Timeline repository must invalidate cached history when a chat changes type")
+check("List<DotTimelineSnapshot.Entry> latestEntries = messagesByChat.get(chatId)" in repository_source
+      and "for (DotTimelineSnapshot.Entry entry : latestEntries)" in repository_source,
+      "Swipe-Read completion must preserve newer collector updates that arrived while TDLib processed the read")
 check("if (!active) {" in repository_source.split("swipeReadExecutor.execute(", 2)[-1],
       "Late Swipe-Read callbacks must be ignored after the Timeline repository closes")
 check("if (complete) {" in repository_source
