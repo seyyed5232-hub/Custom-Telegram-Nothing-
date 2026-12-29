@@ -3,6 +3,7 @@ package org.thunderdog.challegram.ui;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -76,7 +77,12 @@ public final class DotTimelineController extends ViewController<Void> {
     recyclerView.setLayoutManager(new LinearLayoutManager(context));
     recyclerView.setClipToPadding(false);
     recyclerView.setPadding(dp(16), dp(12), dp(16), dp(20));
-    recyclerView.setItemAnimator(null);
+    RecyclerView.ItemAnimator itemAnimator = new androidx.recyclerview.widget.DefaultItemAnimator();
+    itemAnimator.setAddDuration(180L);
+    itemAnimator.setRemoveDuration(150L);
+    itemAnimator.setMoveDuration(160L);
+    itemAnimator.setChangeDuration(120L);
+    recyclerView.setItemAnimator(itemAnimator);
     adapter = new TimelineAdapter();
     recyclerView.setAdapter(adapter);
     content.addView(recyclerView, new FrameLayout.LayoutParams(
@@ -154,7 +160,11 @@ public final class DotTimelineController extends ViewController<Void> {
     public TimelineHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
       Context context = parent.getContext();
       FrameLayout card = new FrameLayout(context);
-      card.setBackgroundColor(COLOR_CARD);
+      GradientDrawable cardBackground = new GradientDrawable();
+      cardBackground.setColor(COLOR_CARD);
+      cardBackground.setCornerRadius(dp(18));
+      cardBackground.setStroke(dp(1), 0xff292929);
+      card.setBackground(cardBackground);
       RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
       params.bottomMargin = dp(10);
@@ -182,13 +192,27 @@ public final class DotTimelineController extends ViewController<Void> {
       senderParams.topMargin = dp(5);
       textColumn.addView(sender, senderParams);
 
+      TextView mediaType = new TextView(context);
+      mediaType.setTextColor(COLOR_ACCENT);
+      mediaType.setTextSize(10f);
+      mediaType.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+      mediaType.setPadding(dp(8), dp(4), dp(8), dp(4));
+      GradientDrawable chipBackground = new GradientDrawable();
+      chipBackground.setColor(0xff242a17);
+      chipBackground.setCornerRadius(dp(8));
+      mediaType.setBackground(chipBackground);
+      LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      chipParams.topMargin = dp(8);
+      textColumn.addView(mediaType, chipParams);
+
       TextView preview = new TextView(context);
       preview.setTextColor(COLOR_PRIMARY);
       preview.setTextSize(15f);
       preview.setMaxLines(3);
       LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-      previewParams.topMargin = dp(5);
+      previewParams.topMargin = dp(7);
       textColumn.addView(preview, previewParams);
 
       TextView time = new TextView(context);
@@ -202,7 +226,7 @@ public final class DotTimelineController extends ViewController<Void> {
       TimelineRow touchLayer = new TimelineRow(context, tdlib);
       card.addView(touchLayer, new FrameLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-      return new TimelineHolder(card, title, sender, preview, time, touchLayer);
+      return new TimelineHolder(card, title, sender, mediaType, preview, time, touchLayer);
     }
 
     @Override
@@ -212,6 +236,7 @@ public final class DotTimelineController extends ViewController<Void> {
       TdApi.Chat chat = tdlib.chat(entry.chatId);
       holder.title.setText(chat != null ? chat.title : "گفتگو");
       holder.sender.setText(tdlib.senderName(message.senderId));
+      holder.mediaType.setText(messageTypeLabel(message));
       holder.preview.setText(previewText(message));
       holder.time.setText(DateFormat.getTimeInstance(DateFormat.SHORT)
           .format(new Date(entry.date * 1000L)));
@@ -255,6 +280,23 @@ public final class DotTimelineController extends ViewController<Void> {
     }
   }
 
+  private String messageTypeLabel(TdApi.Message message) {
+    TdApi.MessageContent content = message.content;
+    if (content instanceof TdApi.MessageText) return "TEXT";
+    if (content instanceof TdApi.MessagePhoto) return "PHOTO";
+    if (content instanceof TdApi.MessageVideo) return "VIDEO";
+    if (content instanceof TdApi.MessageAnimation) return "ANIMATION";
+    if (content instanceof TdApi.MessageDocument) return "FILE";
+    if (content instanceof TdApi.MessageAudio) return "AUDIO";
+    if (content instanceof TdApi.MessageVoiceNote) return "VOICE";
+    if (content instanceof TdApi.MessageVideoNote) return "VIDEO NOTE";
+    if (content instanceof TdApi.MessageSticker) return "STICKER";
+    if (content instanceof TdApi.MessageLocation) return "LOCATION";
+    if (content instanceof TdApi.MessageContact) return "CONTACT";
+    if (content instanceof TdApi.MessagePoll) return "POLL";
+    return "MESSAGE";
+  }
+
   private String previewText(TdApi.Message message) {
       TdApi.MessageContent content = message.content;
       if (content instanceof TdApi.MessageText) {
@@ -288,15 +330,17 @@ public final class DotTimelineController extends ViewController<Void> {
   private static final class TimelineHolder extends RecyclerView.ViewHolder {
     final TextView title;
     final TextView sender;
+    final TextView mediaType;
     final TextView preview;
     final TextView time;
     final TimelineRow touchLayer;
 
-    TimelineHolder(View itemView, TextView title, TextView sender, TextView preview, TextView time,
+    TimelineHolder(View itemView, TextView title, TextView sender, TextView mediaType, TextView preview, TextView time,
                     TimelineRow touchLayer) {
       super(itemView);
       this.title = title;
       this.sender = sender;
+      this.mediaType = mediaType;
       this.preview = preview;
       this.time = time;
       this.touchLayer = touchLayer;
