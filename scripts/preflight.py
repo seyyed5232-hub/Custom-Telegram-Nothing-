@@ -64,9 +64,10 @@ timeline_history_loader = timeline_dir / "DotTimelineUnreadHistoryLoader.java"
 timeline_repository = timeline_dir / "DotTimelineRepository.java"
 timeline_swipe_executor = timeline_dir / "DotTimelineSwipeReadExecutor.java"
 timeline_dismiss_store = timeline_dir / "DotTimelineDismissStore.java"
+timeline_controller = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineController.java"
 timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
-for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_read_test, timeline_snapshot_test):
+for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_controller, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
@@ -100,6 +101,26 @@ check("DotTimelineUnreadHistoryLoader.java" in build, "Dot Timeline unread histo
 check("DotTimelineRepository.java" in build, "Dot Timeline repository is not installed by build workflow")
 check("DotTimelineSwipeReadExecutor.java" in build, "Dot Timeline Swipe-Read executor is not installed by build workflow")
 check("DotTimelineDismissStore.java" in build, "Dot Timeline persistent Dismiss store is not installed by build workflow")
+check("DotTimelineController.java" in build, "Dot Timeline independent screen is not installed by build workflow")
+
+timeline_controller_source = timeline_controller.read_text(encoding="utf-8") if timeline_controller.is_file() else ""
+check("extends ViewController<Void>" in timeline_controller_source
+      and "new DotTimelineRepository(tdlib" in timeline_controller_source,
+      "Timeline screen must be a native TGX ViewController backed by the repository")
+check("setPreviewChatId(null, entry.chatId, null" in timeline_controller_source
+      and "getLongPressDuration()" in timeline_controller_source
+      and "return 350L" in timeline_controller_source,
+      "Timeline rows must retain native Telegram X chat preview with shortened long-press")
+check("tdlib.ui().openMessage(context(), message, null)" in timeline_controller_source,
+      "Timeline tap must open the exact native Telegram message")
+check("dx < 0f" in timeline_controller_source and "performSwipeRead" in timeline_controller_source
+      and "performDismiss" in timeline_controller_source,
+      "Timeline must map left swipe to read and right swipe to Dismiss")
+check("new RecyclerView" in timeline_controller_source
+      and "attachViewportToRecyclerView" not in timeline_controller_source
+      and "new TdApi.ViewMessages" not in timeline_controller_source,
+      "Timeline UI must not attach native viewport read tracking")
+
 
 repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_repository.is_file() else ""
 
