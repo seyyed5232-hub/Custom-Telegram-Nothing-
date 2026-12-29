@@ -290,3 +290,42 @@
 
 ### گام بعدی
 - تهیهٔ فهرست دقیق patchهای فعلی، تبدیل آن‌ها به patchهای قابل بررسی، و بررسی dependency/build pipeline برای راهبرد نگهداری. سپس طراحی vertical slice بر اساس اکشن پیام یا Space کاری؛ بدون شروع پیاده‌سازی تا روشن‌شدن دامنه و معماری.
+
+
+## ممیزی کامل workflow و وابستگی‌های ساخت — 2026-12-29
+
+### فهرست اجرایی workflow (613 خط؛ تگ پایه v0.28.3.1785)
+
+| بخش | فایل/مسیر upstream | نوع تغییر | کنترل خطا |
+|---|---|---|---|
+| آیکن لانچر | تمام منابع `ic_launcher*.png`، `app_adaptive_fg*.webp`، `app_adaptive_bg*.webp` و `app_launcher*.xml` | جایگزینی asset با ImageMagick و حذف monochrome | وجود/تعداد فایل هدف الزام نشده؛ حلقهٔ بدون فایل هم موفق تمام می‌شود |
+| فونت‌ها | `app/src/main/assets/fonts/dot/*` و aliasهای Roboto | unzip، نرمال‌سازی سه وزن IranSharp، کپی NType82 و IBM Plex Mono | وزن‌های Light/Regular/Bold و فایل NType82 بررسی می‌شوند |
+| fallback فونت | `tool/Fonts.java` | تزریق import/helper و جایگزینی getterهای Regular/Bold/Medium/Italic | anchor import/getter بررسی می‌شود؛ محدودهٔ getterها با find پیدا می‌شود؛ کل patch مستقل از upstream تست نمی‌شود |
+| آیکن‌های پیام | drawableهای send، voice، attach و back | کپی چهار XML | قبل از کپی، وجود مقصد/سازگاری resource بررسی نمی‌شود |
+| progress | `widget/ProgressComponent.java` و `ProgressComponentView.java` | جایگزینی کامل دو فایل | کنترل API/تطبیق نسخه در workflow وجود ندارد |
+| badge | `tool/DrawAlgorithms.java` | تغییر radius و شاخهٔ رسم | هر پنج anchor دقیقاً یک‌بار لازم‌اند |
+| typing | `tool/DrawAlgorithms.java` | جایگزینی کامل شاخهٔ ChatActionTyping | بلوک قدیمی دقیقاً یک‌بار لازم است |
+| separator | `widget/ShadowView.java` | جایگزینی drawSeparator | تابع قدیمی دقیقاً یک‌بار لازم است |
+| هویت/امضا | `local.properties` و `keystore.properties` | app id/name، API credentials و keystore ثابت | فایل‌ها ساخته می‌شوند؛ وجود secrets عملاً در setup/build آشکار می‌شود |
+| Google Services | ریشه و `app/build.gradle.kts` | تلاش برای افزودن plugin و apply کردن آن | افزودن classpath فقط در صورت وجود buildscript؛ اگر نباشد فقط WARNING می‌دهد و ادامه می‌دهد؛ plugin از قبل در upstream version catalog تعریف شده است |
+| FCM registration | `TdlibSettingsManager.java`، `Tdlib.java`، `FirebaseListenerService.java` | revision یک‌بارهٔ registration و logهای تشخیصی | هر anchor دقیقاً یک‌بار لازم است؛ اما داده‌های log و حریم خصوصی باید در بازبینی مستقل بررسی شوند |
+| updater | `util/AppUpdater.java` | return زودهنگام از checkForUpdates | anchor دقیقاً یک‌بار assert می‌شود |
+| build/artifact | `assembleLatestUniversalDebug`، کپی APK، apksigner و upload-artifact | ساخت، امضای ثابت، انتشار artifact خام APK | نبود APK، نبود apksigner، fingerprint ناهماهنگ و نبود artifact باعث شکست می‌شوند |
+
+### یافته‌های dependency و داده
+- پروژهٔ upstream ماژول مستقل `:vkryl:leveldb` دارد و خود `app` نیز آن را dependency مستقیم دارد.
+- `Settings` دیتابیس PMC مبتنی بر LevelDB را در پوشهٔ خصوصی برنامه باز می‌کند و APIهای typed و migration versioned دارد؛ `TdlibSettingsManager` نیز کلیدها را با accountId جدا می‌کند و در lifecycle حذف حساب cleanup انجام می‌دهد.
+- در dependencyهای مستقیم app، Room یا SQLite/SQLCipher به‌عنوان راهکار دادهٔ Dot دیده نشد؛ در عوض LevelDB همین حالا در معماری حضور دارد. اضافه‌کردن Room صرفاً برای راحتی، بدون نیاز روشن و ارزیابی migration/backup، توجیه ندارد.
+- در درخت upstream فایل/ماژول مشخصی با نام backup/restore یا export/import داده پیدا نشد؛ این به معنی نبود backup اندروید یا backup در سطح سیستم نیست. پیش از ذخیرهٔ دادهٔ یکتا و مهم Dot باید رفتار Android Auto Backup، انتقال دستگاه و uninstall/reinstall به‌طور جداگانه بررسی شود.
+- نتیجهٔ فعلی: ترجیح اولیه استفاده از LevelDB برای تنظیمات و state کوچک Dot است؛ برای مجموعهٔ task/note با جست‌وجو، فهرست و queryهای پیچیده، باید یک repository مستقل با schema/version و قرارداد backup طراحی شود. انتخاب LevelDB یا SQLite تا تکمیل بررسی backup قطعی نیست.
+
+### ریسک‌ها و تصمیم روش توسعه
+1. workflow حدود 613 خط است و تغییرات اجرایی را درون یک فایل YAML به‌صورت اسکریپت‌های inline نگه می‌دارد؛ تست واحد برای patchها وجود ندارد.
+2. guardها ناهمگون‌اند: بعضی anchorها دقیقاً یک‌بار assert می‌شوند، بعضی کپی‌ها و حلقه‌های asset هیچ precondition ندارند، و بعضی عملیات به‌صورت شرطی از روی وجود substring اجرا می‌شوند. اجرای مجدد بعضی patchها idempotent است، اما این ویژگی برای کل زنجیره اثبات نشده است.
+3. تغییرات محصولی چندفایلی باید به patchهای کوچک و نام‌گذاری‌شده منتقل شوند: هر patch شامل فایل هدف، upstream tag/hash، precondition، اعمال idempotent یا fail-fast، و یک بررسی پس از اعمال باشد. سپس روی clone تمیز همان تگ با `git apply --check`/تست‌های ساختاری اجرا شود.
+4. mirror مستقل سورس، حجم نگهداری و همگام‌سازی upstream را بالا می‌برد؛ با توجه به نیاز فعلی به تغییرات عمیق، ابتدا patch-series نسخه‌بندی‌شده انتخاب کم‌ریسک‌تر و قابل بازگشت‌تری است. فقط اگر patchها به‌طور مکرر با تغییرات upstream درگیر شوند، mirror/fork مستقل دوباره ارزیابی شود.
+
+### وضعیت این ممیزی
+- موجودی patchها و بخش‌های اصلی build/dependency بررسی شد؛ این ممیزی ایستا است و به معنی build موفق یا تست runtime نیست.
+- هیچ کد اجرایی یا workflow تغییر نکرده و هیچ بیلدی اجرا نشده است.
+- گام بعد: بررسی دقیق Android backup و lifecycle دادهٔ محلی، سپس تعریف vertical slice واقعی Dot با دامنه و معیار پذیرش روشن؛ هنوز وارد پیاده‌سازی نمی‌شویم تا تجربهٔ محصولی از حالت ایده به جریان کامل و قابل سنجش برسد.
