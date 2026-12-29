@@ -2,10 +2,17 @@ name: Build Telegram Dot APK
 
 'on':
   workflow_dispatch:
+  push:
+    branches:
+      - feat/telegram-dot-rebrand
+    paths:
+      - .github/workflows/build.yml
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    permissions:
+      contents: write
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
@@ -41,6 +48,9 @@ jobs:
         run: |
           git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 \
             https://github.com/TGX-Android/Telegram-X.git TGX
+
+      - name: Run Timeline source and core preflight before build
+        run: python3 scripts/preflight.py TGX
 
       - name: Add custom Firebase config
         run: |
@@ -558,12 +568,31 @@ jobs:
           grep -rn "google-services" app/build.gradle.kts build.gradle.kts settings.gradle.kts 2>/dev/null || echo "plugin not referenced in gradle files"
           echo "--- End of search ---"
 
+      - name: Write APK SHA-256 checksum
+        run: |
+          sha256sum upload/Telegram-Dot.apk | awk '{print $1 "  Telegram-Dot.apk"}' > upload/Telegram-Dot.apk.sha256
+          cat upload/Telegram-Dot.apk.sha256
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Telegram-Dot-debug
-          path: upload/Telegram-Dot.apk
+          path: |
+            upload/Telegram-Dot.apk
+            upload/Telegram-Dot.apk.sha256
           if-no-files-found: error
+
+      - name: Create private direct-download APK release
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          TAG="telegram-dot-timeline-\${{ github.run_number }}-\${{ github.run_attempt }}"
+          gh release create "$TAG" \
+            upload/Telegram-Dot.apk upload/Telegram-Dot.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Telegram Dot Timeline build \${{ github.run_number }}" \
+            --notes "Private personal debug build. Signed with the pinned Telegram Dot debug certificate." \
+            --prerelease --target "$GITHUB_SHA"
 
       - name: Extract SHA-256 from keystore
         run: |

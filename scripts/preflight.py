@@ -49,9 +49,17 @@ build = WORKFLOW.read_text(encoding="utf-8")
 check("v0.28.3.1785" in build, "Pinned Telegram X tag missing")
 check("app.id=org.telegramx.nothing" in build, "Telegram Dot package id changed")
 check("assembleLatestUniversalDebug" in build, "Expected APK task missing")
-check(bool(re.search(r"(?m)^  workflow_dispatch:\s*$", build)), "Build workflow must be manual-only")
-check(not re.search(r"(?m)^  (push|pull_request|schedule):\s*$", build),
-      "Build workflow contains an automatic trigger")
+check(bool(re.search(r"(?m)^  workflow_dispatch:\s*$", build)), "Build workflow must retain manual dispatch")
+push_match = re.search(r"(?ms)^  push:\s*\n(.*?)(?=^  [A-Za-z_][A-Za-z0-9_-]*:\s*$|\Z)", build)
+check(push_match is not None, "Build workflow must have a controlled final-build trigger")
+if push_match:
+    push_block = push_match.group(1)
+    check("feat/telegram-dot-rebrand" in push_block
+          and "paths:" in push_block
+          and ".github/workflows/build.yml" in push_block,
+          "Automatic APK build must be restricted to the private feature branch and build-workflow edits")
+check(not re.search(r"(?m)^  (pull_request|schedule):\s*$", build),
+      "Build workflow contains an unintended automatic trigger")
 
 # Compile and execute isolated Timeline core tests. These are Java unit-level
 # checks only; they do not compile Telegram X or produce an APK.
@@ -198,7 +206,14 @@ if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline
                 check(expected in result.stdout, f"{test_class} scenarios did not all pass")
     except (OSError, subprocess.CalledProcessError) as exc:
         errors.append(f"Dot Timeline core test failed: {exc}")
-check("if: github.event_name == 'workflow_dispatch'" in build, "APK job must be guarded to manual dispatch")
+check("if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'" in build,
+      "APK job must be guarded to manual dispatch or the controlled final-build trigger")
+check("Run Timeline source and core preflight before build" in build
+      and "scripts/preflight.py TGX" in build,
+      "APK job must rerun the complete preflight before any build steps")
+check("contents: write" in build and "gh release create" in build
+      and "upload/Telegram-Dot.apk.sha256" in build,
+      "Build must create a private direct-download APK release with a verifiable checksum")
 check("scripts/install_assets.py" in build, "Dot icon installer is not called by build workflow")
 check("scripts/apply_patches.py" in build, "Scoped TGX patch script is not called by build workflow")
 check("scripts/install_sounds.py" in build, "Dot sound installer is not called by build workflow")
