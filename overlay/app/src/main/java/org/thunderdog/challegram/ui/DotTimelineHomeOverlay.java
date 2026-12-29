@@ -106,6 +106,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     }
     timelineSelected = selected;
     host.setDotTimelineSelected(selected);
+    timelineController.setTimelineActive(selected);
 
     if (nativeMainWrap != null) {
       nativeMainWrap.setVisibility(selected ? GONE : VISIBLE);
