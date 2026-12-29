@@ -209,6 +209,7 @@ if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline
 check("if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'" in build,
       "APK job must be guarded to manual dispatch or the controlled final-build trigger")
 check("Run Timeline source and core preflight before build" in build
+      and "python3 -m py_compile scripts/apply_patches.py" in build
       and "scripts/preflight.py TGX" in build,
       "APK job must rerun the complete preflight before any build steps")
 check("contents: write" in build and "gh release create" in build
@@ -511,8 +512,12 @@ for rel in sorted(set(re.findall(r'"\$GITHUB_WORKSPACE/([^"]+)"', build))):
 patch_script = ROOT / "scripts/apply_patches.py"
 patch_source = patch_script.read_text(encoding="utf-8") if patch_script.is_file() else ""
 check("getDotSoundOrFallback" in patch_source, "In-app Dot sound routing patch missing")
+check("for patch_index, (filename, old, new) in enumerate(patches, 1)" in patch_source
+      and "patched_sources[filename] = current.replace(old, new, 1)" in patch_source
+      and "for filename, content in patched_sources.items()" in patch_source,
+      "Scoped patches must validate all anchors in memory before writing any TGX file")
 check("dot_mech_notify" in patch_source, "Dot notification sound routing patch missing")
-match = re.search(r"patches = \[(.*?)\n\]\n\nfor filename, old, new in patches:", patch_source, re.S)
+match = re.search(r"patches = \[(.*?)\n\]\n\npatched_sources = \{\}\nfor patch_index, \(filename, old, new\) in enumerate\(patches, 1\):", patch_source, re.S)
 check(match is not None, "Could not locate patch table in scripts/apply_patches.py")
 patches = []
 if match:

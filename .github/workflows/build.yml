@@ -50,7 +50,9 @@ jobs:
             https://github.com/TGX-Android/Telegram-X.git TGX
 
       - name: Run Timeline source and core preflight before build
-        run: python3 scripts/preflight.py TGX
+        run: |
+          python3 -m py_compile scripts/apply_patches.py
+          python3 scripts/preflight.py TGX
 
       - name: Add custom Firebase config
         run: |

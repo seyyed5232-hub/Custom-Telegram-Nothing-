@@ -205,12 +205,25 @@ patches = [
     ),
 ]
 
-for filename, old, new in patches:
-    path = Path(filename)
-    source = path.read_text(encoding="utf-8")
-    count = source.count(old)
+patched_sources = {}
+for patch_index, (filename, old, new) in enumerate(patches, 1):
+    current = patched_sources.get(filename)
+    if current is None:
+        path = Path(filename)
+        if not path.is_file():
+            raise SystemExit(f"ERROR: patch #{patch_index} target file is missing: {filename}")
+        current = path.read_text(encoding="utf-8")
+    count = current.count(old)
     if count != 1:
-        raise SystemExit(f"ERROR: expected 1 patch anchor in {filename}, found {count}")
-    path.write_text(source.replace(old, new), encoding="utf-8")
+        preview = old[:180].replace("\\n", "\\n")
+        raise SystemExit(
+            f"ERROR: patch #{patch_index} expected exactly 1 anchor in {filename}, "
+            f"found {count}; anchor starts with: {preview!r}"
+        )
+    patched_sources[filename] = current.replace(old, new, 1)
 
-print(f"Applied {len(patches)} scoped Telegram Dot patches.")
+# Validate every anchor before writing any file, then commit each changed file once.
+for filename, content in patched_sources.items():
+    Path(filename).write_text(content, encoding="utf-8")
+
+print(f"Applied {len(patches)} scoped Telegram Dot patches across {len(patched_sources)} files.")
