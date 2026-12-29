@@ -406,3 +406,10 @@
 - بررسی ایستا workflow: 15 patch anchor در سورس دقیق v0.28.3.1785 هرکدام دقیقاً یک تطبیق دارند؛ 23 ورودی فایل موردنیاز workflow در شاخه موجودند (دو مسیر upload خروجی build هستند). workflow فقط `workflow_dispatch` دارد و push/pull_request trigger ندارد.
 - صداهای موقت تأییدشده در Library موجودند، اما ابزار فعلی امکان استخراج raw bytes آن‌ها را نداد؛ هیچ نمونه‌ی جایگزینی تولید نمی‌شود و فایل‌ها هنوز در APK ادغام نشده‌اند. این مورد پیش از بیلد باید با دسترسی به همان سه فایل تکمیل شود.
 - محدودیت اعتبارسنجی: این بررسی‌ها source-level و static هستند؛ YAML parser/clean-clone execution، compile، APK و تست دستگاه اجرا نشده‌اند.
+
+
+### تکمیل Composer و آیکون بازگشت — 2026-12-29
+- Composer با اندازه‌گیری سورس pinned بازبینی شد: padding فیلد در LTR/RTL برابر 60/55dp است؛ دکمه Emoji فضای 55dp و کنترل پیوست حدود 47dp دارد. به‌جای تغییر ساختار یا hit target، یک سطح inset مستقل در `InputView.onDraw` اضافه شد: فاصله افقی 50dp، فاصله عمودی 5dp و شعاع 10dp، با رنگ تم `ColorId.fillingPressed`.
+- سطح جدید پیش از رسم متن و placeholder کشیده می‌شود؛ پس‌زمینه تم اصلی حفظ شده و منطق InputConnection، فیلترها، انتخاب متن، placeholder، emoji، inline results، reply/edit و اندازه‌گذاری تغییر نکرده‌اند. invalidation تم نیز برای redraw ثبت شده است.
+- آیکون بازگشت نیز به خانواده Dot اضافه شد: stroke 1.75، fill شفاف و `autoMirrored` برای RTL. فقط دو ارجاع backButton در `MediaViewController` از منبع مستقل Dot استفاده می‌کنند؛ منبع مشترک upstream جایگزین سراسری نشده است.
+- ممیزی ایستا پس از این batch: 19 patch anchor در سورس pinned دقیقاً یک‌بار یافت شدند؛ ورودی‌های فایل workflow و assetهای جدید موجودند. هیچ compile یا device test انجام نشده است.
