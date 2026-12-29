@@ -58,30 +58,24 @@
 ## ممیزی آغازین برای حذف Focus — 2026-12-29
 
 - [x] بررسی workflow فعال و اسکریپت‌های متصل به آن.
-- [x] بررسی مدل ذخیره‌سازی navigation و تفکیک داده‌های فولدر از داده‌های Focus.
-- [ ] جداکردن patchهای حفظ وضعیت فولدر/فیلتر/scroll از patchهای Focus و Dock.
-- [ ] حذف ورودی Add to Focus از منوی پیام و حذف UI/Controllerهای Focus از مسیر ساخت.
-- [ ] حذف کلاس‌ها و منابع legacy مربوط به Focus پس از اطمینان از نبود reference فعال.
-- [ ] حفظ snapshotهای مفید فولدرها و scroll؛ حذف کامل DotNavigationRepository بدون بررسی مجاز نیست.
-- [ ] بررسی رفتار native فولدرها، bottom bar، Back، Compose و player پس از حذف Dock.
-- [ ] بررسی patch روی clone تمیز نسخه pinned و اجرای static checks؛ APK build فقط با اجازه جداگانه.
+- [x] بررسی مدل ذخیره‌سازی navigation و وابستگی‌های Focus.
+- [x] حذف گام نصب Focus و تمام patchهای سفارشی navigation/Focus از workflow ساخت.
+- [x] حذف کدهای overlay مربوط به Focus Desk، Focus Repository، Focus Tray و Dot Dock.
+- [x] حذف اسکریپت‌های `apply_dot_navigation.py` و `fix_dot_focus_navigation.py` که هم Focus و هم navigation سفارشی را به TGX تزریق می‌کردند.
+- [x] بازگرداندن مسیر ناوبری، فولدرها، فیلترها و اسکرول به پیاده‌سازی native نسخه pinned Telegram X؛ دیگر patch سفارشی روی `MainController` و `ChatsController` اعمال نمی‌شود.
+- [ ] بررسی workflow روی clone تمیز نسخه pinned و اجرای static checks.
+- [ ] اجرای build و تست دستگاه؛ فقط پس از اجازه جداگانه کاربر.
 
-**یافته قطعی:** برخلاف برداشت قبلی از فهرست overlayها، Focus در حال حاضر صرفاً فایل بلااستفاده نیست. workflow فعال در گام `Install Dot Focus local repository` فایل‌های Focus را کپی می‌کند، `apply_dot_navigation.py` را اجرا می‌کند و cleanup داده‌های Focus را به logout متصل کرده است.
+**تصمیم فنی نهایی:** چون اسکریپت قبلی snapshot فولدرها و scroll را با Focus و Dock در یک patch بزرگ درهم آمیخته بود، جداکردن بخش‌ها بدون clone و اعتبارسنجی روی نسخه دقیق TGX ریسک داشت. راه کم‌ریسک‌تر این بود که کل patch سفارشی navigation حذف شود و ناوبری به نسخه native Telegram X برگردد. این کار قابلیت native فولدرها را حذف نمی‌کند؛ تغییرات سفارشی Dot در آن مسیر را حذف می‌کند.
 
-**نکته معماری:** `apply_dot_navigation.py` دو مسئولیت را درهم آمیخته است:
-1. snapshot و بازیابی فیلتر/پوشه/scroll در `MainController` و `ChatsController`.
-2. Focus Desk، Dock پایین، مقصد مستقل Focus و اکشن `Add to Focus` در منوی پیام.
+**تغییرات ثبت‌شده در شاخه فعال:**
+- workflow اکنون فقط build دستی دارد و هیچ reference به Focus، DotNavigation یا اسکریپت‌های حذف‌شده ندارد.
+- کلاس‌های `DotFocusDeskView.java`، `DotFocusRepository.java`، `DotNavigationRepository.java`، `DotFocusTrayView.java` و `DotBottomNavigationView.java` حذف شدند.
+- اسکریپت‌های `apply_dot_navigation.py` و `fix_dot_focus_navigation.py` حذف شدند.
+- تغییرات navigation در سورس upstream دیگر تزریق نمی‌شوند؛ بنابراین folder pager، فیلترها و مدیریت اسکرول از رفتار native TGX استفاده می‌کنند.
+- هیچ کلید محلی قدیمی `dot_focus_task_v1_*` پاک نشده است؛ داده‌های قبلی دست‌نخورده می‌مانند و فقط UI و مسیرهای اجرایی حذف شده‌اند.
 
-بنابراین حذف ساده کل اسکریپت می‌تواند رفتارهای مفید فولدر و بازیابی اسکرول را هم از بین ببرد. مسیر درست، جداسازی بخش‌های Focus و حفظ بخش‌های مستقل و مفید navigation است.
-
-**فایل‌ها/نقاط فعال شناسایی‌شده:**
-- `.github/workflows/build.yml`: گام نصب Focus، کپی `DotFocusRepository.java` و `DotFocusDeskView.java`، اجرای دو اسکریپت navigation و Focus.
-- `scripts/apply_dot_navigation.py`: هم patchهای snapshot فولدر و هم patchهای Focus/Dock و منوی پیام.
-- `scripts/fix_dot_focus_navigation.py`: patch اختصاصی بازگشت از پیام منبع به Focus.
-- `overlay/.../dot/DotNavigationRepository.java`: ذخیرهٔ وضعیت فولدر و scroll را با destination/section/taskهای Focus در یک schema ترکیب کرده است.
-- `DotFocusDeskView.java`، `DotFocusRepository.java` و `DotFocusTrayView.java`: باید پس از حذف تمام references از workflow و patchها پاک‌سازی شوند.
-
-**داده:** در مرحله حذف، کلیدهای محلی Focus را بدون نیاز و تأیید جداگانه پاک نمی‌کنیم. ابتدا UI و مسیرهای ساخت حذف می‌شوند؛ پاک‌سازی داده‌های محلی قدیمی فقط در صورت ضرورت و با تصمیم روشن انجام می‌شود.
+**محدودیت اعتبارسنجی:** این تغییرات در سطح مخزن و workflow بازبینی شده‌اند. هنوز clone تمیز، اجرای اسکریپت build، compile یا تست روی دستگاه انجام نشده؛ بنابراین حذف Focus از مسیر ساخت از نظر منبع تأیید شده، اما نتیجهٔ runtime هنوز تأیید نشده است.
 
 ## فاز یک — هویت بصری و زبان طراحی Dot
 
@@ -222,7 +216,7 @@
 
 ## ترتیب شروع کار
 
-1. [ ] پاک‌سازی مستندات و کدهای legacy مربوط به Focus از مسیر فعال، پس از بررسی وابستگی‌ها؛ رفتار native فولدرها و ناوبری باید حفظ شود.
+1. [x] حذف Focus از مسیر فعال ساخت و بازگرداندن ناوبری به Telegram X native؛ بررسی compile و runtime همچنان باقی است.
 2. [ ] ممیزی دقیق upstream pinned و overlayهای موجود برای مسیر صدا، ChatView، MessageView، InputView، typing indicator، read receipt، waveform و popupها.
 3. [ ] ساخت مشخصات طراحی و نمونه‌های بصری برای صداها، آیکون‌ها، typing indicator و read receipt.
 4. [ ] آغاز فاز 1.2 (هویت صوتی) و 1.3 (آیکون‌ها) به‌عنوان اولین بسته‌های طراحی؛ هم‌زمان تکمیل Design Language پایه.
