@@ -575,3 +575,16 @@
 - [ ] طراحی و پیاده‌سازی یک تابع واحد برای محاسبهٔ فضای اشغال‌شدهٔ پایین (Dock + system inset + snackbar + IME).
 - [ ] طراحی state restoration برای Focus و Chats و بررسی account switch.
 - [ ] طراحی بصری Dock و Focus با ابزارهای طراحی متصل، سپس نگاشت به native Android.
+
+
+### بررسی Back stack و بازیابی process — 2026-12-29
+- در نسخهٔ pinned، متدهای عمومی `NavigationController.saveInstanceState/restoreStack...` در سورس فعلی کامنت شده‌اند؛ بنابراین نباید فرض کنیم stack کامل صفحه‌ها به‌طور خودکار پس از process death بازسازی می‌شود.
+- `ViewController` قراردادهای `saveInstanceState(Bundle, keyPrefix)` و `restoreInstanceState(Bundle, keyPrefix)` دارد، اما این قراردادها به‌تنهایی تضمین نمی‌کنند MainController یا مقصد داخلی جدید در lifecycle فعلی ذخیره شود.
+- پیام منبع باید از مسیر native navigation باز شود تا back gesture و رفتار پیام‌رسان حفظ شود؛ Focus نباید stack مستقل موازی و ناسازگار بسازد.
+- state کوتاه‌مدت هنگام بازگشت از پیام: مقصد فعال، Focus section، taskId منتخب، scroll anchor و folder/filter/scroll فعلی Chats.
+- state پایدار پس از process recreation: فقط شناسه‌های لازم و نسخهٔ schema؛ task data در repository مستقل خودش باقی می‌ماند. state ناوبری ephemeral را می‌توان در Bundle ذخیره کرد، اما باید مسیر واقعی فراخوانی save/restore در Activity و controller مشخص و تست شود؛ تا آن زمان PMC برای snapshot کوچک مقصد/section/anchor گزینهٔ قابل‌اتکاتر برای restoration بین processهاست.
+- account switch باید snapshot هر حساب را جدا نگه دارد و هیچ task یا anchor حساب قبلی را به حساب جدید منتقل نکند.
+- تصمیم: بازگشت از صفحهٔ پیام باید همان Focus state را بازیابی کند؛ بازگشت از Focus به Chats باید folder/filter/scroll قبلی را نگه دارد؛ back از ریشهٔ Focus به‌جای دستکاری pager، مقصد Chats را فعال کند؛ back از ریشهٔ Chats رفتار native فعلی را حفظ کند.
+- [x] بررسی قراردادهای save/restore و مشخص‌شدن اینکه NavigationController stack persistence فعلاً غیرفعال/کامنت است.
+- [ ] ردیابی فراخواننده‌های واقعی ViewController.saveInstanceState/restoreInstanceState در BaseActivity و تکمیل طرح restoration.
+- [ ] پیاده‌سازی snapshotهای مستقل برای Chats و Focus و تست process death/account switch.
