@@ -1,0 +1,163 @@
+package org.thunderdog.challegram.component.timeline;
+
+import org.drinkless.tdlib.TdApi;
+import org.thunderdog.challegram.telegram.Tdlib;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Fetches one chat's incoming unread history without opening the chat or
+ * advancing TDLib's inbox read marker. Secret chats are deliberately rejected
+ * until their date-based read semantics have a separate implementation.
+ */
+public final class DotTimelineUnreadHistoryLoader {
+  public enum Failure {
+    NONE,
+    INVALID_CHAT,
+    SECRET_CHAT_UNSUPPORTED,
+    CHAT_STATE_CHANGED,
+    TD_API_ERROR,
+    INVALID_HISTORY_RESPONSE,
+    HISTORY_ENDED_BEFORE_UNREAD_RANGE,
+    HISTORY_DID_NOT_ADVANCE,
+    PAGE_LIMIT_REACHED
+  }
+
+  public interface Callback {
+    void onResult(long chatId, List<TdApi.Message> messages, boolean complete, Failure failure);
+  }
+
+  private static final int PAGE_SIZE = 100;
+  private static final int MAX_PAGES = 1000;
+
+  private final Tdlib tdlib;
+
+  public DotTimelineUnreadHistoryLoader(Tdlib tdlib) {
+    if (tdlib == null) {
+      throw new IllegalArgumentException("tdlib is required");
+    }
+    this.tdlib = tdlib;
+  }
+
+  public void load(TdApi.Chat chat, Callback callback) {
+    if (callback == null) {
+      throw new IllegalArgumentException("callback is required");
+    }
+    if (chat == null || chat.id == 0L) {
+      callback.onResult(chat == null ? 0L : chat.id, Collections.emptyList(), false, Failure.INVALID_CHAT);
+      return;
+    }
+    if (chat.type != null && chat.type.getConstructor() == TdApi.ChatTypeSecret.CONSTRUCTOR) {
+      callback.onResult(chat.id, Collections.emptyList(), false, Failure.SECRET_CHAT_UNSUPPORTED);
+      return;
+    }
+    if (chat.unreadCount <= 0) {
+      callback.onResult(chat.id, Collections.emptyList(), true, Failure.NONE);
+      return;
+    }
+
+    Session session = new Session(chat.id, chat.lastReadInboxMessageId, chat.unreadCount, callback);
+    session.fetch(0L);
+  }
+
+  private final class Session {
+    final long chatId;
+    final long readMarker;
+    final int expectedUnreadCount;
+    final Callback callback;
+    final ArrayList<TdApi.Message> unreadMessages = new ArrayList<>();
+    final Set<Long> seenMessageIds = new HashSet<>();
+    int pageCount;
+    long previousCursor;
+
+    Session(long chatId, long readMarker, int expectedUnreadCount, Callback callback) {
+      this.chatId = chatId;
+      this.readMarker = readMarker;
+      this.expectedUnreadCount = expectedUnreadCount;
+      this.callback = callback;
+    }
+
+    void fetch(long fromMessageId) {
+      if (++pageCount > MAX_PAGES) {
+        finish(false, Failure.PAGE_LIMIT_REACHED);
+        return;
+      }
+
+      tdlib.send(new TdApi.GetChatHistory(chatId, fromMessageId, 0, PAGE_SIZE, false),
+          (TdApi.Messages page, TdApi.Error error) -> {
+            if (error != null) {
+              finish(false, Failure.TD_API_ERROR);
+              return;
+            }
+            if (page == null || page.messages == null) {
+              finish(false, Failure.INVALID_HISTORY_RESPONSE);
+              return;
+            }
+            if (page.messages.length == 0) {
+              finish(false, Failure.HISTORY_ENDED_BEFORE_UNREAD_RANGE);
+              return;
+            }
+
+            long oldestMessageId = Long.MAX_VALUE;
+            boolean crossedReadMarker = false;
+            for (TdApi.Message message : page.messages) {
+              if (message == null || message.chatId != chatId || message.id <= 0L) {
+                finish(false, Failure.INVALID_HISTORY_RESPONSE);
+                return;
+              }
+              oldestMessageId = Math.min(oldestMessageId, message.id);
+              if (message.id <= readMarker) {
+                crossedReadMarker = true;
+              } else if (!message.isOutgoing && seenMessageIds.add(message.id)) {
+                unreadMessages.add(message);
+              }
+            }
+
+            if (unreadMessages.size() > expectedUnreadCount) {
+              finish(false, Failure.CHAT_STATE_CHANGED);
+              return;
+            }
+            if (unreadMessages.size() == expectedUnreadCount) {
+              finish(validateCurrentChatState(), validateCurrentChatState()
+                  ? Failure.NONE : Failure.CHAT_STATE_CHANGED);
+              return;
+            }
+            if (crossedReadMarker) {
+              finish(false, Failure.HISTORY_ENDED_BEFORE_UNREAD_RANGE);
+              return;
+            }
+            if (oldestMessageId == Long.MAX_VALUE
+                || (fromMessageId != 0L && oldestMessageId >= fromMessageId)
+                || oldestMessageId == previousCursor) {
+              finish(false, Failure.HISTORY_DID_NOT_ADVANCE);
+              return;
+            }
+
+            previousCursor = oldestMessageId;
+            fetch(oldestMessageId);
+          });
+    }
+
+    boolean validateCurrentChatState() {
+      TdApi.Chat current = tdlib.chat(chatId);
+      return current != null
+          && current.unreadCount == expectedUnreadCount
+          && current.lastReadInboxMessageId == readMarker;
+    }
+
+    void finish(boolean complete, Failure failure) {
+      if (complete) {
+        unreadMessages.sort((left, right) -> Long.compare(right.id, left.id));
+        callback.onResult(chatId, Collections.unmodifiableList(new ArrayList<>(unreadMessages)),
+            true, Failure.NONE);
+      } else {
+        callback.onResult(chatId, Collections.unmodifiableList(new ArrayList<>(unreadMessages)),
+            false, failure);
+      }
+    }
+  }
+}
