@@ -212,6 +212,16 @@ check("boolean drawerEdge = Lang.rtl()" in timeline_controller_source
       and "downX <= edge" in timeline_controller_source,
       "Timeline row swipes must not conflict with the native drawer edge")
 
+check("Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.25f" in timeline_controller_source,
+      "Timeline must distinguish horizontal swipes from vertical scrolling")
+check("case MotionEvent.ACTION_UP:" in timeline_controller_source
+      and "case MotionEvent.ACTION_CANCEL:" in timeline_controller_source
+      and "if (!horizontal) {\n            target = null;" in timeline_controller_source,
+      "Timeline gesture target must be cleared after cancelled or completed non-swipe touches")
+check("case MotionEvent.ACTION_POINTER_DOWN:" in timeline_controller_source
+      and "rv.getParent() != null" in timeline_controller_source,
+      "Timeline must safely handle multi-touch and detached parent edge cases")
+
 check("new RecyclerView" in timeline_controller_source
       and "attachViewportToRecyclerView" not in timeline_controller_source
       and "new TdApi.ViewMessages" not in timeline_controller_source,
