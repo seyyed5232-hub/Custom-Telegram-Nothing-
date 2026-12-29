@@ -206,7 +206,7 @@ public final class DotTimelineUnreadHistoryLoader {
         finish(stateIsCurrent, true, stateIsCurrent ? Failure.NONE : Failure.CHAT_STATE_CHANGED);
         return;
       }
-      tdlib.send(new TdApi.GetChatHistory(chatId, oldestUnreadId, -1, 2, false),
+      tdlib.send(new TdApi.GetChatHistory(chatId, oldestUnreadId, 0, 2, false),
           (TdApi.Messages page, TdApi.Error error) -> {
             if (cancellationSignal.isCanceled()) {
               finish(false, false, Failure.CANCELLED);
