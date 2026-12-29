@@ -235,6 +235,7 @@ check("if (dotTimelineSelected)" in patch_source and "Lang.rtl() ? x >= width - 
 
 
 timeline_controller_source = timeline_controller.read_text(encoding="utf-8") if timeline_controller.is_file() else ""
+timeline_home_overlay_source = timeline_home_overlay.read_text(encoding="utf-8") if timeline_home_overlay.is_file() else ""
 check("extends ViewController<Void>" in timeline_controller_source
       and "new DotTimelineRepository(tdlib" in timeline_controller_source,
       "Timeline screen must be a native TGX ViewController backed by the repository")
