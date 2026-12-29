@@ -121,7 +121,7 @@ public final class DotTimelineSwipeReadExecutor {
     }
 
     tdlib.send(new TdApi.ViewMessages(expectedChat.id, idsToRead,
-        new TdApi.MessageSourceChatList(), false), (TdApi.Ok ok, TdApi.Error error) -> {
+        new TdApi.MessageSourceChatList(), true), (TdApi.Ok ok, TdApi.Error error) -> {
       if (error != null) {
         callback.onResult(plan, false, Failure.TD_API_ERROR);
       } else {
