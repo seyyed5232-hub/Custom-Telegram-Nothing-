@@ -42,7 +42,11 @@ public final class TimelineGestureArbiterTest {
 
     // Vertical and ambiguous diagonal motion cannot commit read/remove.
     g = fresh(); g.begin(100, 100, 400, false, false);
-    eq(TimelineGestureArbiter.State.VERTICAL_SCROLL, g.move(104, 150).state, "vertical lock");
+    TimelineGestureArbiter.Update vertical = g.move(104, 150);
+    eq(TimelineGestureArbiter.State.VERTICAL_SCROLL, vertical.state, "vertical lock");
+    if (!vertical.suppressNativeClick || vertical.allowNativeLongPress) {
+      throw new AssertionError("vertical lock must suppress click and long press");
+    }
     eq(TimelineGestureArbiter.Action.NONE, g.finish(104, 180), "vertical inert");
     g = fresh(); g.begin(100, 100, 400, false, false);
     eq(TimelineGestureArbiter.State.VERTICAL_SCROLL, g.move(125, 125).state, "diagonal fallback");
@@ -60,6 +64,6 @@ public final class TimelineGestureArbiterTest {
     g = fresh(); g.begin(100, 100, 400, false, false); g.move(20, 100); g.cancel();
     eq(TimelineGestureArbiter.Action.NONE, g.finish(0, 100), "cancel inert");
 
-    System.out.println("PASS: 14 gesture arbitration assertions/groups");
+    System.out.println("PASS: 21 gesture arbitration assertions");
   }
 }
