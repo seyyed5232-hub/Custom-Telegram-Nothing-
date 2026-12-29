@@ -258,13 +258,39 @@ jobs:
       - name: Replace icons with custom linear icon set
         working-directory: TGX
         run: |
-          cp "$GITHUB_WORKSPACE/assets/icons/send.xml" app/src/main/res/drawable/deproko_baseline_send_24.xml
+          cp "$GITHUB_WORKSPACE/assets/icons/send.xml" app/src/main/res/drawable/dot_baseline_send_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/mic.xml" app/src/main/res/drawable/deproko_baseline_msg_voice_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/paperclip.xml" app/src/main/res/drawable/deproko_baseline_attach_26.xml
           cp "$GITHUB_WORKSPACE/assets/icons/arrow_left.xml" app/src/main/res/drawable/baseline_arrow_back_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/tick_single.xml" app/src/main/res/drawable/deproko_baseline_check_single_24.xml
           cp "$GITHUB_WORKSPACE/assets/icons/tick_double.xml" app/src/main/res/drawable/deproko_baseline_check_double_24.xml
-          echo "Telegram Dot icon family and point receipts installed"
+          python3 - <<'PYEOF'
+from pathlib import Path
+
+patches = [
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.deproko_baseline_send_24",
+        "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.dot_baseline_send_24"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
+        "sendIcon = Drawables.get(getResources(), R.drawable.deproko_baseline_send_24);",
+        "sendIcon = Drawables.get(getResources(), R.drawable.dot_baseline_send_24);"
+    )
+]
+
+for filename, old, new in patches:
+    path = Path(filename)
+    source = path.read_text(encoding="utf-8")
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"ERROR: expected 1 send icon anchor in {filename}, found {count}")
+    path.write_text(source.replace(old, new), encoding="utf-8")
+
+print("Scoped Dot send glyph to chat composer; upstream shared send icon remains unchanged.")
+PYEOF
+echo "Telegram Dot icon family and point receipts installed"
 
       - name: Replace ProgressComponent with dot-matrix version
         working-directory: TGX
