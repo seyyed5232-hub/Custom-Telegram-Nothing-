@@ -231,6 +231,15 @@ timeline_controller_source = timeline_controller.read_text(encoding="utf-8") if 
 check("extends ViewController<Void>" in timeline_controller_source
       and "new DotTimelineRepository(tdlib" in timeline_controller_source,
       "Timeline screen must be a native TGX ViewController backed by the repository")
+controller_create_start = timeline_controller_source.find("protected View onCreateView")
+controller_lazy_start = timeline_controller_source.find("public void setTimelineActive")
+check(controller_create_start >= 0 and controller_lazy_start > controller_create_start
+      and "repository.start(" not in timeline_controller_source[controller_create_start:controller_lazy_start],
+      "Timeline unread collection must not start before the Timeline tab is selected")
+check("timelineController.setTimelineActive(selected)" in timeline_home_overlay_source
+      and "repositoryGeneration != generation" in timeline_controller_source
+      and "repository.close()" in timeline_controller_source,
+      "Timeline collection must follow tab visibility and reject stale callbacks")
 check("setPreviewChatId(null, entry.chatId, null" in timeline_controller_source
       and "getLongPressDuration()" in timeline_controller_source
       and "return 350L" in timeline_controller_source,
