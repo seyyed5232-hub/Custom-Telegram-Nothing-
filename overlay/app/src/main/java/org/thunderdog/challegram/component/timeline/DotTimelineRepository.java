@@ -54,6 +54,7 @@ public final class DotTimelineRepository {
   private final Map<Long, Long> requestTokens = new HashMap<>();
   private final Map<Long, CancellationSignal> requestSignals = new HashMap<>();
   private final Map<Long, List<DotTimelineSnapshot.Entry>> messagesByChat = new HashMap<>();
+  private final Map<Long, Boolean> olderHistoryByChat = new HashMap<>();
   private final Set<Long> pendingChatIds = new HashSet<>();
   private final Set<Long> incompleteChatIds = new HashSet<>();
   private final Set<DotTimelineSnapshot.Key> dismissed = new HashSet<>();
@@ -105,7 +106,7 @@ public final class DotTimelineRepository {
    * hasOlderHistory must describe actual history before the oldest unread item; it is
    * used only for the user-facing feedback classification.
    */
-  public void swipeRead(long chatId, long messageId, boolean hasOlderHistory,
+  public void swipeRead(long chatId, long messageId,
                         DotTimelineSwipeReadExecutor.Callback callback) {
     if (callback == null) {
       throw new IllegalArgumentException("callback is required");
@@ -117,7 +118,8 @@ public final class DotTimelineRepository {
       }
       TdApi.Chat chat = activeChats.get(chatId);
       List<DotTimelineSnapshot.Entry> entries = messagesByChat.get(chatId);
-      if (chat == null || entries == null) {
+      Boolean hasOlderHistory = olderHistoryByChat.get(chatId);
+      if (chat == null || entries == null || hasOlderHistory == null) {
         callback.onResult(null, false, DotTimelineSwipeReadExecutor.Failure.INVALID_CHAT);
         return;
       }
@@ -155,6 +157,7 @@ public final class DotTimelineRepository {
     activeChats.clear();
     chatVersions.clear();
     messagesByChat.clear();
+    olderHistoryByChat.clear();
     pendingChatIds.clear();
     incompleteChatIds.clear();
     chatListsComplete = false;
@@ -190,8 +193,9 @@ public final class DotTimelineRepository {
         pendingChatIds.add(chat.id);
         incompleteChatIds.remove(chat.id);
         messagesByChat.remove(chat.id);
+        olderHistoryByChat.remove(chat.id);
 
-        historyLoader.load(chat, signal, (chatId, messages, historyComplete, failure) -> {
+        historyLoader.load(chat, signal, (chatId, messages, historyComplete, hasOlderHistory, failure) -> {
           Long currentToken = requestTokens.get(chatId);
           if (!active || currentToken == null || currentToken != token) {
             return;
@@ -204,9 +208,11 @@ public final class DotTimelineRepository {
               entries.add(new DotTimelineSnapshot.Entry(chatId, message.id, message.date, message));
             }
             messagesByChat.put(chatId, entries);
+            olderHistoryByChat.put(chatId, hasOlderHistory);
             incompleteChatIds.remove(chatId);
           } else {
             messagesByChat.remove(chatId);
+            olderHistoryByChat.remove(chatId);
             incompleteChatIds.add(chatId);
           }
           publish();
@@ -221,6 +227,7 @@ public final class DotTimelineRepository {
         pendingChatIds.remove(existingChatId);
         incompleteChatIds.remove(existingChatId);
         messagesByChat.remove(existingChatId);
+        olderHistoryByChat.remove(existingChatId);
         CancellationSignal signal = requestSignals.remove(existingChatId);
         if (signal != null) {
           signal.cancel();
