@@ -173,13 +173,22 @@ public final class DotTimelineController extends ViewController<Void> {
       textColumn.addView(title, new LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+      TextView sender = new TextView(context);
+      sender.setTextColor(COLOR_SECONDARY);
+      sender.setTextSize(12f);
+      sender.setMaxLines(1);
+      LinearLayout.LayoutParams senderParams = new LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      senderParams.topMargin = dp(5);
+      textColumn.addView(sender, senderParams);
+
       TextView preview = new TextView(context);
       preview.setTextColor(COLOR_PRIMARY);
       preview.setTextSize(15f);
       preview.setMaxLines(3);
       LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-      previewParams.topMargin = dp(7);
+      previewParams.topMargin = dp(5);
       textColumn.addView(preview, previewParams);
 
       TextView time = new TextView(context);
@@ -193,7 +202,7 @@ public final class DotTimelineController extends ViewController<Void> {
       TimelineRow touchLayer = new TimelineRow(context, tdlib);
       card.addView(touchLayer, new FrameLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-      return new TimelineHolder(card, title, preview, time, touchLayer);
+      return new TimelineHolder(card, title, sender, preview, time, touchLayer);
     }
 
     @Override
@@ -202,6 +211,7 @@ public final class DotTimelineController extends ViewController<Void> {
       TdApi.Message message = (TdApi.Message) entry.message;
       TdApi.Chat chat = tdlib.chat(entry.chatId);
       holder.title.setText(chat != null ? chat.title : "گفتگو");
+      holder.sender.setText(tdlib.senderName(message.senderId));
       holder.preview.setText(previewText(message));
       holder.time.setText(DateFormat.getTimeInstance(DateFormat.SHORT)
           .format(new Date(entry.date * 1000L)));
@@ -277,14 +287,16 @@ public final class DotTimelineController extends ViewController<Void> {
 
   private static final class TimelineHolder extends RecyclerView.ViewHolder {
     final TextView title;
+    final TextView sender;
     final TextView preview;
     final TextView time;
     final TimelineRow touchLayer;
 
-    TimelineHolder(View itemView, TextView title, TextView preview, TextView time,
+    TimelineHolder(View itemView, TextView title, TextView sender, TextView preview, TextView time,
                     TimelineRow touchLayer) {
       super(itemView);
       this.title = title;
+      this.sender = sender;
       this.preview = preview;
       this.time = time;
       this.touchLayer = touchLayer;
