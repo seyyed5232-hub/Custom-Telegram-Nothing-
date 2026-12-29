@@ -391,6 +391,8 @@ check("validateCurrentChatState()" in history_loader_source,
 check("probeOlderHistory()" in history_loader_source
       and "new TdApi.GetChatHistory(chatId, oldestUnreadId, 0, 2, false)" in history_loader_source,
       "Timeline unread loader must determine whether history exists before the unread range")
+check("error != null || page == null || page.messages == null" in history_loader_source,
+      "A failed or malformed older-history probe must conservatively report that older history may exist")
 check("A positive marker alone is not proof that an older message still exists" in history_loader_source
       and "if (readMarker > 0L)" not in history_loader_source,
       "Older-history feedback must be based on actual history, not merely a positive read marker")
