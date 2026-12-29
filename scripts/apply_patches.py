@@ -201,7 +201,7 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
         "    if (!super.canSlideBackFrom(navigationController, x, y)) {\n      return false;\n    }\n    if (headerCell != null) {",
-        "    if (!super.canSlideBackFrom(navigationController, x, y)) {\n      return false;\n    }\n    if (dotTimelineSelected) {\n      int edge = Screen.dp(24f);\n      int width = context().getResources().getDisplayMetrics().widthPixels;\n      return Lang.rtl() ? x >= width - edge : x <= edge;\n    }\n    if (headerCell != null) {"
+        "    if (!super.canSlideBackFrom(navigationController, x, y)) {\n      return false;\n    }\n    if (dotTimelineSelected) {\n      int edge = Screen.dp(24f);\n      View root = getWrapUnchecked();\n      int width = root != null && root.getWidth() > 0\n        ? root.getWidth() : context().getResources().getDisplayMetrics().widthPixels;\n      return Lang.rtl() ? x >= width - edge : x <= edge;\n    }\n    if (headerCell != null) {"
     ),
 ]
 
