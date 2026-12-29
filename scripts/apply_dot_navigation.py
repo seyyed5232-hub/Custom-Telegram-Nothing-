@@ -832,14 +832,6 @@ replace_once(main,
 ''', "keep selected folder while Focus is active")
 
 replace_once(main,
-'''      org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS,
-      selectedChatListId,
-''',
-'''      dotActiveDestination,
-      selectedChatListId,
-''', "persist active destination")
-
-replace_once(main,
 '''  private void checkComposeWrapPaddings () {
     if (composeWrap != null) {
       int paddingBottom = (displayTabsAtBottom() ? getHeaderHeight() : 0) + extraBottomInsetWithoutIme;
