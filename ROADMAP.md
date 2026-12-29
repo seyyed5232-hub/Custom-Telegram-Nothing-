@@ -370,3 +370,10 @@
 - workflow اصلاح شد تا نسخه‌های Dot با resource ID مستقل `dot_baseline_msg_voice_24` و `dot_baseline_attach_26` نصب شوند.
 - فقط ارجاع میکروفون در `VoiceVideoButtonView` و پیوست در `MessagesController` به منابع Dot تغییر می‌کند؛ منابع عمومی Telegram X و آیکون back سراسری دست‌نخورده می‌مانند.
 - anchorهای سورس pinned برای send/mic/attach هرکدام دقیقاً یک تطبیق داشتند. این کنترل، بررسی متنی است؛ اجرای clean-clone و compile هنوز انجام نشده است.
+
+
+### تکمیل آیکون دوربین Composer — 2026-12-29
+- آیکون دوربین نیز به خانواده‌ی خطی Dot نزدیک شد: قاب با گوشه‌های مستقیم، stroke یکسان 1.75 و لنز ساده؛ اندازه‌ی نمایشی 26dp حفظ شد.
+- workflow منبع مستقل `dot_baseline_camera_26` را نصب می‌کند و فقط ارجاع دکمه‌ی دوربین در Composer را تغییر می‌دهد؛ منبع عمومی Telegram X جایگزین نمی‌شود.
+- این تغییر صرفاً drawable و ارجاع منبع است؛ اندازه‌ی view، hit target، listener و منطق دوربین دست‌نخورده‌اند.
+- بررسی متنی anchor انجام شده؛ XML/resource و compile هنوز در build واقعی تأیید نشده‌اند.
