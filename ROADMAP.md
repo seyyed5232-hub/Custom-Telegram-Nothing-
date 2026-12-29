@@ -420,3 +420,13 @@
 - workflow اصلاح شد تا نقطه‌ی ارسال‌شده و دو نقطه‌ی خوانده‌شده در ChatView و حباب/هدر پیام از رنگ خنثی `ColorId.ticks` استفاده کنند؛ تفاوت فقط با تعداد نقاط مشخص می‌شود. رنگ قرمز فقط برای نشانگر خطای ارسال در slot پیام باقی می‌ماند.
 - روی media overlay که پس‌زمینه‌ی تیره دارد، رنگ native overlay حفظ می‌شود تا کنتراست از بین نرود. ساعت وضعیت ارسال نیز دست‌نخورده است.
 - تعداد patch anchorهای workflow به 23 رسید؛ همه در سورس pinned دقیقاً یک‌بار match شدند. این هنوز بررسی static است، نه compile یا visual test.
+
+
+### Preflight یکپارچه و ترمیم workflow — 2026-12-29
+- patch table از YAML خارج و به `scripts/apply_patches.py` منتقل شد؛ نصب 14 drawable فعال به `scripts/install_assets.py` منتقل شد. این کار هم خطای indentation heredoc را حذف کرد و هم اجرای patchها را قابل ممیزی کرد.
+- مراحل ضروری build workflow بازیابی و مرتب شدند: font fallback موجود، نصب آیکون‌ها، typing matrix، ProgressComponent، ساخت `local.properties` با package id `org.telegramx.nothing`، keystore indirection، اجرای `scripts/setup.sh`، غیرفعال‌کردن EXPERIMENTAL، Google Services و FCM diagnostics.
+- patch سراسری badge corner از workflow برنگشت؛ چون جزو تصمیم‌های تأییدشده‌ی فعلی نبود و روی geometry عمومی اثر می‌گذاشت.
+- `build.yml` فقط `workflow_dispatch` دارد و job نیز به همین event محدود است. workflow تشخیصی جداگانه روی push اجرا می‌شود اما فقط actionlint، py_compile، clone سورس pinned و preflight ایستا دارد؛ هیچ Gradle task یا APK build اجرا نمی‌کند.
+- آخرین اجرای Preflight: موفق، **144 check**، شامل YAML lint، syntax سه اسکریپت، clone دقیق `v0.28.3.1785`، 23 patch anchor، 14 asset، XML، app identity، fonts ZIP، JSON Firebase، ابعاد 1536×1536 لوگوی Nova و SHA-256 گواهی keystore. هیچ build اجرا نشد.
+- سه فایل صدای موقت هنوز در repository نیستند و Preflight آن‌ها را warning می‌دهد: `dot-mech-send.wav`, `dot-mech-receive.wav`, `dot-mech-notify.wav`. آن‌ها را بازتولید نکن؛ ادغام صوتی تا دسترسی به همان بایت‌های تأییدشده باز می‌ماند.
+- بیلد و تست دستگاه همچنان انجام نشده‌اند؛ نقطه‌ی توقف بعدی فقط مجوز صریح کاربر برای بیلد نهایی است.
