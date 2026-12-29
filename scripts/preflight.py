@@ -60,9 +60,10 @@ timeline_planner = timeline_dir / "DotTimelineReadPlan.java"
 timeline_snapshot = timeline_dir / "DotTimelineSnapshot.java"
 timeline_chat_lists = timeline_dir / "DotTimelineChatListSource.java"
 timeline_chat_collector = timeline_dir / "DotTimelineChatCollector.java"
+timeline_history_loader = timeline_dir / "DotTimelineUnreadHistoryLoader.java"
 timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
-for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_read_test, timeline_snapshot_test):
+for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
@@ -92,6 +93,23 @@ check("DotTimelineReadPlan.java" in build, "Dot Timeline read planner is not ins
 check("DotTimelineSnapshot.java" in build, "Dot Timeline snapshot model is not installed by build workflow")
 check("DotTimelineChatListSource.java" in build, "Dot Timeline chat-list source is not installed by build workflow")
 check("DotTimelineChatCollector.java" in build, "Dot Timeline chat collector is not installed by build workflow")
+check("DotTimelineUnreadHistoryLoader.java" in build, "Dot Timeline unread history loader is not installed by build workflow")
+
+history_loader_source = timeline_history_loader.read_text(encoding="utf-8") if timeline_history_loader.is_file() else ""
+message_list_manager_source = source("app/src/main/java/org/thunderdog/challegram/telegram/MessageListManager.java")
+check("new TdApi.GetChatHistory" in message_list_manager_source,
+      "Pinned TGX GetChatHistory usage changed")
+check("new TdApi.GetChatHistory" in history_loader_source and "lastReadInboxMessageId" in history_loader_source,
+      "Timeline unread loader must page history against the inbox read marker")
+check("message.isOutgoing" in history_loader_source and "unreadCount" in history_loader_source,
+      "Timeline unread loader must validate incoming unread messages against TDLib unreadCount")
+check("ChatTypeSecret.CONSTRUCTOR" in history_loader_source,
+      "Timeline unread loader must keep unsupported secret chats out of message-id read planning")
+check("new TdApi.ViewMessages" not in history_loader_source and "attachViewportToRecyclerView" not in history_loader_source,
+      "Timeline history loading must never mark messages read")
+check("validateCurrentChatState()" in history_loader_source,
+      "Timeline unread loader must reject stale chat read markers/counts")
+
 
 # Validate collector calls against the pinned TGX APIs before any build is allowed.
 collector_source = timeline_chat_collector.read_text(encoding="utf-8") if timeline_chat_collector.is_file() else ""
