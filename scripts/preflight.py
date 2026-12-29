@@ -229,8 +229,11 @@ check("ensureDotTimelineCurrentPageFocused ()" in patch_source
       and "ensureDotTimelineCurrentPageFocused();\\n    // FIXME check tdlib.isUnauthorized()" in patch_source,
       "Native All Chats page focus must be restored after returning from Timeline")
 
-check("if (dotTimelineSelected)" in patch_source and "Lang.rtl() ? x >= width - edge : x <= edge" in patch_source,
-      "Timeline drawer gesture must be limited to the RTL-aware screen edge")
+check("if (dotTimelineSelected)" in patch_source
+      and "View root = getWrapUnchecked();" in patch_source
+      and "root.getWidth() > 0" in patch_source
+      and "Lang.rtl() ? x >= width - edge : x <= edge" in patch_source,
+      "Timeline drawer gesture must use the actual root width and remain limited to the RTL-aware screen edge")
 
 
 
