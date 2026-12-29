@@ -43,6 +43,9 @@ check("assembleLatestUniversalDebug" in build, "Expected APK task missing")
 check(bool(re.search(r"(?m)^  workflow_dispatch:\s*$", build)), "Build workflow must be manual-only")
 check(not re.search(r"(?m)^  (push|pull_request|schedule):\s*$", build),
       "Build workflow contains an automatic trigger")
+check("if: github.event_name == 'workflow_dispatch'" in build, "APK job must be guarded to manual dispatch")
+check("scripts/install_assets.py" in build, "Dot icon installer is not called by build workflow")
+check("scripts/apply_patches.py" in build, "Scoped TGX patch script is not called by build workflow")
 check(not re.search(r"Focus|DotNavigation|apply_dot_navigation|fix_dot_focus_navigation", build),
       "Removed Focus/navigation code is still referenced by build workflow")
 
