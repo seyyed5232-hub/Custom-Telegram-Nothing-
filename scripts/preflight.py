@@ -117,6 +117,9 @@ check("DotTimelineHomeOverlay.install(this" in patch_source
       and "setDotTimelineSelected (boolean selected)" in patch_source
       and "dotTimelineNavigationAttached && !selected" in patch_source,
       "Pinned TGX MainController patch must preserve native page attach state while Timeline is active")
+check("if (dotTimelineSelected)" in patch_source and "Lang.rtl() ? x >= width - edge : x <= edge" in patch_source,
+      "Timeline drawer gesture must be limited to the RTL-aware screen edge")
+
 
 
 timeline_controller_source = timeline_controller.read_text(encoding="utf-8") if timeline_controller.is_file() else ""
