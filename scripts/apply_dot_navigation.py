@@ -590,6 +590,7 @@ replace_once(main,
   private org.thunderdog.challegram.dot.DotFocusDeskView dotFocusView;
   private android.widget.LinearLayout dotDock;
   private int dotActiveDestination = org.thunderdog.challegram.dot.DotNavigationRepository.DESTINATION_CHATS;
+  private float dotDockPlayerOffset;
   private static final int DOT_DOCK_HEIGHT_DP = 64;
 ''', "MainController Focus destination fields")
 
@@ -642,6 +643,42 @@ replace_once(main,
 ''', "add independent Focus surface and bottom dock")
 
 replace_once(main,
+'''  private boolean displayTabsAtBottom () {
+    return hasFolders() && !tdlib.settings().displayFoldersAtTop();
+  }
+''',
+'''  private boolean displayTabsAtBottom () {
+    return false;
+  }
+''', "keep folder selector at top above Chats")
+
+replace_once(main,
+'''  protected boolean applyPlayerOffset (float factor, float top) {
+    boolean result = super.applyPlayerOffset(factor, top);
+    if (result) {
+      bottomBarOffsetByPlayer = factor < 1f ? -top : 0;
+      invalidateBottomBarOffset();
+    }
+    return result;
+  }
+''',
+'''  protected boolean applyPlayerOffset (float factor, float top) {
+    boolean result = super.applyPlayerOffset(factor, top);
+    if (result) {
+      bottomBarOffsetByPlayer = factor < 1f ? -top : 0;
+      dotDockPlayerOffset = factor < 1f ? top : 0;
+      if (dotDock != null) dotDock.setTranslationY(-dotDockPlayerOffset);
+      if (dotFocusView != null) {
+        Views.setBottomMargin(dotFocusView, Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme + Math.round(dotDockPlayerOffset));
+      }
+      checkPagerMargins();
+      invalidateBottomBarOffset();
+    }
+    return result;
+  }
+''', "reserve space for player above Dot dock")
+
+replace_once(main,
 '''  private void updateBottomBarMargins () {
     if (bottomBar != null) {
 ''',
@@ -650,7 +687,7 @@ replace_once(main,
       Views.setBottomMargin(dotDock, extraBottomInsetWithoutIme);
     }
     if (dotFocusView != null) {
-      Views.setBottomMargin(dotFocusView, Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme);
+      Views.setBottomMargin(dotFocusView, Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme + Math.round(dotDockPlayerOffset));
     }
   }
 
@@ -783,7 +820,7 @@ replace_once(main,
   }
 ''',
 '''  private void checkPagerMargins () {
-    int dockAndSnack = Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme +
+    int dockAndSnack = Screen.dp(DOT_DOCK_HEIGHT_DP) + extraBottomInsetWithoutIme + Math.round(dotDockPlayerOffset) +
       (updateSnackBar != null ? Math.round(updateSnackBar.getHeight() * updateSnackBar.getVisibilityFactor()) : 0);
     if (!Config.CHAT_FOLDERS_HIDE_BOTTOM_BAR_ON_SCROLL && displayTabsAtBottom()) {
       Views.setBottomMargin(getViewPager(), getHeaderHeight());
