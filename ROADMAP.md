@@ -546,3 +546,16 @@
 - روش تغییر مقصد و back behavior: tap روی Chats/Focus، back از صفحهٔ source message، و رفتار tap مجدد روی مقصد فعال.
 - وضعیت Dock در IME، snackbar، player، gesture navigation و حالت RTL.
 - انتقال تنظیم قدیمی `displayFoldersAtTop` به یک رفتار سازگار یا حذف وابستگی‌هایش در UI جدید؛ نباید ناخواسته باعث global filter شود.
+
+
+### ممیزی چرخهٔ عمر صفحه‌ها و cache در ViewPagerController — 2026-12-29
+- در upstream pinned، `ViewPagerController` controllerهای هر آیتم Pager را بر اساس item ID در cache نگه می‌دارد؛ تغییر position به‌تنهایی نباید هویت controller را عوض کند.
+- `replaceController(itemId, newController)`، controller قبلی همان آیتم را فوراً `destroy()` می‌کند؛ بنابراین نباید برای جابه‌جایی Chats ↔ Focus از replace کردن controller پوشه‌ها استفاده شود.
+- `notifyPagerItemPositionsChanged()` controllerهای cache‌شده‌ای را که item ID آن‌ها در ساختار جدید باقی مانده حفظ می‌کند، اما controllerهای خارج‌شده از ساختار جدید را destroy می‌کند. در نتیجه اضافه‌کردن Focus به فهرست pager و سپس حذف/جابجایی آن، راه امنی برای نگهداری state نیست.
+- adapter در `ViewPagerController` فقط controllerهای آیتم‌های Pager را cache می‌کند؛ Focus چون مقصد مستقل است، نباید با ID جعلی به این cache تزریق شود.
+- تصمیم اجرایی: controller اصلی Chats و Pager پوشه‌ها در طول عمر MainController باقی بمانند؛ Focus به‌صورت محتوای مستقل در لایهٔ مقصد MainController مدیریت شود. تغییر مقصد باید visibility/layout را تغییر دهد، نه اینکه controllerهای پوشه را replace یا از pager item set حذف کند.
+- قبل از پیاده‌سازی باید رفتار back، بازگشت از پیام منبع و process recreation به‌صورت state صریح تعریف شود؛ صرف cache در حافظه برای بازیابی پس از مرگ process کافی نیست.
+- [x] بررسی cache و رفتار destroy در `ViewPagerController` نسخهٔ pinned.
+- [x] ردکردن استفاده از Pager item جعلی یا replace کردن controllerهای Chats برای Focus.
+- [ ] تکمیل نقشهٔ back-stack و process restoration در MainController/NavigationController.
+- [ ] ثبت طرح نهایی مدیریت state و سپس شروع پیاده‌سازی native.
