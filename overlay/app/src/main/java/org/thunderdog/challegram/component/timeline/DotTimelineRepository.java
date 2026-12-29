@@ -282,7 +282,6 @@ public final class DotTimelineRepository {
     for (List<DotTimelineSnapshot.Entry> chatEntries : messagesByChat.values()) {
       entries.addAll(chatEntries);
     }
-    DotTimelineSnapshot snapshot = DotTimelineSnapshot.create(entries, dismissed);
     boolean complete = chatListsComplete && pendingChatIds.isEmpty() && incompleteChatIds.isEmpty();
     if (complete) {
       // Dismissals are meaningful only while their messages remain unread.
@@ -297,6 +296,7 @@ public final class DotTimelineRepository {
         dismissStore.save(dismissed);
       }
     }
+    DotTimelineSnapshot snapshot = DotTimelineSnapshot.create(entries, dismissed);
     listener.onSnapshot(snapshot, complete,
         Collections.unmodifiableSet(new HashSet<>(incompleteChatIds)));
   }
