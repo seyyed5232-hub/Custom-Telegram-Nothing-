@@ -109,9 +109,7 @@ public final class DotTimelineRepository {
   private void closeOnTdlibThread() {
     active = false;
     chatCollector.close();
-    for (Long chatId : new ArrayList<>(pendingChatIds)) {
-      requestTokens.put(chatId, ++nextRequestToken);
-    }
+    requestTokens.clear();
     activeChats.clear();
     chatVersions.clear();
     messagesByChat.clear();
@@ -174,7 +172,7 @@ public final class DotTimelineRepository {
         pendingChatIds.remove(existingChatId);
         incompleteChatIds.remove(existingChatId);
         messagesByChat.remove(existingChatId);
-        requestTokens.put(existingChatId, ++nextRequestToken);
+        requestTokens.remove(existingChatId);
       }
     }
     publish();
