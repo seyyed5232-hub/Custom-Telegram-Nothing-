@@ -312,6 +312,10 @@ if not errors and patches:
         expected = [
             ("app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
              "dot_baseline_msg_video_24"),
+            ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+             "ColorId.fillingPressed"),
+            ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+             "PorterDuffPaint.get(ColorId.icon)"),
             ("app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
              "dot_baseline_camera_26"),
             ("app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
