@@ -41,7 +41,7 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
         "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.deproko_baseline_send_24",
-        "areScheduled ? R.drawable.dotvhs_baseline_send_schedule_24 : R.drawable.dot_baseline_send_24"
+        "areScheduled ? R.drawable.dot_baseline_send_schedule_24 : R.drawable.dot_baseline_send_24"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
