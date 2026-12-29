@@ -1,6 +1,8 @@
 package org.thunderdog.challegram.dot;
 
 import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -22,6 +24,7 @@ import org.thunderdog.challegram.tool.Screen;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
@@ -272,13 +275,47 @@ public final class DotFocusDeskView extends FrameLayout {
     input.setHintTextColor(MUTED);
     input.setHint("Task title");
     input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+
+    final long[] dueAt = {task.dueAt};
+    Calendar calendar = Calendar.getInstance();
+    if (dueAt[0] > 0) calendar.setTimeInMillis(dueAt[0]);
+    TextView dueLabel = text(dueAt[0] > 0
+      ? "DUE  ·  " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(dueAt[0]))
+      : "＋  Add due date & time", 12, MUTED, true);
+    dueLabel.setPadding(Screen.dp(12), Screen.dp(10), Screen.dp(12), Screen.dp(10));
+    dueLabel.setBackground(round(SURFACE, 10));
+    dueLabel.setOnClickListener(v -> {
+      Calendar current = Calendar.getInstance();
+      if (dueAt[0] > 0) current.setTimeInMillis(dueAt[0]);
+      new DatePickerDialog(getContext(), (picker, year, month, day) -> {
+        current.set(Calendar.YEAR, year);
+        current.set(Calendar.MONTH, month);
+        current.set(Calendar.DAY_OF_MONTH, day);
+        new TimePickerDialog(getContext(), (timePicker, hour, minute) -> {
+          current.set(Calendar.HOUR_OF_DAY, hour);
+          current.set(Calendar.MINUTE, minute);
+          current.set(Calendar.SECOND, 0);
+          current.set(Calendar.MILLISECOND, 0);
+          dueAt[0] = current.getTimeInMillis();
+          dueLabel.setText("DUE  ·  " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(dueAt[0])));
+        }, current.get(Calendar.HOUR_OF_DAY), current.get(Calendar.MINUTE), true).show();
+      }, current.get(Calendar.YEAR), current.get(Calendar.MONTH), current.get(Calendar.DAY_OF_MONTH)).show();
+    });
+
+    LinearLayout form = new LinearLayout(getContext());
+    form.setOrientation(LinearLayout.VERTICAL);
+    form.setPadding(Screen.dp(20), Screen.dp(8), Screen.dp(20), Screen.dp(4));
+    form.addView(input, params(MATCH, Screen.dp(54), 0, 0, 0, Screen.dp(10)));
+    form.addView(dueLabel, params(MATCH, WRAP, 0, 0, 0, 0));
+
     new AlertDialog.Builder(getContext())
       .setTitle("Edit task")
-      .setView(input)
+      .setView(form)
       .setNegativeButton("Cancel", null)
       .setPositiveButton("Save", (dialog, which) -> {
         try {
-          if (repository.save(task.withTitle(input.getText().toString()))) render();
+          DotFocusRepository.Task updated = task.withTitle(input.getText().toString()).withDueAt(dueAt[0]);
+          if (repository.save(updated)) render();
         } catch (IllegalArgumentException ignored) {
           input.setError("Enter a task title");
         }
