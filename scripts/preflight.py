@@ -59,9 +59,10 @@ timeline_dir = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/compo
 timeline_planner = timeline_dir / "DotTimelineReadPlan.java"
 timeline_snapshot = timeline_dir / "DotTimelineSnapshot.java"
 timeline_chat_lists = timeline_dir / "DotTimelineChatListSource.java"
+timeline_chat_collector = timeline_dir / "DotTimelineChatCollector.java"
 timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
-for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_read_test, timeline_snapshot_test):
+for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
@@ -90,6 +91,32 @@ check("scripts/install_sounds.py" in build, "Dot sound installer is not called b
 check("DotTimelineReadPlan.java" in build, "Dot Timeline read planner is not installed by build workflow")
 check("DotTimelineSnapshot.java" in build, "Dot Timeline snapshot model is not installed by build workflow")
 check("DotTimelineChatListSource.java" in build, "Dot Timeline chat-list source is not installed by build workflow")
+check("DotTimelineChatCollector.java" in build, "Dot Timeline chat collector is not installed by build workflow")
+
+# Validate collector calls against the pinned TGX APIs before any build is allowed.
+collector_source = timeline_chat_collector.read_text(encoding="utf-8") if timeline_chat_collector.is_file() else ""
+tdlib_chat_list_source = source("app/src/main/java/org/thunderdog/challegram/telegram/TdlibChatList.java")
+chat_list_listener_source = source("app/src/main/java/org/thunderdog/challegram/telegram/ChatListListener.java")
+chat_folders_listener_source = source("app/src/main/java/org/thunderdog/challegram/telegram/ChatFoldersListener.java")
+chat_listener_source = source("app/src/main/java/org/thunderdog/challegram/telegram/ChatListener.java")
+tdlib_source = source("app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java")
+tdlib_listeners_source = source("app/src/main/java/org/thunderdog/challegram/telegram/TdlibListeners.java")
+td_data_source = source("app/src/main/java/org/thunderdog/challegram/data/TD.java")
+check("loadAll (" in tdlib_chat_list_source, "Pinned TdlibChatList.loadAll API changed")
+check("subscribeToUpdates (" in tdlib_chat_list_source, "Pinned TdlibChatList update subscription API changed")
+check("onChatAdded (" in chat_list_listener_source and "onChatListItemChanged (" in chat_list_listener_source,
+      "Pinned ChatListListener callbacks changed")
+check("onChatFoldersChanged (" in chat_folders_listener_source, "Pinned ChatFoldersListener callback changed")
+check("onChatReadInbox (" in chat_listener_source and "onChatTopMessageChanged (" in chat_listener_source,
+      "Pinned ChatListener callbacks changed")
+check("runOnTdlibThread (" in tdlib_source and "chatList (" in tdlib_source and "chat (long chatId)" in tdlib_source,
+      "Pinned Tdlib access APIs changed")
+check("subscribeToChatUpdates (" in tdlib_listeners_source and "subscribeToChatFoldersUpdates (" in tdlib_listeners_source,
+      "Pinned TdlibListeners subscription APIs changed")
+check("makeChatListKey (" in td_data_source, "Pinned TD chat-list key helper changed")
+check("import org.thunderdog.challegram.data.TD;" in collector_source,
+      "Timeline collector TD utility import is incorrect")
+
 check("app.id=org.telegramx.nothing" in build, "Telegram Dot application id missing from local.properties")
 check("app.name=Telegram Dot" in build, "Telegram Dot application name missing from local.properties")
 check("keystore.file=keystore.properties" in build, "Fixed keystore.properties indirection missing")
