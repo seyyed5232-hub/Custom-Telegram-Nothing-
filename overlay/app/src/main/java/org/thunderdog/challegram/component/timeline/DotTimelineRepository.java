@@ -222,18 +222,21 @@ public final class DotTimelineRepository {
     if (!active || chatId == 0L) {
       return;
     }
-    activeChats.remove(chatId);
-    chatVersions.remove(chatId);
-    pendingChatIds.remove(chatId);
-    incompleteChatIds.remove(chatId);
-    messagesByChat.remove(chatId);
-    olderHistoryByChat.remove(chatId);
+    boolean changed = activeChats.remove(chatId) != null;
+    changed |= chatVersions.remove(chatId) != null;
+    changed |= pendingChatIds.remove(chatId);
+    changed |= incompleteChatIds.remove(chatId);
+    changed |= messagesByChat.remove(chatId) != null;
+    changed |= olderHistoryByChat.remove(chatId) != null;
     CancellationSignal signal = requestSignals.remove(chatId);
     if (signal != null) {
       signal.cancel();
+      changed = true;
     }
-    requestTokens.remove(chatId);
-    publish();
+    changed |= requestTokens.remove(chatId) != null;
+    if (changed) {
+      publish();
+    }
   }
 
   private void onChatsChanged(List<TdApi.Chat> chats, boolean complete) {
