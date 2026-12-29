@@ -299,7 +299,6 @@ public final class DotTimelineController extends ViewController<Void> {
         if (item == null || item.isSecret()) {
           return false;
         }
-        item.setSourceMessage(message);
         MediaStack stack = new MediaStack(context(), tdlib);
         stack.set(item);
         MediaViewController.openWithStack(this, stack, null, null, true);
