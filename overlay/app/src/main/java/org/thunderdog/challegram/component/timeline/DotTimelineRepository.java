@@ -153,8 +153,15 @@ public final class DotTimelineRepository {
       if (!active) {
         return;
       }
+      ArrayList<TdApi.Chat> currentChats = new ArrayList<>(activeChats.size());
+      for (Long chatId : new ArrayList<>(activeChats.keySet())) {
+        TdApi.Chat current = tdlib.chat(chatId);
+        if (current != null) {
+          currentChats.add(current);
+        }
+      }
       chatVersions.clear();
-      onChatsChanged(new ArrayList<>(activeChats.values()), chatListsComplete);
+      onChatsChanged(currentChats, chatListsComplete);
     });
   }
 
@@ -232,19 +239,23 @@ public final class DotTimelineRepository {
       }
     }
 
-    for (Long existingChatId : new ArrayList<>(activeChats.keySet())) {
-      if (!present.contains(existingChatId)) {
-        activeChats.remove(existingChatId);
-        chatVersions.remove(existingChatId);
-        pendingChatIds.remove(existingChatId);
-        incompleteChatIds.remove(existingChatId);
-        messagesByChat.remove(existingChatId);
-        olderHistoryByChat.remove(existingChatId);
-        CancellationSignal signal = requestSignals.remove(existingChatId);
-        if (signal != null) {
-          signal.cancel();
+    // A partial chat-list emission is not authoritative: never delete cached
+    // unread history merely because a list has not finished loading yet.
+    if (complete) {
+      for (Long existingChatId : new ArrayList<>(activeChats.keySet())) {
+        if (!present.contains(existingChatId)) {
+          activeChats.remove(existingChatId);
+          chatVersions.remove(existingChatId);
+          pendingChatIds.remove(existingChatId);
+          incompleteChatIds.remove(existingChatId);
+          messagesByChat.remove(existingChatId);
+          olderHistoryByChat.remove(existingChatId);
+          CancellationSignal signal = requestSignals.remove(existingChatId);
+          if (signal != null) {
+            signal.cancel();
+          }
+          requestTokens.remove(existingChatId);
         }
-        requestTokens.remove(existingChatId);
       }
     }
     publish();
