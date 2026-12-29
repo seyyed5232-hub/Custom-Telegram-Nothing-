@@ -52,13 +52,11 @@ for rel in sorted(set(re.findall(r'"\$GITHUB_WORKSPACE/([^"]+)"', build))):
         continue
     check((ROOT / rel).is_file(), f"Missing workflow input: {rel}")
 
-# Parse and simulate the scoped Java/resource patch list against the exact upstream tag.
-match = re.search(
-    r"patches = \[(.*?)\n\]\n\nfor filename, old, new in patches:",
-    build,
-    re.S,
-)
-check(match is not None, "Could not locate workflow patch table")
+# Parse and simulate the scoped Java/resource patch list from its source script.
+patch_script = ROOT / "scripts/apply_patches.py"
+patch_source = patch_script.read_text(encoding="utf-8") if patch_script.is_file() else ""
+match = re.search(r"patches = \[(.*?)\n\]\n\nfor filename, old, new in patches:", patch_source, re.S)
+check(match is not None, "Could not locate patch table in scripts/apply_patches.py")
 patches = []
 if match:
     try:
@@ -66,7 +64,23 @@ if match:
         check(isinstance(patches, list) and len(patches) >= 20,
               f"Unexpected workflow patch count: {len(patches)}")
     except (SyntaxError, ValueError) as exc:
-        errors.append(f"Could not parse workflow patch table: {exc}")
+        errors.append(f"Could not parse patch table: {exc}")
+
+# Verify the icon installer copies every declared source asset into a unique resource.
+installer = ROOT / "scripts/install_assets.py"
+installer_source = installer.read_text(encoding="utf-8") if installer.is_file() else ""
+asset_match = re.search(r"ASSETS = \{(.*?)\n\}", installer_source, re.S)
+check(asset_match is not None, "Could not locate ASSETS mapping in scripts/install_assets.py")
+if asset_match:
+    try:
+        assets = ast.literal_eval("{" + asset_match.group(1) + "}")
+        check(len(assets) >= 14, f"Unexpected icon asset count: {len(assets)}")
+        check(len(set(assets.values())) == len(assets), "Duplicate drawable target names")
+        for source_name in assets:
+            check((ROOT / "assets/icons" / source_name).is_file(),
+                  f"Missing installed icon asset: {source_name}")
+    except (SyntaxError, ValueError) as exc:
+        errors.append(f"Could not parse icon asset mapping: {exc}")
 
 patched_sources: dict[str, str] = {}
 for filename, old, new in patches:
