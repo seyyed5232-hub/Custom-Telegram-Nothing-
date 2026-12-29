@@ -702,3 +702,15 @@
 - [x] تدوین patch plan فایل‌به‌فایل و فهرست تست‌های پیش از بیلد.
 - [ ] بازبینی نهایی تعامل account switch با callbackهای MainActivity و زمان امن ذخیره snapshot.
 - [ ] شروع پیاده‌سازی native پس از تکمیل بازبینی patch plan.
+
+
+### تکمیل بررسی زمان‌بندی account switch — 2026-12-29
+
+- در MainActivity.onAccountSwitched()، callback با oldAccount و newAccount فراخوانی می‌شود، اما this.account و TDLib فعالیت تقریباً بلافاصله به newAccount تغییر داده می‌شوند.
+- برای reasonهای CHAT_OPEN و CHAT_FOCUS، متد پس از همین تغییر حساب فوراً return می‌کند؛ پس نمی‌توان ذخیرهٔ snapshot حساب قبلی را به cleanup یا خروج بعدی MainController موکول کرد.
+- تصمیم اجرایی: snapshot باید در هر تغییر معنادار state و با accountId صریح همان controller نوشته شود؛ onAccountSwitched فقط یک flush نهایی best-effort برای oldAccount.id انجام دهد، آن هم پیش از assignment حساب جدید. callback نباید با account فعلیِ MainActivity کلید بسازد، چون در ادامهٔ lifecycle ممکن است حساب عوض شده باشد.
+- در switch به حساب جدید، snapshot حساب قبلی حفظ می‌شود؛ مقصد جدید فقط snapshot accountId جدید را load می‌کند. در حذف/خروج واقعی حساب، cleanup همان prefix در TdlibSettingsManager اجرا می‌شود.
+- این رفتار باید برای هر چهار مسیر USER_CLICK، NAVIGATION، CHAT_OPEN و CHAT_FOCUS تست شود؛ همچنین callbackهای authorization/unauthorized نباید snapshot حساب مقصد را به‌جای حساب قبلی overwrite کنند.
+- [x] تعیین پنجرهٔ امن flush پیش از تغییر this.account.
+- [x] تعیین نیاز به write-through/debounced persistence مستقل از callback switch.
+- [ ] بررسی دقیق stack lookup برای یافتن MainController حتی وقتی MessagesController بالای stack است.
