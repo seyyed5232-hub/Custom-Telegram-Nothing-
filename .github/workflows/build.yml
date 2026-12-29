@@ -361,6 +361,16 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
         "backButton.setIcon(R.drawable.baseline_arrow_back_24, false, false);",
         "backButton.setIcon(R.drawable.dot_baseline_arrow_back_24, false, false);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "      inputView = new InputView(context, tdlib, this) {\n        @Override\n        protected void onMeasure",
+        "      inputView = new InputView(context, tdlib, this) {\n        @Override\n        protected void onDraw (Canvas c) {\n          float inset = Screen.dp(50f);\n          float verticalInset = Screen.dp(5f);\n          float radius = Screen.dp(10f);\n          c.drawRoundRect(inset, verticalInset, getMeasuredWidth() - inset, getMeasuredHeight() - verticalInset, radius, radius, Paints.fillingPaint(Theme.getColor(ColorId.fillingPressed)));\n          super.onDraw(c);\n        }\n\n        @Override\n        protected void onMeasure"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "      ViewSupport.setThemedBackground(inputView, ColorId.filling, this);",
+        "      ViewSupport.setThemedBackground(inputView, ColorId.filling, this);\n      addThemeInvalidateListener(inputView);"
     )
 ]
 
