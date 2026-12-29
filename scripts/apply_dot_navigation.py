@@ -386,4 +386,137 @@ replace_once(chats,
     return contentView;
 ''', "apply restored anchor after chat view creation")
 
+
+# Native message-menu entry: one standalone, savable message only. Albums and protected
+# messages are intentionally excluded until canonical source identity is implemented.
+message_view = "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java"
+replace_once(message_view,
+'''    if (!isMore && msg.messagesController().inOnlyFoundMode()) {
+      ids.append(R.id.btn_messageShowInChatSearch);
+      strings.append(R.string.MessageShowInChat);
+      icons.append(R.drawable.baseline_visibility_24);
+    }
+
+    if (!isMore) {
+''',
+'''    if (!isMore && msg.messagesController().inOnlyFoundMode()) {
+      ids.append(R.id.btn_messageShowInChatSearch);
+      strings.append(R.string.MessageShowInChat);
+      icons.append(R.drawable.baseline_visibility_24);
+    }
+
+    if (!isMore && messageCount == 1 && msg.canBeSaved() && !msg.isScheduled() && !msg.isNotSent()) {
+      ids.append(R.id.btn_messageAddToFocus);
+      strings.append(R.string.DotFocusAddTitle);
+      icons.append(R.drawable.baseline_bookmark_24);
+    }
+
+    if (!isMore) {
+''', "add native Add to Focus message option")
+
+# Route the action to the native edit controller; only IDs and the user-authored title
+# are persisted. No message text or media is copied into local storage.
+messages = "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java"
+replace_once(messages,
+'''      if (selectedMessage == null) {
+        return false;
+      }
+      if (id == R.id.btn_emojiPackInfoButton) {
+''',
+'''      if (selectedMessage == null) {
+        return false;
+      }
+      if (id == R.id.btn_messageAddToFocus) {
+        TdApi.Message sourceMessage = selectedMessage.getMessage();
+        if (selectedMessage.getMessageCount() != 1 || sourceMessage == null ||
+            sourceMessage.id <= 0 || !selectedMessage.canBeSaved() ||
+            selectedMessage.isScheduled() || selectedMessage.isNotSent()) {
+          UI.showToast(R.string.DotFocusSourceUnavailable, android.widget.Toast.LENGTH_SHORT);
+          return true;
+        }
+
+        EditTextController<Void> editor = new EditTextController<>(context(), tdlib());
+        editor.setDelegate(new EditTextController.Delegate() {
+          @Override
+          public int getId () {
+            return R.id.controller_dotFocusAdd;
+          }
+
+          @Override
+          public CharSequence getName () {
+            return Lang.getString(R.string.DotFocusAddTitle);
+          }
+
+          @Override
+          public CharSequence getHint () {
+            return Lang.getString(R.string.DotFocusTaskTitleHint);
+          }
+
+          @Override
+          public CharSequence getDescription () {
+            return Lang.getString(R.string.DotFocusLocalOnlyDescription);
+          }
+
+          @Override
+          public int getMaxLength () {
+            return 120;
+          }
+
+          @Override
+          public boolean allowEmptyValue () {
+            return false;
+          }
+
+          @Override
+          public boolean onDonePressed (EditTextController<?> controller, DoneButton button, CharSequence value) {
+            if (value == null || value.toString().trim().isEmpty()) {
+              return false;
+            }
+            try {
+              new org.thunderdog.challegram.dot.DotFocusRepository(tdlib().id()).add(
+                sourceMessage.chatId, sourceMessage.id, value.toString(), 0,
+                org.thunderdog.challegram.dot.DotFocusRepository.SECTION_LATER, 0
+              );
+              UI.showToast(R.string.DotFocusTaskAdded, android.widget.Toast.LENGTH_SHORT);
+              controller.navigateBack();
+              return true;
+            } catch (IllegalArgumentException error) {
+              UI.showToast(R.string.DotFocusSourceUnavailable, android.widget.Toast.LENGTH_SHORT);
+              return false;
+            }
+          }
+        });
+        navigateTo(editor);
+        return true;
+      } else if (id == R.id.btn_emojiPackInfoButton) {
+''', "dispatch native Add to Focus action")
+
+ids_path = "app/src/main/res/values/ids.xml"
+replace_once(ids_path,
+'''  <item type="id" name="btn_messageMore" />
+  <item type="id" name="btn_messageCopy" />
+''',
+'''  <item type="id" name="btn_messageMore" />
+  <item type="id" name="btn_messageAddToFocus" />
+  <item type="id" name="btn_messageCopy" />
+''', "add Add to Focus menu id")
+replace_once(ids_path,
+'''  <item type="id" name="controller_simplePager" />
+''',
+'''  <item type="id" name="controller_simplePager" />
+  <item type="id" name="controller_dotFocusAdd" />
+''', "add Focus editor controller id")
+
+strings_path = "app/src/main/res/values/strings.xml"
+replace_once(strings_path,
+'''  <string name="SavedMessages">Saved Messages</string>
+''',
+'''  <string name="SavedMessages">Saved Messages</string>
+  <string name="DotFocusAddTitle">Add to Focus</string>
+  <string name="DotFocusTaskTitleHint">What needs your attention?</string>
+  <string name="DotFocusLocalOnlyDescription">Only this task title and a reference to the original message are stored locally. Message content and media are not copied. Local tasks may be lost if app data is cleared or the app is uninstalled.</string>
+  <string name="DotFocusTaskAdded">Added to Focus</string>
+  <string name="DotFocusSourceUnavailable">This message cannot be added to Focus.</string>
+''', "add Focus task strings")
+
 print("Dot navigation snapshot integration applied to MainController and ChatsController.")
