@@ -260,6 +260,7 @@ jobs:
         working-directory: TGX
         run: |
           python3 "$GITHUB_WORKSPACE/scripts/install_assets.py"
+          python3 "$GITHUB_WORKSPACE/scripts/install_sounds.py"
           python3 "$GITHUB_WORKSPACE/scripts/apply_patches.py"
 
       - name: Nothing-style sequential typing indicator dots
