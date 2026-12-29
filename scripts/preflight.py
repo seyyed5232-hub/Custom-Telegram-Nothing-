@@ -108,6 +108,11 @@ if timeline_controller.is_file():
         "holder.mediaThumb.attach()",
         "holder.mediaThumb.detach()",
         "holder.mediaThumb.getReceiver().requestFile(null)",
+        "getReceiver().setNeedProgress()",
+        "getReceiver().setProgress(0f)",
+        "thumbPlaceholder.setColor(0xff242424)",
+        "mediaThumb.setBackground(thumbPlaceholder)",
+        "پیش‌نمایش رسانه",
     ):
         check(token in controller_source,
               f"Timeline native media integration missing: {token}")
@@ -121,8 +126,10 @@ if timeline_controller.is_file():
           "Pinned TGX native fullscreen media API changed")
     check("public static MediaItem valueOf (BaseActivity context, Tdlib tdlib, TdApi.Message msg)" in media_item_source,
           "Pinned TGX message-to-MediaItem factory changed")
-    check("public MediaItem setSourceMessage (TdApi.Message msg)" in media_item_source,
-          "Pinned TGX media source-message binding changed")
+    check("setSourceMessage(message)" not in controller_source,
+          "Timeline must not pass TdApi.Message to TGX's TGMessage-only source binding")
+    check("public @Nullable ImageFile getThumbImageFile (int thumbHeight, boolean noScale)" in media_item_source,
+          "Pinned TGX thumbnail factory changed")
     check("public String senderName (TdApi.MessageSender sender)" in tdlib_source,
           "Pinned TGX sender-name API changed")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
