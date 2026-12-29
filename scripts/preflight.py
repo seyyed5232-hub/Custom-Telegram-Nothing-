@@ -316,6 +316,8 @@ if not errors and patches:
              "ColorId.fillingPressed"),
             ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
              "PorterDuffPaint.get(ColorId.icon)"),
+            ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+             "final int inactiveColor = ColorUtils.color((int) (255f * editScaleFactor), Theme.getColor(ColorId.icon));"),
             ("app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
              "dot_baseline_camera_26"),
             ("app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
