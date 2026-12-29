@@ -306,7 +306,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineRepository.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineRepository.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineSwipeReadExecutor.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineSwipeReadExecutor.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineDismissStore.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineDismissStore.java
-          echo "Dot Timeline repository, Swipe-Read executor, persistent Dismiss store, and core models installed"
+          cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineController.java" app/src/main/java/org/thunderdog/challegram/ui/DotTimelineController.java
+          echo "Dot Timeline data layer and independent screen installed"
 
       - name: Write local.properties and fixed signing configuration
         working-directory: TGX
