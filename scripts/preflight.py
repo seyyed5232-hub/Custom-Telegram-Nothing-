@@ -300,6 +300,10 @@ repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_
 check("dismissed.retainAll(stillUnread)" in repository_source
       and "dismissStore.save(dismissed)" in repository_source,
       "Timeline must prune persisted dismissals after a fully complete unread refresh")
+check("TdApi.ChatTypeSecret.CONSTRUCTOR" in repository_source
+      and "incompleteChatIds.remove(chat.id)" in repository_source
+      and "Secret chats use date-based read semantics" in repository_source,
+      "Secret chats must be excluded without blocking completeness for supported Timeline chats")
 
 dismiss_store_source = timeline_dismiss_store.read_text(encoding="utf-8") if timeline_dismiss_store.is_file() else ""
 check("SharedPreferences" in dismiss_store_source and "KEY_PREFIX" in dismiss_store_source,
