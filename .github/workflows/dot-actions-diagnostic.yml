@@ -37,5 +37,8 @@ jobs:
       - name: Checkout exact Telegram X source
         run: git clone --branch v0.28.3.1785 --depth 1 --no-recurse-submodules https://github.com/TGX-Android/Telegram-X.git TGX
 
+      - name: Checkout pinned TDLib Java API
+        run: git -C TGX submodule update --init --depth 1 tdlib
+
       - name: Validate all patch anchors and assets (no Gradle)
         run: python3 scripts/preflight.py TGX
