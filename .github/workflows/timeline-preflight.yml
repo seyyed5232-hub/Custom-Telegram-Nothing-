@@ -1,0 +1,35 @@
+name: Telegram Dot Timeline Preflight
+
+on:
+  push:
+    branches:
+      - feat/telegram-dot-rebrand
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-dot-timeline-preflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout Telegram Dot overlay
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 for isolated core tests
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Clone pinned Telegram X source
+        run: |
+          git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 \
+            https://github.com/TGX-Android/Telegram-X.git TGX
+
+      - name: Run source, patch, API and Timeline core preflight
+        run: python3 scripts/preflight.py TGX
