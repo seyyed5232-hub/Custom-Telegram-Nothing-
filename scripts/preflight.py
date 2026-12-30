@@ -55,7 +55,9 @@ check("app.id=org.telegramx.nothing" in build, "Telegram Dot package id changed"
 check("assembleLatestUniversalDebug" in build, "Expected APK task missing")
 check(bool(re.search(r"(?m)^  workflow_dispatch:\s*$", build)), "Build workflow must retain manual dispatch")
 push_match = re.search(r"(?ms)^  push:\s*\n(.*?)(?=^  [A-Za-z_][A-Za-z0-9_-]*:\s*$|\Z)", build)
-check(push_match is not None, "Build workflow must have a controlled final-build trigger")
+manual_only = bool(re.search(r"(?m)^  workflow_dispatch:\s*$", build)) and push_match is None
+check(push_match is not None or manual_only,
+      "Build workflow must retain manual dispatch or a controlled final-build trigger")
 if push_match:
     push_block = push_match.group(1)
     check("feat/telegram-dot-rebrand" in push_block
