@@ -38,6 +38,36 @@ public final class DotTimelineSnapshotTest {
     check(hidden.size() == 2, "dismissed message must be filtered");
     check(hidden.entries().get(0).messageId == 101, "dismissal must not reorder remaining entries");
 
+    // Group chats contribute only their latest unread message and stay in a
+    // pinned section above channel posts. Dismissing that summary reveals the
+    // preceding unread message from the same group.
+    List<DotTimelineSnapshot.Entry> mixed = Arrays.asList(
+      new DotTimelineSnapshot.Entry(10, 1001, 100, new Object(), true),
+      new DotTimelineSnapshot.Entry(10, 1002, 200, new Object(), true),
+      new DotTimelineSnapshot.Entry(20, 2001, 150, new Object(), false),
+      new DotTimelineSnapshot.Entry(30, 3001, 90, new Object(), true),
+      new DotTimelineSnapshot.Entry(30, 3002, 110, new Object(), true),
+      new DotTimelineSnapshot.Entry(20, 2002, 250, new Object(), false)
+    );
+    DotTimelineSnapshot mixedSnapshot = DotTimelineSnapshot.create(
+      mixed, Collections.<DotTimelineSnapshot.Key>emptySet());
+    check(mixedSnapshot.size() == 4, "group chats collapse to one summary each");
+    check(mixedSnapshot.entries().get(0).chatId == 10
+        && mixedSnapshot.entries().get(0).messageId == 1002,
+      "latest unread message of first group is pinned first");
+    check(mixedSnapshot.entries().get(1).chatId == 30
+        && mixedSnapshot.entries().get(1).messageId == 3002,
+      "latest unread message of second group is pinned in group section");
+    check(mixedSnapshot.entries().get(2).messageId == 2001
+        && mixedSnapshot.entries().get(3).messageId == 2002,
+      "channel posts remain oldest-first below pinned group summaries");
+    Set<DotTimelineSnapshot.Key> dismissLatestGroup = new HashSet<>();
+    dismissLatestGroup.add(new DotTimelineSnapshot.Key(10, 1002));
+    DotTimelineSnapshot fallbackGroup = DotTimelineSnapshot.create(mixed, dismissLatestGroup);
+    check(fallbackGroup.entries().get(0).chatId == 10
+        && fallbackGroup.entries().get(0).messageId == 1001,
+      "dismissing latest group unread message reveals previous unread message");
+
     boolean immutable = false;
     try {
       sorted.entries().clear();
@@ -82,6 +112,6 @@ public final class DotTimelineSnapshotTest {
     }
     check(stress.size() <= stressSource.size(), "stress snapshot never expands its source");
 
-    System.out.println("DotTimelineSnapshot: 4 scenarios passed");
+    System.out.println("DotTimelineSnapshot: 5 scenarios passed");
   }
 }
