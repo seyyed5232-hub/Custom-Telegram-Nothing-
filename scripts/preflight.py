@@ -211,8 +211,8 @@ for token in (
     "targetSdkVersion:",
     "AndroidManifest.xml",
     "resources.arsc",
-    "classes([0-9]+)?\\.dex",
-    "lib/(arm64-v8a|armeabi-v7a|x86|x86_64)",
+    "grep -q '^classes'",
+    "grep -q '^lib/'",
 ):
     check(token in build, f"APK validation workflow is missing required check: {token}")
 check("find app/build/outputs -name '*.apk' | head -n 1" not in build,
