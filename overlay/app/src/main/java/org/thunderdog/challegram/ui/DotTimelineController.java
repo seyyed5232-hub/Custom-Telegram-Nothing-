@@ -153,7 +153,7 @@ public final class DotTimelineController extends ViewController<Void> {
     emptyView.setTextColor(COLOR_SECONDARY);
     emptyView.setTextSize(15f);
     emptyView.setGravity(Gravity.CENTER);
-    emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
+    emptyView.setText("No unread messages in Timeline");
     content.addView(emptyView, new FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     emptyView.setVisibility(View.VISIBLE);
@@ -189,7 +189,7 @@ public final class DotTimelineController extends ViewController<Void> {
     scrollToTopButton.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
     scrollToTopButton.setGravity(Gravity.CENTER);
     scrollToTopButton.setIncludeFontPadding(false);
-    scrollToTopButton.setContentDescription("رفتن به ابتدای Timeline");
+    scrollToTopButton.setContentDescription("Back to top of Timeline");
     indicatorContent.addView(scrollToTopButton, new LinearLayout.LayoutParams(dp(30), dp(30)));
 
     newMessagesIndicatorContainer = indicatorContent;
@@ -253,7 +253,7 @@ public final class DotTimelineController extends ViewController<Void> {
         new DotTimelineDismissStore(
             context().getSharedPreferences("telegram_dot_timeline", Context.MODE_PRIVATE),
             tdlib.id()));
-    emptyView.setText("در حال دریافت پیام‌های ناخوانده…");
+    emptyView.setText("Loading your unread messages…");
     emptyView.setVisibility(View.VISIBLE);
     repository.start((snapshot, complete, incompleteChatIds) -> context().runOnUiThread(() -> {
       if (isDestroyed() || adapter == null || !repositoryStarted
@@ -263,9 +263,9 @@ public final class DotTimelineController extends ViewController<Void> {
       applySnapshot(snapshot.entries(), complete);
       emptyView.setVisibility(snapshot.isEmpty() ? View.VISIBLE : View.GONE);
       if (!complete && snapshot.isEmpty()) {
-        emptyView.setText("در حال دریافت پیام‌های ناخوانده…");
+        emptyView.setText("Loading your unread messages…");
       } else {
-        emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
+        emptyView.setText("No unread messages in Timeline");
       }
     }));
   }
@@ -791,17 +791,17 @@ public final class DotTimelineController extends ViewController<Void> {
               final String feedback;
               switch (plan.feedback) {
                 case FIRST_MESSAGE_IN_CHAT:
-                  feedback = "اولین پیام این گفتگو خوانده شد";
+                  feedback = "The first message in this chat was marked as read";
                   break;
                 case ONLY_THIS_MESSAGE:
-                  feedback = "فقط این پیام خوانده شد";
+                  feedback = "Only this message was marked as read";
                   break;
                 case THIS_AND_OLDER_MESSAGES:
-                  feedback = "این پیام و " +
-                      (plan.getMessagesMarkedReadCount() - 1) + " پیام قدیمی‌تر خوانده شدند";
+                  feedback = "This message and " +
+                      (plan.getMessagesMarkedReadCount() - 1) + " older messages were marked as read";
                   break;
                 default:
-                  feedback = "پیام خوانده شد";
+                  feedback = "Message marked as read";
                   break;
               }
               Toast.makeText(context(), feedback, Toast.LENGTH_SHORT).show();
@@ -810,7 +810,7 @@ public final class DotTimelineController extends ViewController<Void> {
             if (isRowStillBoundTo(row, entry)) {
               row.animate().translationX(0f).alpha(1f).setDuration(160L).start();
             }
-            Toast.makeText(context(), "خواندن پیام انجام نشد؛ وضعیت گفتگو تغییر کرده است", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context(), "Could not mark message as read. The chat state has changed.", Toast.LENGTH_SHORT).show();
             if (repository != null) {
               repository.refresh();
             }
