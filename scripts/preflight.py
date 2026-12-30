@@ -225,7 +225,7 @@ check("if (dotTimelineReadOnlyRendering || manager == null) return;" in patch_so
       and "if (manager == null) return controller.makeGuessAboutHeight();" in patch_source,
       "Timeline read-only renderer must bypass chat RecyclerView height callbacks and guard a missing layout manager")
 check("if (dx > 0f) {\n              performDismiss(swiped, entry);" in timeline_controller_source
-      and "performSwipeRead(swiped, entry);" in timeline_controller_source,
+      and "else {\n              performSwipeRead(swiped, entry);" in timeline_controller_source,
       "Timeline right swipe must dismiss locally and left swipe must perform native Swipe-Read")
 check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, boolean complete)" in timeline_controller_source
       and "recyclerView.scrollToPosition(0);" in timeline_controller_source
@@ -234,7 +234,8 @@ check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, b
       and "newMessagesAvatar = new AvatarView(context);" in timeline_controller_source
       and "newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));" in timeline_controller_source
       and "indicatorBackground.setStroke(dp(1), 0x66777777);" in timeline_controller_source
-      and "indicatorBackground.setStroke(dp(1), 0x99d9ff43);" not in timeline_controller_source,
+      and "0xffd9ff43" not in timeline_controller_source
+      and "0x99d9ff43" not in timeline_controller_source,
       "Timeline must start at the oldest item and show a monochrome new-message jump indicator with the source channel avatar")
 check("DotTimelineHomeOverlay.install(this" in patch_source
       and "setDotTimelineSelected (boolean selected)" in patch_source
