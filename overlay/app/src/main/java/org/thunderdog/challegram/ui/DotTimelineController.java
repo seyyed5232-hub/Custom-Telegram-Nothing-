@@ -120,70 +120,56 @@ public final class DotTimelineController extends ViewController<Void> {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     emptyView.setVisibility(View.VISIBLE);
 
+    // One unified bottom-center control: an arrow by default, expanding into
+    // the new-message capsule while preserving the arrow as its right-side action.
     LinearLayout indicatorContent = new LinearLayout(context);
     indicatorContent.setOrientation(LinearLayout.HORIZONTAL);
     indicatorContent.setGravity(Gravity.CENTER_VERTICAL);
-    indicatorContent.setPadding(dp(12), dp(8), dp(16), dp(8));
-    GradientDrawable indicatorBackground = new GradientDrawable();
-    indicatorBackground.setColor(0xff1b1b1b);
-    indicatorBackground.setCornerRadius(dp(24));
-    indicatorBackground.setStroke(dp(1), 0x66777777);
-    indicatorContent.setBackground(indicatorBackground);
+    indicatorContent.setPadding(dp(12), dp(8), dp(12), dp(8));
+    indicatorContent.setBackground(createFloatingControlBackground(false));
     indicatorContent.setElevation(dp(8));
 
     newMessagesAvatar = new AvatarView(context);
     newMessagesAvatar.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
     indicatorContent.addView(newMessagesAvatar);
+    newMessagesAvatar.setVisibility(View.GONE);
 
     newMessagesIndicator = new TextView(context);
     newMessagesIndicator.setTextColor(COLOR_PRIMARY);
     newMessagesIndicator.setTextSize(13f);
     newMessagesIndicator.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     newMessagesIndicator.setGravity(Gravity.CENTER_VERTICAL);
-    newMessagesIndicator.setPadding(dp(10), 0, 0, 0);
+    newMessagesIndicator.setPadding(dp(9), 0, dp(10), 0);
     indicatorContent.addView(newMessagesIndicator, new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    newMessagesIndicator.setVisibility(View.GONE);
 
-    newMessagesIndicatorContainer = indicatorContent;
-    indicatorContent.setVisibility(View.GONE);
-    FrameLayout.LayoutParams indicatorParams = new FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-        Gravity.BOTTOM | Gravity.END);
-    indicatorParams.setMargins(dp(16), dp(8), dp(16), dp(16));
-    content.addView(indicatorContent, indicatorParams);
-    // A compact, restrained floating control that appears once the user
-    // moves away from the top of Timeline.
     scrollToTopButton = new TextView(context);
     scrollToTopButton.setText("↑");
     scrollToTopButton.setTextColor(COLOR_PRIMARY);
     scrollToTopButton.setTextSize(25f);
     scrollToTopButton.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
     scrollToTopButton.setGravity(Gravity.CENTER);
-    GradientDrawable scrollTopBackground = new GradientDrawable();
-    scrollTopBackground.setShape(GradientDrawable.OVAL);
-    scrollTopBackground.setColor(0xff202020);
-    scrollTopBackground.setStroke(dp(1), 0x66777777);
-    scrollToTopButton.setBackground(scrollTopBackground);
-    scrollToTopButton.setElevation(dp(7));
+    scrollToTopButton.setIncludeFontPadding(false);
     scrollToTopButton.setContentDescription("رفتن به ابتدای Timeline");
-    scrollToTopButton.setVisibility(View.GONE);
-    scrollToTopButton.setAlpha(0f);
-    scrollToTopButton.setScaleX(0.88f);
-    scrollToTopButton.setScaleY(0.88f);
-    FrameLayout.LayoutParams scrollTopParams = new FrameLayout.LayoutParams(
-        dp(46), dp(46), Gravity.BOTTOM | Gravity.END);
-    scrollTopParams.setMargins(dp(16), dp(8), dp(18), dp(88));
-    content.addView(scrollToTopButton, scrollTopParams);
-    scrollToTopButton.setOnClickListener(v -> {
-      if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
+    indicatorContent.addView(scrollToTopButton, new LinearLayout.LayoutParams(dp(30), dp(30)));
+
+    newMessagesIndicatorContainer = indicatorContent;
+    FrameLayout.LayoutParams indicatorParams = new FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+    indicatorParams.setMargins(dp(16), dp(8), dp(16), dp(88));
+    content.addView(indicatorContent, indicatorParams);
+
+    indicatorContent.setOnClickListener(v -> {
+      if (pendingNewMessageCount > 0) {
+        if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
+          recyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
+        }
+        clearNewMessagesIndicator();
+      } else if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
         recyclerView.smoothScrollToPosition(0);
       }
-    });
-    indicatorContent.setOnClickListener(v -> {
-      if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
-        recyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
-      }
-      clearNewMessagesIndicator();
     });
 
     recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -378,25 +364,25 @@ public final class DotTimelineController extends ViewController<Void> {
     }
   }
 
+  private GradientDrawable createFloatingControlBackground(boolean expanded) {
+    GradientDrawable background = new GradientDrawable();
+    background.setColor(0xff202020);
+    background.setCornerRadius(dp(expanded ? 26 : 23));
+    background.setStroke(dp(1), 0x66777777);
+    return background;
+  }
+
   private void updateScrollToTopButton() {
-    if (scrollToTopButton == null || recyclerView == null) return;
+    if (scrollToTopButton == null || recyclerView == null
+        || pendingNewMessageCount > 0) return;
     RecyclerView.LayoutManager manager = recyclerView.getLayoutManager();
     boolean shouldShow = manager instanceof LinearLayoutManager
         && ((LinearLayoutManager) manager).findFirstVisibleItemPosition() > 0;
-    if (shouldShow && scrollToTopButton.getVisibility() != View.VISIBLE) {
-      scrollToTopButton.setVisibility(View.VISIBLE);
-      scrollToTopButton.animate().cancel();
-      scrollToTopButton.animate().alpha(1f).scaleX(1f).scaleY(1f)
-          .setDuration(190L).start();
-    } else if (!shouldShow && scrollToTopButton.getVisibility() == View.VISIBLE) {
-      scrollToTopButton.animate().cancel();
-      scrollToTopButton.animate().alpha(0f).scaleX(0.88f).scaleY(0.88f)
-          .setDuration(160L).withEndAction(() -> {
-            if (scrollToTopButton != null && scrollToTopButton.getAlpha() == 0f) {
-              scrollToTopButton.setVisibility(View.GONE);
-            }
-          }).start();
-    }
+    scrollToTopButton.animate().cancel();
+    scrollToTopButton.setVisibility(View.VISIBLE);
+    scrollToTopButton.animate().alpha(shouldShow ? 1f : 0.72f)
+        .scaleX(shouldShow ? 1f : 0.94f).scaleY(shouldShow ? 1f : 0.94f)
+        .setDuration(180L).start();
   }
 
   private boolean isAtTimelineBottom() {
@@ -407,19 +393,71 @@ public final class DotTimelineController extends ViewController<Void> {
   }
 
   private void updateNewMessagesIndicator() {
-    if (newMessagesIndicator == null || newMessagesIndicatorContainer == null) return;
+    if (newMessagesIndicator == null || newMessagesIndicatorContainer == null
+        || scrollToTopButton == null) return;
     if (pendingNewMessageCount <= 0 || isAtTimelineBottom()) {
-      newMessagesIndicatorContainer.setVisibility(View.GONE);
       if (isAtTimelineBottom()) pendingNewMessageCount = 0;
+      collapseNewMessagesControl();
       return;
     }
-    newMessagesIndicator.setText("↑  " + pendingNewMessageCount + " پیام جدید");
-    newMessagesIndicatorContainer.setVisibility(View.VISIBLE);
+    newMessagesIndicator.setText(pendingNewMessageCount + " new message"
+        + (pendingNewMessageCount == 1 ? "" : "s"));
+    expandNewMessagesControl();
+  }
+
+  private void expandNewMessagesControl() {
+    if (newMessagesIndicatorContainer == null || scrollToTopButton == null) return;
+    LinearLayout control = (LinearLayout) newMessagesIndicatorContainer;
+    if (newMessagesAvatar.getVisibility() == View.VISIBLE) return;
+    newMessagesAvatar.setVisibility(View.VISIBLE);
+    newMessagesIndicator.setVisibility(View.VISIBLE);
+    newMessagesAvatar.setAlpha(0f);
+    newMessagesIndicator.setAlpha(0f);
+    newMessagesAvatar.setTranslationX(dp(-5));
+    newMessagesIndicator.setTranslationX(dp(-5));
+    control.setBackground(createFloatingControlBackground(true));
+    control.setScaleX(0.94f);
+    control.animate().cancel();
+    control.animate().scaleX(1f).setDuration(220L).start();
+    newMessagesAvatar.animate().alpha(1f).translationX(0f).setDuration(210L).start();
+    newMessagesIndicator.animate().alpha(1f).translationX(0f).setStartDelay(25L)
+        .setDuration(200L).start();
+    scrollToTopButton.animate().cancel();
+    scrollToTopButton.animate().translationX(dp(1)).rotation(0f)
+        .setDuration(220L).start();
+  }
+
+  private void collapseNewMessagesControl() {
+    if (newMessagesIndicatorContainer == null || scrollToTopButton == null) return;
+    LinearLayout control = (LinearLayout) newMessagesIndicatorContainer;
+    if (newMessagesAvatar.getVisibility() != View.VISIBLE) {
+      updateScrollToTopButton();
+      return;
+    }
+    newMessagesAvatar.animate().cancel();
+    newMessagesIndicator.animate().cancel();
+    control.animate().cancel();
+    newMessagesAvatar.animate().alpha(0f).translationX(dp(-5)).setDuration(130L).start();
+    newMessagesIndicator.animate().alpha(0f).translationX(dp(-5)).setDuration(130L).start();
+    control.animate().scaleX(0.96f).setDuration(170L).withEndAction(() -> {
+      if (newMessagesAvatar == null || newMessagesIndicator == null
+          || newMessagesIndicatorContainer == null) return;
+      newMessagesAvatar.setVisibility(View.GONE);
+      newMessagesIndicator.setVisibility(View.GONE);
+      newMessagesAvatar.setAlpha(1f);
+      newMessagesIndicator.setAlpha(1f);
+      newMessagesAvatar.setTranslationX(0f);
+      newMessagesIndicator.setTranslationX(0f);
+      control.setBackground(createFloatingControlBackground(false));
+      control.setScaleX(1f);
+      scrollToTopButton.setTranslationX(0f);
+      updateScrollToTopButton();
+    }).start();
   }
 
   private void clearNewMessagesIndicator() {
     pendingNewMessageCount = 0;
-    if (newMessagesIndicatorContainer != null) newMessagesIndicatorContainer.setVisibility(View.GONE);
+    collapseNewMessagesControl();
   }
 
   private final class TimelineAdapter extends RecyclerView.Adapter<TimelineHolder> {
