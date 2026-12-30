@@ -51,7 +51,7 @@ import java.util.Set;
 
 /**
  * Independent read-only Timeline screen. It intentionally has no chat viewport
- * or automatic read tracking; only an explicit left swipe can invoke Swipe-Read.
+ * or automatic read tracking; only an explicit right swipe can invoke Swipe-Read.
  */
 public final class DotTimelineController extends ViewController<Void> {
   private static final int COLOR_BACKGROUND = Color.BLACK;
@@ -64,6 +64,11 @@ public final class DotTimelineController extends ViewController<Void> {
   private RecyclerView recyclerView;
   private TimelineAdapter adapter;
   private TextView emptyView;
+  private TextView newMessagesIndicator;
+  private final Set<String> knownEntryKeys = new HashSet<>();
+  private boolean initialSnapshotReceived;
+  private boolean startAtTopOnNextSnapshot;
+  private int pendingNewMessageCount;
   private boolean repositoryStarted;
   private long repositoryGeneration;
 
@@ -111,6 +116,38 @@ public final class DotTimelineController extends ViewController<Void> {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     emptyView.setVisibility(View.VISIBLE);
 
+    newMessagesIndicator = new TextView(context);
+    newMessagesIndicator.setTextColor(COLOR_ACCENT);
+    newMessagesIndicator.setTextSize(13f);
+    newMessagesIndicator.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    newMessagesIndicator.setGravity(Gravity.CENTER);
+    newMessagesIndicator.setPadding(dp(16), dp(10), dp(16), dp(10));
+    GradientDrawable indicatorBackground = new GradientDrawable();
+    indicatorBackground.setColor(0xff191919);
+    indicatorBackground.setCornerRadius(dp(22));
+    indicatorBackground.setStroke(dp(1), 0x99d9ff43);
+    newMessagesIndicator.setBackground(indicatorBackground);
+    newMessagesIndicator.setElevation(dp(8));
+    newMessagesIndicator.setVisibility(View.GONE);
+    FrameLayout.LayoutParams indicatorParams = new FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        Gravity.BOTTOM | Gravity.END);
+    indicatorParams.setMargins(dp(16), dp(8), dp(16), dp(16));
+    content.addView(newMessagesIndicator, indicatorParams);
+    newMessagesIndicator.setOnClickListener(v -> {
+      if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
+        recyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
+      }
+      clearNewMessagesIndicator();
+    });
+
+    recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+      @Override
+      public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+        super.onScrolled(rv, dx, dy);
+        if (isAtTimelineBottom()) clearNewMessagesIndicator();
+      }
+    });
     recyclerView.addOnItemTouchListener(new SwipeListener());
 
     return root;
@@ -130,6 +167,11 @@ public final class DotTimelineController extends ViewController<Void> {
       repositoryStarted = false;
       repositoryGeneration++;
       adapter.setEntries(Collections.emptyList());
+      knownEntryKeys.clear();
+      initialSnapshotReceived = false;
+      startAtTopOnNextSnapshot = false;
+      pendingNewMessageCount = 0;
+      if (newMessagesIndicator != null) newMessagesIndicator.setVisibility(View.GONE);
       emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
       emptyView.setVisibility(View.VISIBLE);
       return;
@@ -137,6 +179,11 @@ public final class DotTimelineController extends ViewController<Void> {
     if (repositoryStarted) {
       return;
     }
+    startAtTopOnNextSnapshot = true;
+    initialSnapshotReceived = false;
+    knownEntryKeys.clear();
+    pendingNewMessageCount = 0;
+    if (newMessagesIndicator != null) newMessagesIndicator.setVisibility(View.GONE);
     repositoryStarted = true;
     final long generation = ++repositoryGeneration;
     repository = new DotTimelineRepository(tdlib,
@@ -150,7 +197,7 @@ public final class DotTimelineController extends ViewController<Void> {
           || repositoryGeneration != generation) {
         return;
       }
-      adapter.setEntries(snapshot.entries());
+      applySnapshot(snapshot.entries());
       emptyView.setVisibility(snapshot.isEmpty() ? View.VISIBLE : View.GONE);
       if (!complete && snapshot.isEmpty()) {
         emptyView.setText("در حال دریافت پیام‌های ناخوانده…");
@@ -182,11 +229,70 @@ public final class DotTimelineController extends ViewController<Void> {
     recyclerView = null;
     adapter = null;
     emptyView = null;
+    newMessagesIndicator = null;
+    knownEntryKeys.clear();
     super.destroy();
   }
 
   private int dp(float value) {
     return Math.round(value * context().getResources().getDisplayMetrics().density);
+  }
+
+  private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries) {
+    if (nextEntries == null) nextEntries = Collections.emptyList();
+    boolean firstSnapshot = !initialSnapshotReceived;
+    boolean wasAtBottom = isAtTimelineBottom();
+    int addedCount = 0;
+    for (DotTimelineSnapshot.Entry entry : nextEntries) {
+      String key = entry.chatId + ":" + entry.messageId;
+      if (knownEntryKeys.add(key) && !firstSnapshot) addedCount++;
+    }
+    if (firstSnapshot && !nextEntries.isEmpty()) initialSnapshotReceived = true;
+    adapter.setEntries(nextEntries);
+    if (firstSnapshot && !nextEntries.isEmpty() && startAtTopOnNextSnapshot) {
+      recyclerView.post(() -> {
+        if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
+          recyclerView.scrollToPosition(0);
+        }
+        startAtTopOnNextSnapshot = false;
+      });
+      return;
+    }
+    if (addedCount > 0) {
+      if (wasAtBottom) {
+        recyclerView.post(() -> {
+          if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
+            recyclerView.scrollToPosition(adapter.getItemCount() - 1);
+          }
+        });
+      } else {
+        pendingNewMessageCount += addedCount;
+        updateNewMessagesIndicator();
+      }
+    }
+  }
+
+  private boolean isAtTimelineBottom() {
+    if (recyclerView == null || adapter == null || adapter.getItemCount() == 0) return true;
+    RecyclerView.LayoutManager manager = recyclerView.getLayoutManager();
+    if (!(manager instanceof LinearLayoutManager)) return false;
+    return ((LinearLayoutManager) manager).findLastVisibleItemPosition() >= adapter.getItemCount() - 1;
+  }
+
+  private void updateNewMessagesIndicator() {
+    if (newMessagesIndicator == null) return;
+    if (pendingNewMessageCount <= 0 || isAtTimelineBottom()) {
+      newMessagesIndicator.setVisibility(View.GONE);
+      if (isAtTimelineBottom()) pendingNewMessageCount = 0;
+      return;
+    }
+    newMessagesIndicator.setText("↑  " + pendingNewMessageCount + " پیام جدید");
+    newMessagesIndicator.setVisibility(View.VISIBLE);
+  }
+
+  private void clearNewMessagesIndicator() {
+    pendingNewMessageCount = 0;
+    if (newMessagesIndicator != null) newMessagesIndicator.setVisibility(View.GONE);
   }
 
   private final class TimelineAdapter extends RecyclerView.Adapter<TimelineHolder> {
@@ -424,7 +530,7 @@ public final class DotTimelineController extends ViewController<Void> {
           int position = rv.getChildAdapterPosition(swiped);
           DotTimelineSnapshot.Entry entry = adapter != null ? adapter.getEntry(position) : null;
           if (entry != null) {
-            if (dx < 0f) {
+            if (dx > 0f) {
               performSwipeRead(swiped, entry);
             } else {
               performDismiss(swiped, entry);
