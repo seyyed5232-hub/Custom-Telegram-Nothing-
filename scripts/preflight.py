@@ -86,6 +86,22 @@ timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
 for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_native_row, timeline_controller, timeline_home_overlay, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 
+# All user-facing DotLine copy must be English, and the section divider must stay subtle.
+timeline_text_sources = list(timeline_dir.glob("*.java")) + [timeline_controller, timeline_home_overlay]
+for text_source in timeline_text_sources:
+    if text_source.is_file():
+        check(not re.search(r"[\u0600-\u06FF]", text_source.read_text(encoding="utf-8")),
+              f"Persian text remains in DotLine source: {text_source.name}")
+if timeline_native_row.is_file():
+    native_row_copy = timeline_native_row.read_text(encoding="utf-8")
+    check('groupTitle.setText("GROUP  /  " + chat.title);' in native_row_copy,
+          "Group section label must be English")
+    check('setContentDescription("Open message; hold to preview");' in native_row_copy,
+          "Timeline message accessibility text must be English")
+    check("sectionDivider.setBackgroundColor(0xff1a1a1a);" in native_row_copy
+          and "ViewGroup.LayoutParams.MATCH_PARENT, 1);" in native_row_copy,
+          "Timeline section divider must remain a one-pixel, low-contrast hairline")
+
 # Timeline message rows must use Telegram X's native TGMessage/MessageView renderer,
 # while the Timeline host remains outside chat open/read tracking.
 if timeline_controller.is_file() and timeline_native_row.is_file():
