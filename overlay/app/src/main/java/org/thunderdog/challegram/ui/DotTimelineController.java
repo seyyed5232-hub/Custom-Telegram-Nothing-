@@ -306,9 +306,6 @@ public final class DotTimelineController extends ViewController<Void> {
       TdApi.Message message = (TdApi.Message) entry.message;
       TdApi.Chat chat = tdlib.chat(entry.chatId);
       if (chat == null) {
-        chat = tdlib.chatStrict(entry.chatId);
-      }
-      if (chat == null) {
         holder.row.clear();
         return;
       }
