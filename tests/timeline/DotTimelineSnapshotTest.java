@@ -122,11 +122,24 @@ public final class DotTimelineSnapshotTest {
       check(!stressDismissed.contains(current.key()), "stress snapshot excludes every dismissed key");
       if (i > 0) {
         DotTimelineSnapshot.Entry previous = stress.entries().get(i - 1);
-        check(previous.date <= current.date, "stress snapshot is oldest-first by date");
-        if (previous.date == current.date) {
-          check(previous.messageId <= current.messageId, "stress snapshot tie-breaks by ascending message id");
-          if (previous.messageId == current.messageId) {
-            check(previous.chatId <= current.chatId, "stress snapshot final tie-breaks by ascending chat id");
+        check(previous.priority <= current.priority, "stress snapshot preserves personal, group, channel section order");
+        if (previous.priority == current.priority) {
+          if (current.priority == 2) {
+            check(previous.date <= current.date, "channel posts remain oldest-first");
+            if (previous.date == current.date) {
+              check(previous.messageId <= current.messageId, "channel tie-breaks by ascending message id");
+              if (previous.messageId == current.messageId) {
+                check(previous.chatId <= current.chatId, "channel final tie-breaks by ascending chat id");
+              }
+            }
+          } else {
+            check(previous.date >= current.date, "personal and group sections remain newest-first");
+            if (previous.date == current.date) {
+              check(previous.messageId >= current.messageId, "personal/group tie-breaks by descending message id");
+              if (previous.messageId == current.messageId) {
+                check(previous.chatId <= current.chatId, "personal/group final tie-breaks by ascending chat id");
+              }
+            }
           }
         }
       }
