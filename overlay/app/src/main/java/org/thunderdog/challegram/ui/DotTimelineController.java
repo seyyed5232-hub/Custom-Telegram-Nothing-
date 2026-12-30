@@ -67,6 +67,7 @@ public final class DotTimelineController extends ViewController<Void> {
   private TextView newMessagesIndicator;
   private AvatarView newMessagesAvatar;
   private View newMessagesIndicatorContainer;
+  private TextView scrollToTopButton;
   private final Set<String> knownEntryKeys = new HashSet<>();
   private boolean initialSnapshotReceived;
   private boolean initialPositionApplied;
@@ -150,6 +151,34 @@ public final class DotTimelineController extends ViewController<Void> {
         Gravity.BOTTOM | Gravity.END);
     indicatorParams.setMargins(dp(16), dp(8), dp(16), dp(16));
     content.addView(indicatorContent, indicatorParams);
+    // A compact, restrained floating control that appears once the user
+    // moves away from the top of Timeline.
+    scrollToTopButton = new TextView(context);
+    scrollToTopButton.setText("↑");
+    scrollToTopButton.setTextColor(COLOR_PRIMARY);
+    scrollToTopButton.setTextSize(25f);
+    scrollToTopButton.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+    scrollToTopButton.setGravity(Gravity.CENTER);
+    GradientDrawable scrollTopBackground = new GradientDrawable();
+    scrollTopBackground.setShape(GradientDrawable.OVAL);
+    scrollTopBackground.setColor(0xff202020);
+    scrollTopBackground.setStroke(dp(1), 0x66777777);
+    scrollToTopButton.setBackground(scrollTopBackground);
+    scrollToTopButton.setElevation(dp(7));
+    scrollToTopButton.setContentDescription("رفتن به ابتدای Timeline");
+    scrollToTopButton.setVisibility(View.GONE);
+    scrollToTopButton.setAlpha(0f);
+    scrollToTopButton.setScaleX(0.88f);
+    scrollToTopButton.setScaleY(0.88f);
+    FrameLayout.LayoutParams scrollTopParams = new FrameLayout.LayoutParams(
+        dp(46), dp(46), Gravity.BOTTOM | Gravity.END);
+    scrollTopParams.setMargins(dp(16), dp(8), dp(18), dp(88));
+    content.addView(scrollToTopButton, scrollTopParams);
+    scrollToTopButton.setOnClickListener(v -> {
+      if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
+        recyclerView.smoothScrollToPosition(0);
+      }
+    });
     indicatorContent.setOnClickListener(v -> {
       if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
         recyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
@@ -162,6 +191,7 @@ public final class DotTimelineController extends ViewController<Void> {
       public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
         super.onScrolled(rv, dx, dy);
         if (isAtTimelineBottom()) clearNewMessagesIndicator();
+        updateScrollToTopButton();
       }
     });
     recyclerView.addOnItemTouchListener(new SwipeListener());
@@ -242,6 +272,7 @@ public final class DotTimelineController extends ViewController<Void> {
     if (newMessagesAvatar != null) newMessagesAvatar.performDestroy();
     newMessagesAvatar = null;
     newMessagesIndicatorContainer = null;
+    scrollToTopButton = null;
     knownEntryKeys.clear();
     super.destroy();
   }
@@ -344,6 +375,27 @@ public final class DotTimelineController extends ViewController<Void> {
         newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));
       }
       updateNewMessagesIndicator();
+    }
+  }
+
+  private void updateScrollToTopButton() {
+    if (scrollToTopButton == null || recyclerView == null) return;
+    RecyclerView.LayoutManager manager = recyclerView.getLayoutManager();
+    boolean shouldShow = manager instanceof LinearLayoutManager
+        && ((LinearLayoutManager) manager).findFirstVisibleItemPosition() > 0;
+    if (shouldShow && scrollToTopButton.getVisibility() != View.VISIBLE) {
+      scrollToTopButton.setVisibility(View.VISIBLE);
+      scrollToTopButton.animate().cancel();
+      scrollToTopButton.animate().alpha(1f).scaleX(1f).scaleY(1f)
+          .setDuration(190L).start();
+    } else if (!shouldShow && scrollToTopButton.getVisibility() == View.VISIBLE) {
+      scrollToTopButton.animate().cancel();
+      scrollToTopButton.animate().alpha(0f).scaleX(0.88f).scaleY(0.88f)
+          .setDuration(160L).withEndAction(() -> {
+            if (scrollToTopButton != null && scrollToTopButton.getAlpha() == 0f) {
+              scrollToTopButton.setVisibility(View.GONE);
+            }
+          }).start();
     }
   }
 
