@@ -119,7 +119,7 @@ public final class DotTimelineRepository {
     ArrayList<DotTimelineRepository> targets;
     synchronized (INSTANCES) { targets = new ArrayList<>(INSTANCES); }
     for (DotTimelineRepository repository : targets) {
-      if (repository.tdlib.id() == accountId) repository.setChatDismissed(chatId, dismissed);
+      if (repository.tdlib.accountId() == accountId) repository.setChatDismissed(chatId, dismissed);
     }
   }
 
