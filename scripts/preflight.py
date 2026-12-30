@@ -40,11 +40,13 @@ def source(path: str) -> str:
 
 
 def replace_once(text: str, old: str, new: str, label: str) -> str:
-    count = text.count(old)
-    if count == 0 and text.count(new) == 1:
+    replacement_count = text.count(new)
+    if replacement_count == 1:
         return text
-    check(count == 1, f"{label}: expected exactly one anchor, found {count}; replacement matches {text.count(new)}")
-    return text.replace(old, new, 1) if count == 1 else text
+    count = text.count(old)
+    check(count == 1 and replacement_count == 0,
+          f"{label}: expected one anchor and no existing replacement, found {count} anchors and {replacement_count} replacements")
+    return text.replace(old, new, 1) if count == 1 and replacement_count == 0 else text
 
 
 build = WORKFLOW.read_text(encoding="utf-8")
@@ -87,7 +89,7 @@ if timeline_controller.is_file():
     for token in (
         "MediaItem.valueOf(context(), tdlib, message)",
         "new MediaStack(context(), tdlib)",
-        "MediaViewController.openWithStack(this, stack, null, null, true)",
+        "MediaViewController.openWithStack(DotTimelineController.this, stack, null, null, true)",
         "TdApi.MessagePhoto.CONSTRUCTOR",
         "TdApi.MessageVideo.CONSTRUCTOR",
         "TdApi.MessageAnimation.CONSTRUCTOR",
@@ -174,7 +176,7 @@ if timeline_controller.is_file():
           and "private ImageFile timelineThumbnail(TdApi.Message message)" in controller_source,
           "Timeline must not expose view-once media in inline thumbnails")
     check("MediaItem.valueOf(context(), tdlib, message)" in controller_source
-          and "MediaViewController.openWithStack(this, stack, null, null, true)" in controller_source,
+          and "MediaViewController.openWithStack(DotTimelineController.this, stack, null, null, true)" in controller_source,
           "Fullscreen media must use the original TDLib message and Telegram X native viewer lifecycle")
     check("public boolean isViewOnce ()" in media_item_source
           and "TdApi.MessageSelfDestructTypeImmediately.CONSTRUCTOR" in media_item_source
@@ -242,8 +244,10 @@ check("host.getCustomHeaderCell()" in home_overlay_source
 patch_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
 check("DotTimelineHomeOverlay.install(this" in patch_source
       and "setDotTimelineSelected (boolean selected)" in patch_source
-      and "dotTimelineNavigationAttached && !selected" in patch_source,
-      "Pinned TGX MainController patch must preserve native page attach state while Timeline is active")
+      and "if (!selected)" in patch_source
+      and "public void onAttachStateChanged" not in patch_source
+      and "dotTimelineNavigationAttached" not in patch_source,
+      "Pinned TGX MainController patch must use supported focus hooks without overriding final attach-state API")
 check("ensureDotTimelineCurrentPageFocused ()" in patch_source
       and "ensureDotTimelineCurrentPageFocused();\\n    // FIXME check tdlib.isUnauthorized()" in patch_source,
       "Native All Chats page focus must be restored after returning from Timeline")
@@ -259,8 +263,10 @@ check("if (dotTimelineSelected)" in patch_source
 timeline_controller_source = timeline_controller.read_text(encoding="utf-8") if timeline_controller.is_file() else ""
 timeline_home_overlay_source = timeline_home_overlay.read_text(encoding="utf-8") if timeline_home_overlay.is_file() else ""
 check("extends ViewController<Void>" in timeline_controller_source
-      and "new DotTimelineRepository(tdlib" in timeline_controller_source,
-      "Timeline screen must be a native TGX ViewController backed by the repository")
+      and "new DotTimelineRepository(tdlib" in timeline_controller_source
+      and "public int getId()" in timeline_controller_source
+      and "return R.id.controller_main;" in timeline_controller_source,
+      "Timeline screen must be a native TGX ViewController with its required host identity")
 controller_create_start = timeline_controller_source.find("protected View onCreateView")
 controller_lazy_start = timeline_controller_source.find("public void setTimelineActive")
 check(controller_create_start >= 0 and controller_lazy_start > controller_create_start
@@ -277,7 +283,7 @@ check("setPreviewChatId(null, entry.chatId, null" in timeline_controller_source
       and "getLongPressDuration()" in timeline_controller_source
       and "return 350L" in timeline_controller_source,
       "Timeline rows must retain native Telegram X chat preview with shortened long-press")
-check("tdlib.ui().openMessage(context(), message, null)" in timeline_controller_source,
+check("tdlib.ui().openMessage(DotTimelineController.this, message, null)" in timeline_controller_source,
       "Timeline tap must open the exact native Telegram message")
 check("dx < 0f" in timeline_controller_source and "performSwipeRead" in timeline_controller_source
       and "performDismiss" in timeline_controller_source,
@@ -334,6 +340,10 @@ check("holder.mediaThumb.performDestroy()" not in timeline_controller_source.spl
 
 check("TdApi.MessageCall" not in timeline_controller_source or ".call;" not in timeline_controller_source,
       "Timeline call preview must use the generated MessageCall fields directly")
+check("TdApi.MessageDice dice = (TdApi.MessageDice) content;" in timeline_controller_source
+      and "dice.emoji + \" · \" + dice.value" in timeline_controller_source
+      and "TdApi.Dice" not in timeline_controller_source,
+      "Timeline dice preview must use the pinned TDLib MessageDice fields directly")
 check("MessageInvoice" not in timeline_controller_source or ".invoice" not in timeline_controller_source,
       "Timeline invoice preview must use ProductInfo rather than a nonexistent Invoice field")
 
@@ -516,7 +526,7 @@ patch_script = ROOT / "scripts/apply_patches.py"
 patch_source = patch_script.read_text(encoding="utf-8") if patch_script.is_file() else ""
 check("getDotSoundOrFallback" in patch_source, "In-app Dot sound routing patch missing")
 check("for patch_index, (filename, old, new) in enumerate(patches, 1)" in patch_source
-      and "current.count(new) == 1" in patch_source
+      and "replacement_count = current.count(new)" in patch_source
       and "patched_sources[filename] = current.replace(old, new, 1)" in patch_source
       and "for filename, content in patched_sources.items()" in patch_source,
       "Scoped patches must validate all anchors in memory, accept exact already-applied replacements, then write TGX files")
@@ -719,88 +729,121 @@ for rel in [
 ]:
     check((ROOT / rel).is_file(), f"Missing overlay source: {rel}")
 
-# Execute the resource installers and patch script against the fresh pinned clone.
-# This is a clean source patch test only: no Gradle, SDK build or APK task is run.
+# Execute installers and patches in an isolated scratch tree. The real TGX
+# checkout must remain pristine for the later build step, which applies each
+# patch exactly once. Only files touched by the patch table are copied.
 if not errors and patches:
     try:
-        for script_name in ("install_assets.py", "install_sounds.py", "apply_patches.py"):
+        with tempfile.TemporaryDirectory(prefix="dot-timeline-patch-test-") as scratch:
+            test_tgx = Path(scratch) / "TGX"
+            targets = {filename for filename, _, _ in patches}
+            targets.add(draw_path)
+            for rel in sorted(targets):
+                original = TGX / rel
+                if not original.is_file():
+                    raise FileNotFoundError(f"Missing patch target in pinned TGX: {rel}")
+                destination = test_tgx / rel
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(original, destination)
+
+            for script_name in ("install_assets.py", "install_sounds.py", "apply_patches.py"):
+                subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / script_name)],
+                    cwd=test_tgx,
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+
+            # Apply the separately-authored typing-indicator replacement in scratch only.
+            if typing_step:
+                pair = re.search(r'old = ("(?:[^"\\]|\\.)*")\\s+new = ("(?:[^"\\]|\\.)*")',
+                                 typing_step.group(1), re.S)
+                if pair:
+                    typing_old, typing_new = ast.literal_eval(pair.group(1)), ast.literal_eval(pair.group(2))
+                    typing_file = test_tgx / draw_path
+                    typing_text = typing_file.read_text(encoding="utf-8")
+                    count = typing_text.count(typing_old)
+                    check(count == 1, f"Typing patch execution expected one anchor, found {count}")
+                    if count == 1:
+                        typing_file.write_text(typing_text.replace(typing_old, typing_new, 1), encoding="utf-8")
+
+            # Apply the ProgressComponent overlay exactly as the build workflow does.
+            for rel in (
+                "widget/ProgressComponent.java",
+                "widget/ProgressComponentView.java",
+            ):
+                src = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram" / rel
+                dst = test_tgx / "app/src/main/java/org/thunderdog/challegram" / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, dst)
+
+            # A second pass must be a no-op; this guards against the exact
+            # duplicate-injection failure that previously escaped preflight.
             subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / script_name)],
-                cwd=TGX,
+                [sys.executable, str(ROOT / "scripts" / "apply_patches.py")],
+                cwd=test_tgx,
                 check=True,
                 capture_output=True,
                 text=True,
             )
 
-        # Apply the separately-authored typing-indicator replacement.
-        if typing_step:
-            pair = re.search(r'old = ("(?:[^"\\]|\\.)*")\s+new = ("(?:[^"\\]|\\.)*")',
-                             typing_step.group(1), re.S)
-            if pair:
-                typing_old, typing_new = ast.literal_eval(pair.group(1)), ast.literal_eval(pair.group(2))
-                typing_file = TGX / draw_path
-                typing_text = typing_file.read_text(encoding="utf-8")
-                count = typing_text.count(typing_old)
-                check(count == 1, f"Typing patch execution expected one anchor, found {count}")
-                if count == 1:
-                    typing_file.write_text(typing_text.replace(typing_old, typing_new, 1), encoding="utf-8")
+            expected = [
+                ("app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
+                 "dot_baseline_msg_video_24"),
+                ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+                 "ColorId.fillingPressed"),
+                ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+                 "PorterDuffPaint.get(ColorId.icon)"),
+                ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+                 "final int inactiveColor = ColorUtils.color((int) (255f * editScaleFactor), Theme.getColor(ColorId.icon));"),
+                ("app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+                 "dot_baseline_camera_26"),
+                ("app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+                 "dot_baseline_send_schedule_24"),
+                ("app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
+                 "dot_baseline_emoji_24"),
+                ("app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+                 "dot_baseline_arrow_back_24"),
+                ("app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+                 "ticksColorId"),
+                ("app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
+                 "getDotSoundOrFallback"),
+                ("app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationChannelGroup.java",
+                 "dot_mech_notify"),
+                ("app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java",
+                 "Screen.dp(1.5f)"),
+                ("app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+                 "dotTimelineHomeOverlay.destroy();"),
+            ]
+            for rel, token in expected:
+                file = test_tgx / rel
+                check(file.is_file() and token in file.read_text(encoding="utf-8"),
+                      f"Patched scratch clone missing expected result: {rel} :: {token}")
 
-        # Apply the ProgressComponent overlay exactly as the build workflow does.
-        for rel in (
-            "widget/ProgressComponent.java",
-            "widget/ProgressComponentView.java",
-        ):
-            src = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram" / rel
-            dst = TGX / "app/src/main/java/org/thunderdog/challegram" / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, dst)
+            main_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/ui/MainController.java").read_text(encoding="utf-8")
+            check(main_controller.count("private DotTimelineHomeOverlay dotTimelineHomeOverlay;") == 1,
+                  "MainController overlay field was injected more than once")
+            check(main_controller.count("public void setDotTimelineSelected (boolean selected)") == 1,
+                  "MainController Timeline selection method was injected more than once")
+            check(main_controller.count("private void ensureDotTimelineCurrentPageFocused ()") == 1,
+                  "MainController focus helper was injected more than once")
+            check("public void onAttachStateChanged (NavigationController navigation, boolean isAttached)" not in main_controller,
+                  "MainController must not override ViewController's final attach-state method")
 
-        expected = [
-            ("app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
-             "dot_baseline_msg_video_24"),
-            ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
-             "ColorId.fillingPressed"),
-            ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
-             "PorterDuffPaint.get(ColorId.icon)"),
-            ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
-             "final int inactiveColor = ColorUtils.color((int) (255f * editScaleFactor), Theme.getColor(ColorId.icon));"),
-            ("app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
-             "dot_baseline_camera_26"),
-            ("app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
-             "dot_baseline_send_schedule_24"),
-            ("app/src/main/java/org/thunderdog/challegram/widget/EmojiLayout.java",
-             "dot_baseline_emoji_24"),
-            ("app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
-             "dot_baseline_arrow_back_24"),
-            ("app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
-             "ticksColorId"),
-            ("app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
-             "getDotSoundOrFallback"),
-            ("app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationChannelGroup.java",
-             "dot_mech_notify"),
-            ("app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java",
-             "Screen.dp(1.5f)"),
-            ("app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
-             "dotTimelineHomeOverlay.destroy();"),
-        ]
-        for rel, token in expected:
-            file = TGX / rel
-            check(file.is_file() and token in file.read_text(encoding="utf-8"),
-                  f"Patched clone missing expected result: {rel} :: {token}")
+            send_button_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java").read_text(encoding="utf-8")
+            check("Theme.chatSendButtonColor()" not in send_button_source,
+                  "Legacy accent color remains in SendButton")
+            check("ColorId.fillingPressed" in send_button_source and "isPressed() ? 0.96f : 1f" in send_button_source,
+                  "Dot send surface or tactile press scale is missing")
 
-        send_button_source = (TGX / "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java").read_text(encoding="utf-8")
-        check("Theme.chatSendButtonColor()" not in send_button_source,
-              "Legacy accent color remains in SendButton")
-        check("ColorId.fillingPressed" in send_button_source and "isPressed() ? 0.96f : 1f" in send_button_source,
-              "Dot send surface or tactile press scale is missing")
-
-        drawable_dir = TGX / "app/src/main/res/drawable"
-        check((drawable_dir / "dot_baseline_send_24.xml").is_file(),
-              "Dot send drawable was not installed into clean clone")
-        check((drawable_dir / "deproko_baseline_check_double_24.xml").is_file(),
-              "Dot read receipt drawable was not installed into clean clone")
+            drawable_dir = test_tgx / "app/src/main/res/drawable"
+            check((drawable_dir / "dot_baseline_send_24.xml").is_file(),
+                  "Dot send drawable was not installed into isolated clone")
+            check((drawable_dir / "deproko_baseline_check_double_24.xml").is_file(),
+                  "Dot read receipt drawable was not installed into isolated clone")
     except (OSError, subprocess.CalledProcessError) as exc:
-        errors.append(f"Clean-clone patch execution failed: {exc}")
+        errors.append(f"Isolated patch execution failed: {exc}")
 
 # Parse every inline Python heredoc in build.yml before any future workflow run.
 inline_scripts = re.findall(
