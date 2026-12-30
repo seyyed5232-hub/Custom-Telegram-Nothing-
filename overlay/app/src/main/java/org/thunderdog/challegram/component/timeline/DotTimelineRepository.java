@@ -126,11 +126,6 @@ public final class DotTimelineRepository {
     });
   }
 
-  /**
-   * Marks the selected unread message read using TDLib's native per-chat read marker.
-   * hasOlderHistory must describe actual history before the oldest unread item; it is
-   * used only for the user-facing feedback classification.
-   */
   public interface MarkAllChannelsCallback {
     void onComplete(int chatsRead, int messagesRead, int failedChats);
   }
@@ -209,6 +204,11 @@ public final class DotTimelineRepository {
     });
   }
 
+  /**
+   * Marks the selected unread message read using TDLib's native per-chat read marker.
+   * hasOlderHistory must describe actual history before the oldest unread item; it is
+   * used only for the user-facing feedback classification.
+   */
   public void swipeRead(long chatId, long messageId,
                         DotTimelineSwipeReadExecutor.Callback callback) {
     if (callback == null) {
