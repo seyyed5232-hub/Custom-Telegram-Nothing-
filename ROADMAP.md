@@ -460,7 +460,7 @@
 
 ### آغاز پیاده‌سازی Timeline — منطق Swipe-Read — 2026-12-30
 
-- ترتیب محصولی تثبیت شد: پیام‌های جدیدتر بالاتر و پیام‌های قدیمی‌تر پایین‌تر نمایش داده می‌شوند.
+- ترتیب پیش‌فرض محصولی طبق تصمیم کاربر اصلاح شد: پیام‌های قدیمی‌تر بالاتر و پیام‌های جدیدتر پایین‌تر نمایش داده می‌شوند؛ امکان معکوس‌کردن ترتیب باید به‌عنوان تنظیم اختیاری حفظ شود.
 - به‌دلیل semantics خود تلگرام، Swipe-Read روی یک پیام، مرز خوانده‌شدن همان چت را تا شناسه همان پیام جلو می‌برد؛ بنابراین پیام‌های ناخوانده قدیمی‌تر همان چت نیز خوانده می‌شوند، اما پیام‌های جدیدتر باقی می‌مانند.
 - سه نتیجه بصری از هم تفکیک می‌شوند:
   1. `FIRST_MESSAGE_IN_CHAT`: هیچ پیام قدیمی‌تری در تاریخچه وجود ندارد.
@@ -470,7 +470,7 @@
 - کلاس مستقل `DotTimelineReadPlan` به overlay افزوده شد؛ این کلاس فقط شناسه‌های پیام‌های واقعاً ناخوانده ورودی را می‌پذیرد، کامل‌بودن بازه و تطابق تعداد با `TDLib unreadCount` را کنترل می‌کند، شناسه تکراری را رد می‌کند و پیش از ارسال فرمان خواندن، نتیجه و تعداد پیام‌های متأثر را محاسبه می‌کند. نه سناریوی واحد با `javac/java` اجرا و موفق شدند.
 - Workflow ساخت فقط این کلاس را به سورس pinned کپی می‌کند؛ Preflight نیز شش سناریوی واحد را اجرا می‌کند. این تغییر workflow هیچ trigger خودکاری اضافه نمی‌کند.
 - این مرحله هنوز به Controller/Adapter واقعی Timeline، فرمان TDLib و انیمیشن‌های UI متصل نشده است؛ بنابراین Swipe-Read در APK فعال نیست و این وضعیت نباید به‌عنوان قابلیت کامل‌شده گزارش شود.
-- مدل مستقل `DotTimelineSnapshot` افزوده شد: ورودی‌های پیام را با ترتیب قطعی جدیدبه‌قدیم (تاریخ نزولی، سپس شناسه پیام نزولی) مرتب می‌کند، کلید یکتای (chatId,messageId) را حفظ می‌کند و موارد Dismiss‌شده را از snapshot محلی کنار می‌گذارد؛ هیچ API خواندن یا viewport در این مدل وجود ندارد.
+- مدل مستقل `DotTimelineSnapshot` افزوده شد: ورودی‌های پیام را با ترتیب پیش‌فرض قدیم‌به‌جدید (تاریخ صعودی، سپس شناسه پیام صعودی) مرتب می‌کند، کلید یکتای (chatId,messageId) را حفظ می‌کند و موارد Dismiss‌شده را از snapshot محلی کنار می‌گذارد؛ هیچ API خواندن یا viewport در این مدل وجود ندارد.
 - بررسی ساختار ناوبری pinned نشان داد `MainController` خودش pager فولدرهای native را مدیریت می‌کند و هر صفحه را مستقیماً به `ChatsController` می‌سپارد. برای داشتن دو تب بیرونی «Timeline / All Chats» بدون شکستن فولدرها، راهکار درست یک لایه‌ی Home host است که Timeline مستقل و MainController فعلی (با فولدرهای دست‌نخورده) را به‌عنوان دو مقصد میزبانی کند؛ افزودن Timeline به لیست فعلی pager، معماری خواسته‌شده را درست پیاده نمی‌کند.
 - بنابراین مرحله‌ی بعد باید host و قرارداد جابه‌جایی tap-only را طراحی/پیاده کند؛ سپس TimelineController مستقل به آن متصل شود. تغییر مستقیم و گسترده‌ی MainController یا تبدیل فولدرها به تب‌های مصنوعی رد شد.
 - بررسی عمیق‌تر `MainActivity` در pinned TGX یک مانع مهم برای جایگزینی ساده‌ی root مشخص کرد: ساخت `MainController` فقط در startup نیست و در مسیرهای account switch، authorization recovery، restore stack، بازگشت از notification/deep-link و `initDefault` نیز انجام می‌شود. همچنین `shareIntent` ریشه را با `instanceof MainController` cast می‌کند و `openMainController` شناسه‌ی `controller_main` را مستقیماً بررسی می‌کند. پس host جدید باید این قراردادهای MainActivity را حفظ یا به‌صورت صریح و کامل سازگار کند؛ صرفاً جایگزین‌کردن `initMainController` کافی نیست.
@@ -528,7 +528,7 @@
 - فعلاً هیچ patch در `MainActivity` یا `MainController` انجام نشد؛ این مرحله فقط تعیین نقاط ادغام و ریسک‌های lifecycle بود. پیاده‌سازی host بعد از روشن‌شدن رفتار attach/detach و API هدر انجام می‌شود.
 
 ### ادامه‌ی Timeline — رابط مستقل و اتصال میزبان Home — 2026-12-30
-- `DotTimelineController.java` اضافه شد: صفحه‌ی مستقل مبتنی بر `ViewController` و `RecyclerView`، نمایش newest-first، عنوان گفتگو و پیش‌نمایش متن/نوع رسانه، لمس برای بازکردن همان پیام از مسیر native `TdlibUi.openMessage` و long-press با `BaseView` بومی و آستانه‌ی 350ms. این صفحه هیچ viewport خواندن TGX را attach نمی‌کند و خودش `ViewMessages` فراخوانی نمی‌کند.
+- `DotTimelineController.java` اضافه شد: صفحه‌ی مستقل مبتنی بر `ViewController` و `RecyclerView`، نمایش oldest-first (پیام‌های قدیمی‌تر بالا و جدیدتر پایین)، عنوان گفتگو و پیش‌نمایش متن/نوع رسانه، لمس برای بازکردن همان پیام از مسیر native `TdlibUi.openMessage` و long-press با `BaseView` بومی و آستانه‌ی 350ms. این صفحه هیچ viewport خواندن TGX را attach نمی‌کند و خودش `ViewMessages` فراخوانی نمی‌کند.
 - gestureهای پیام در `RecyclerView.OnItemTouchListener` پیاده‌سازی شدند: swipe چپ = Swipe-Read و swipe راست = Dismiss. فقط پس از عبور از horizontal touch slop، gesture افقی intercept می‌شود؛ حرکت عمودی برای اسکرول آزاد است. ناحیه‌ی 24dp لبه‌ی Drawer با توجه به RTL از swipe پیام مستثنا شده است.
 - `DotTimelineHomeOverlay.java` اضافه شد: دو تب مستقل و فقط لمسی Timeline / All Chats. تب All Chats همان MainController و pager پوشه‌های اصلی TGX را نگه می‌دارد. تب Timeline محتوای native MainController و compose را پنهان می‌کند و header بومی را موقتاً جایگزین می‌کند.
 - `scripts/apply_patches.py` اکنون MainController را در سورس pinned TGX گسترش می‌دهد: overlay را نصب می‌کند، lifecycle اتصال صفحه‌های native را هنگام نمایش Timeline موقتاً detach می‌کند تا viewport چت‌های زیرین read نشوند، هنگام بازگشت به All Chats وضعیت قبلی را بازمی‌گرداند، و Drawer را در Timeline فقط از لبه‌ی مناسب RTL می‌پذیرد. destroy میزبان نیز Repository صفحه Timeline را می‌بندد. مسیر focus صفحه‌ی جاری نیز بعد از re-attach صریحاً بازیابی می‌شود؛ بدون این مرحله، detach/attach می‌توانست صفحه‌ی پوشه‌ی اصلی را به حالت غیرمتمرکز برگرداند.
