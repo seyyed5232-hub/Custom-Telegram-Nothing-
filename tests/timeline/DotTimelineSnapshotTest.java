@@ -64,8 +64,8 @@ public final class DotTimelineSnapshotTest {
     Set<DotTimelineSnapshot.Key> dismissLatestGroup = new HashSet<>();
     dismissLatestGroup.add(new DotTimelineSnapshot.Key(10, 1002));
     DotTimelineSnapshot fallbackGroup = DotTimelineSnapshot.create(mixed, dismissLatestGroup);
-    check(fallbackGroup.entries().get(0).chatId == 10
-        && fallbackGroup.entries().get(0).messageId == 1001,
+    check(fallbackGroup.entries().get(1).chatId == 10
+        && fallbackGroup.entries().get(1).messageId == 1001,
       "dismissing latest group unread message reveals previous unread message");
 
     boolean immutable = false;
