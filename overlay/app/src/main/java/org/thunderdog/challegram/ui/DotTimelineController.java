@@ -68,6 +68,9 @@ public final class DotTimelineController extends ViewController<Void> {
   private AvatarView newMessagesAvatar;
   private View newMessagesIndicatorContainer;
   private TextView scrollToTopButton;
+  private View allReadButton;
+  private TextView allReadLabel;
+  private boolean markAllReadInProgress;
   private final Set<String> knownEntryKeys = new HashSet<>();
   private boolean initialSnapshotReceived;
   private boolean initialPositionApplied;
@@ -199,6 +202,38 @@ public final class DotTimelineController extends ViewController<Void> {
     indicatorParams.setMargins(dp(16), dp(8), dp(16), dp(88));
     content.addView(indicatorContent, indicatorParams);
 
+    LinearLayout allReadControl = new LinearLayout(context);
+    allReadControl.setOrientation(LinearLayout.HORIZONTAL);
+    allReadControl.setGravity(Gravity.CENTER);
+    allReadControl.setPadding(dp(18), dp(10), dp(18), dp(10));
+    allReadControl.setBackground(createFloatingControlBackground(true));
+    allReadControl.setElevation(dp(8));
+    View allReadDot = new View(context);
+    GradientDrawable dotBackground = new GradientDrawable();
+    dotBackground.setShape(GradientDrawable.OVAL);
+    dotBackground.setColor(COLOR_PRIMARY);
+    allReadDot.setBackground(dotBackground);
+    allReadControl.addView(allReadDot, new LinearLayout.LayoutParams(dp(6), dp(6)));
+    allReadLabel = new TextView(context);
+    allReadLabel.setText("All Read");
+    allReadLabel.setTextColor(COLOR_PRIMARY);
+    allReadLabel.setTextSize(13f);
+    allReadLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    allReadLabel.setLetterSpacing(0.035f);
+    allReadLabel.setPadding(dp(9), 0, 0, 0);
+    allReadControl.addView(allReadLabel);
+    allReadButton = allReadControl;
+    FrameLayout.LayoutParams allReadParams = new FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+    allReadParams.setMargins(dp(16), dp(8), dp(16), dp(88));
+    content.addView(allReadControl, allReadParams);
+    allReadControl.setVisibility(View.GONE);
+    allReadControl.setAlpha(0f);
+    allReadControl.setScaleX(0.94f);
+    allReadControl.setScaleY(0.94f);
+    allReadControl.setOnClickListener(v -> performMarkAllChannelsRead());
+
     indicatorContent.setOnClickListener(v -> {
       if (pendingNewMessageCount > 0) {
         if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
@@ -216,6 +251,7 @@ public final class DotTimelineController extends ViewController<Void> {
         super.onScrolled(rv, dx, dy);
         if (isAtTimelineBottom()) clearNewMessagesIndicator();
         updateScrollToTopButton();
+        updateAllReadButton();
       }
     });
     recyclerView.addOnItemTouchListener(new SwipeListener());
@@ -297,6 +333,8 @@ public final class DotTimelineController extends ViewController<Void> {
     newMessagesAvatar = null;
     newMessagesIndicatorContainer = null;
     scrollToTopButton = null;
+    allReadButton = null;
+    allReadLabel = null;
     knownEntryKeys.clear();
     super.destroy();
   }
@@ -393,6 +431,7 @@ public final class DotTimelineController extends ViewController<Void> {
         }
       });
     }
+    updateAllReadButton();
     if (addedCount > 0) {
       pendingNewMessageCount += addedCount;
       if (newestAddedChatId != 0L && newMessagesAvatar != null) {
@@ -428,6 +467,67 @@ public final class DotTimelineController extends ViewController<Void> {
     RecyclerView.LayoutManager manager = recyclerView.getLayoutManager();
     if (!(manager instanceof LinearLayoutManager)) return false;
     return ((LinearLayoutManager) manager).findLastVisibleItemPosition() >= adapter.getItemCount() - 1;
+  }
+
+  private void updateAllReadButton() {
+    if (allReadButton == null || adapter == null) return;
+    boolean hasChannelMessages = false;
+    for (int i = 0; i < adapter.getItemCount(); i++) {
+      DotTimelineSnapshot.Entry entry = adapter.getEntry(i);
+      if (entry != null && entry.priority == 2) {
+        hasChannelMessages = true;
+        break;
+      }
+    }
+    boolean shouldShow = isAtTimelineBottom() && hasChannelMessages;
+    if (markAllReadInProgress) shouldShow = true;
+    if (shouldShow) {
+      allReadButton.setVisibility(View.VISIBLE);
+      newMessagesIndicatorContainer.setVisibility(View.GONE);
+      allReadButton.animate().cancel();
+      allReadButton.animate().alpha(1f).scaleX(1f).scaleY(1f)
+          .setDuration(220L).start();
+    } else {
+      if (allReadButton.getVisibility() != View.VISIBLE) {
+        newMessagesIndicatorContainer.setVisibility(View.VISIBLE);
+        return;
+      }
+      allReadButton.animate().cancel();
+      allReadButton.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f)
+          .setDuration(170L).withEndAction(() -> {
+            if (allReadButton == null) return;
+            allReadButton.setVisibility(View.GONE);
+            newMessagesIndicatorContainer.setVisibility(View.VISIBLE);
+          }).start();
+    }
+  }
+
+  private void performMarkAllChannelsRead() {
+    if (markAllReadInProgress || repository == null || allReadButton == null) return;
+    markAllReadInProgress = true;
+    allReadLabel.setText("Marking Read…");
+    allReadButton.animate().cancel();
+    allReadButton.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90L)
+        .withEndAction(() -> {
+          if (allReadButton != null) {
+            allReadButton.animate().scaleX(1f).scaleY(1f).setDuration(120L).start();
+          }
+        }).start();
+    repository.markAllChannelMessagesRead((chatsRead, messagesRead, failedChats) ->
+        context().runOnUiThread(() -> {
+          if (isDestroyed() || allReadButton == null) return;
+          markAllReadInProgress = false;
+          allReadLabel.setText("All Read");
+          updateAllReadButton();
+          if (messagesRead > 0) {
+            Toast.makeText(context(), messagesRead + " channel messages marked as read",
+                Toast.LENGTH_SHORT).show();
+          } else if (failedChats > 0) {
+            Toast.makeText(context(), "Some channel messages could not be marked as read",
+                Toast.LENGTH_SHORT).show();
+          }
+          if (failedChats > 0 && repository != null) repository.refresh();
+        }));
   }
 
   private void updateNewMessagesIndicator() {
