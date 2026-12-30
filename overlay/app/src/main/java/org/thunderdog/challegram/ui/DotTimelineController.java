@@ -197,7 +197,7 @@ public final class DotTimelineController extends ViewController<Void> {
           || repositoryGeneration != generation) {
         return;
       }
-      applySnapshot(snapshot.entries());
+      applySnapshot(snapshot.entries(), complete);
       emptyView.setVisibility(snapshot.isEmpty() ? View.VISIBLE : View.GONE);
       if (!complete && snapshot.isEmpty()) {
         emptyView.setText("در حال دریافت پیام‌های ناخوانده…");
@@ -238,7 +238,7 @@ public final class DotTimelineController extends ViewController<Void> {
     return Math.round(value * context().getResources().getDisplayMetrics().density);
   }
 
-  private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries) {
+  private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, boolean complete) {
     if (nextEntries == null) nextEntries = Collections.emptyList();
     boolean firstSnapshot = !initialSnapshotReceived;
     boolean wasAtBottom = isAtTimelineBottom();
@@ -247,9 +247,9 @@ public final class DotTimelineController extends ViewController<Void> {
       String key = entry.chatId + ":" + entry.messageId;
       if (knownEntryKeys.add(key) && !firstSnapshot) addedCount++;
     }
-    if (firstSnapshot && !nextEntries.isEmpty()) initialSnapshotReceived = true;
+    if (firstSnapshot && complete) initialSnapshotReceived = true;
     adapter.setEntries(nextEntries);
-    if (firstSnapshot && !nextEntries.isEmpty() && startAtTopOnNextSnapshot) {
+    if (firstSnapshot && complete && !nextEntries.isEmpty() && startAtTopOnNextSnapshot) {
       recyclerView.post(() -> {
         if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
           recyclerView.scrollToPosition(0);
@@ -257,6 +257,9 @@ public final class DotTimelineController extends ViewController<Void> {
         startAtTopOnNextSnapshot = false;
       });
       return;
+    }
+    if (firstSnapshot && complete && nextEntries.isEmpty()) {
+      startAtTopOnNextSnapshot = false;
     }
     if (addedCount > 0) {
       if (wasAtBottom) {
