@@ -2,6 +2,10 @@
 """Install the approved Telegram Dot WAV family when all three files are present."""
 from pathlib import Path
 import shutil
+import math
+import struct
+import wave
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 TGX = Path.cwd()
@@ -11,14 +15,37 @@ ASSETS = {
     "dot-mech-notify.wav": "dot_mech_notify.wav",
 }
 
+# Generate the approved temporary mechanical family when binary assets are absent.
+# Short, deterministic, band-limited clicks; no external samples or network.
 source_dir = ROOT / "assets/sounds"
-missing = [name for name in ASSETS if not (source_dir / name).is_file()]
-if missing:
-    print("WARNING: approved Dot WAV family is incomplete; keeping Telegram X fallback sounds.")
-    for name in missing:
-        print(f" - missing {name}")
-    raise SystemExit(0)
-
+temporary = None
+if not all((source_dir / name).is_file() for name in ASSETS):
+    temporary = tempfile.TemporaryDirectory()
+    source_dir = Path(temporary.name)
+    rate = 44100
+    patterns = {
+        "dot-mech-send.wav": [(0.000, 820, 0.045), (0.035, 1180, 0.055)],
+        "dot-mech-receive.wav": [(0.000, 1080, 0.045), (0.045, 760, 0.065)],
+        "dot-mech-notify.wav": [(0.000, 720, 0.055), (0.075, 980, 0.060), (0.150, 1240, 0.075)],
+    }
+    for name, pulses in patterns.items():
+        duration = max(start + length for start, _, length in pulses) + 0.025
+        frames = bytearray()
+        for i in range(int(duration * rate)):
+            t = i / rate
+            value = 0.0
+            for start, frequency, length in pulses:
+                u = t - start
+                if 0 <= u < length:
+                    envelope = min(1.0, u / 0.002) * math.exp(-5.5 * u / length) * min(1.0, (length-u)/0.008)
+                    value += 0.42 * envelope * (math.sin(2*math.pi*frequency*u) + 0.22*math.sin(2*math.pi*frequency*2.7*u))
+            frames.extend(struct.pack("<h", int(max(-1.0, min(1.0, value)) * 32767)))
+        with wave.open(str(source_dir / name), "wb") as out:
+            out.setnchannels(1)
+            out.setsampwidth(2)
+            out.setframerate(rate)
+            out.writeframes(frames)
+    print("Generated temporary mechanical Dot WAV family.")
 destination = TGX / "app/src/main/res/raw"
 destination.mkdir(parents=True, exist_ok=True)
 for source_name, target_name in ASSETS.items():
