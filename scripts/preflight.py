@@ -97,6 +97,14 @@ check("hiddenChatIds.contains(chat.id)" in repository_source
       "Repository must filter excluded chats and update the active account immediately")
 for token in ("more_btn_dotLineToggle", "Delete from DotLine", "Add to DotLine",
               "toggleDotLineExclusion", "DotTimelineRepository.setChatDismissedForAccount"):
+    check("tdlib.accountId()" in patch_engine_source and "tdlib.id()" not in patch_engine_source,
+          "Profile menu must use the pinned Telegram X accountId() API")
+check("repository.tdlib.accountId() == accountId" in repository_source
+      and "repository.tdlib.id()" not in repository_source,
+      "Active Timeline repositories must match the correct Telegram account API")
+check("case Mode.SUPERGROUP:\\n      case Mode.CHANNEL:\\n      case Mode.GROUP:" in patch_engine_source,
+      "Profile menu patch must target the pinned group/channel switch order")
+
     check(token in patch_engine_source, f"Profile menu integration patch missing: {token}")
 
 # All user-facing DotLine copy must be English, and the section divider must stay subtle.
