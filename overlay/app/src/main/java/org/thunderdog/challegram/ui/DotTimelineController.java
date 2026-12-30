@@ -104,8 +104,10 @@ public final class DotTimelineController extends ViewController<Void> {
     TextView title = new TextView(context);
     title.setText("DotLine");
     title.setTextColor(COLOR_PRIMARY);
-    title.setTextSize(22f);
-    title.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
+    title.setTextSize(25f);
+    // Android ships Roboto Condensed as a free, offline-ready system family;
+    // its compact industrial proportions are a practical DIN-like display fit.
+    title.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
     title.setGravity(Gravity.LEFT);
     title.setIncludeFontPadding(false);
     title.setLetterSpacing(0.015f);
