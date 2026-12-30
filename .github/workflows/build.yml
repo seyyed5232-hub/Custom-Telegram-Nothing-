@@ -562,7 +562,7 @@ jobs:
           EXPECTED_VERSION_CODE="$((1785 + ${GITHUB_RUN_NUMBER}))"
           echo "$PACKAGE_LINE" | grep -F "name='org.telegramx.nothing'" >/dev/null
           echo "$PACKAGE_LINE" | grep -F "versionCode='${EXPECTED_VERSION_CODE}'" >/dev/null
-          echo "$PACKAGE_LINE" | grep -F "versionName='0.28.3.${EXPECTED_VERSION_CODE}'" >/dev/null
+          echo "$PACKAGE_LINE" | grep -E "versionName='0\\.28\\.3\\.${EXPECTED_VERSION_CODE}(-[^\']*)?'" >/dev/null
           grep -q "^sdkVersion:" "$RUNNER_TEMP/apk-badging.txt"
           grep -q "^targetSdkVersion:" "$RUNNER_TEMP/apk-badging.txt"
           unzip -Z1 "$APK_PATH" > "$RUNNER_TEMP/apk-entries.txt"
