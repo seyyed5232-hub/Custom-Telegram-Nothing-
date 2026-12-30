@@ -219,6 +219,7 @@ check("Timeline" in home_overlay_source and "All Chats" in home_overlay_source
 check("host.getCustomHeaderCell()" in home_overlay_source
       and "timelineController.getValue()" in home_overlay_source,
       "Timeline home overlay must host the independent screen and manage native header visibility")
+timeline_controller_source = timeline_controller.read_text(encoding="utf-8") if timeline_controller.is_file() else ""
 patch_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
 check("if (dotTimelineReadOnlyRendering) return;" in patch_source
       and "if (manager == null) return controller.makeGuessAboutHeight();" in patch_source,
@@ -226,7 +227,7 @@ check("if (dotTimelineReadOnlyRendering) return;" in patch_source
 check("if (dx > 0f) {\n              performSwipeRead(swiped, entry);" in timeline_controller_source
       and "performDismiss(swiped, entry);" in timeline_controller_source,
       "Timeline right swipe must perform native Swipe-Read, not local Dismiss")
-check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries)" in timeline_controller_source
+check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, boolean complete)" in timeline_controller_source
       and "recyclerView.scrollToPosition(0);" in timeline_controller_source
       and "↑  " in timeline_controller_source
       and "smoothScrollToPosition(adapter.getItemCount() - 1)" in timeline_controller_source,
