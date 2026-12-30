@@ -308,7 +308,10 @@ public final class DotTimelineController extends ViewController<Void> {
       if (chat == null) {
         chat = tdlib.chatStrict(entry.chatId);
       }
-      if (chat == null) return;
+      if (chat == null) {
+        holder.row.clear();
+        return;
+      }
 
       int availableWidth = recyclerView != null
           ? recyclerView.getWidth() - recyclerView.getPaddingLeft() - recyclerView.getPaddingRight()
