@@ -15,14 +15,13 @@ import androidx.annotation.Nullable;
 import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.component.chat.MessageView;
 import org.thunderdog.challegram.component.chat.MessageViewGroup;
+import org.thunderdog.challegram.component.chat.MessagesHolder;
 import org.thunderdog.challegram.component.chat.MessagesManager;
 import org.thunderdog.challegram.data.TGMessage;
 import org.thunderdog.challegram.navigation.ViewController;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.tool.Screen;
-import org.thunderdog.challegram.ui.ListItem;
 import org.thunderdog.challegram.ui.MessagesController;
-import org.thunderdog.challegram.ui.SettingHolder;
 import org.thunderdog.challegram.widget.BaseView;
 
 import tgx.td.MessageId;
@@ -166,14 +165,18 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
   }
 
   private void createNativeMessageView(TGMessage message, boolean needsGroup) {
-    MessageView messageView = SettingHolder.createMessageView(
-        getContext(), ListItem.TYPE_MESSAGE_COMPLEX_MEDIA, renderManager, themeProvider);
+    int viewType = needsGroup
+        ? MessagesHolder.TYPE_MESSAGE_VIEW_GROUP + MessagesHolder.TYPE_MESSAGE_COMPLEX_MEDIA
+        : MessagesHolder.TYPE_MESSAGE_COMPLEX_MEDIA;
+    MessagesHolder nativeHolder = MessagesHolder.create(
+        getContext(), renderManager, viewType, themeProvider);
+    View nativeView = nativeHolder.itemView;
     if (needsGroup) {
-      MessageViewGroup group = new MessageViewGroup(getContext());
-      group.initWithView(messageView, renderManager, themeProvider);
+      MessageViewGroup group = (MessageViewGroup) nativeView;
       group.setMessage(message);
       nativeMessageView = group;
     } else {
+      MessageView messageView = (MessageView) nativeView;
       messageView.setMessage(message);
       nativeMessageView = messageView;
     }
