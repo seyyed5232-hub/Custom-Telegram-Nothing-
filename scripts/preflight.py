@@ -187,8 +187,8 @@ if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline
         errors.append(f"Dot Timeline core test failed: {exc}")
 check("if: github.event_name == 'workflow_dispatch'" in build
       and "if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'" not in build
-      and re.search(r"(?m)^  workflow_dispatch:\\s*$", build) is not None
-      and re.search(r"(?m)^  push:\\s*$", build) is None,
+      and re.search(r"(?m)^  workflow_dispatch:\s*$", build) is not None
+      and re.search(r"(?m)^  push:\s*$", build) is None,
       "APK build must be manual-only; push-triggered APK builds are forbidden")
 check("Run Timeline source and core preflight before build" in build
       and "python3 -m py_compile scripts/apply_patches.py scripts/preflight.py" in build
