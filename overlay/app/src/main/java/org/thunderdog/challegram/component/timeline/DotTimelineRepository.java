@@ -293,6 +293,7 @@ public final class DotTimelineRepository {
         olderHistoryByChat.remove(chat.id);
 
         final boolean groupChat = isGroupChat(chat);
+        final int timelinePriority = getTimelinePriority(chat);
         historyLoader.load(chat, signal, (chatId, messages, historyComplete, hasOlderHistory, failure) -> {
           Long currentToken = requestTokens.get(chatId);
           if (!active || currentToken == null || currentToken != token) {
@@ -303,7 +304,8 @@ public final class DotTimelineRepository {
           if (historyComplete) {
             ArrayList<DotTimelineSnapshot.Entry> entries = new ArrayList<>(messages.size());
             for (TdApi.Message message : messages) {
-              entries.add(new DotTimelineSnapshot.Entry(chatId, message.id, message.date, message, groupChat));
+              entries.add(new DotTimelineSnapshot.Entry(
+                  chatId, message.id, message.date, message, groupChat, timelinePriority));
             }
             messagesByChat.put(chatId, entries);
             olderHistoryByChat.put(chatId, hasOlderHistory);
@@ -338,6 +340,17 @@ public final class DotTimelineRepository {
       }
     }
     publish();
+  }
+
+  private static int getTimelinePriority(TdApi.Chat chat) {
+    if (chat == null || chat.type == null) return 2;
+    int type = chat.type.getConstructor();
+    if (type == TdApi.ChatTypePrivate.CONSTRUCTOR
+        || type == TdApi.ChatTypeSecret.CONSTRUCTOR) {
+      return 0;
+    }
+    if (isGroupChat(chat)) return 1;
+    return 2;
   }
 
   private static boolean isGroupChat(TdApi.Chat chat) {
