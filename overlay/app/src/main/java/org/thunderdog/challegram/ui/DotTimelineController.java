@@ -52,14 +52,13 @@ import java.util.Set;
 
 /**
  * Independent read-only Timeline screen. It intentionally has no chat viewport
- * or automatic read tracking; only an explicit right swipe can invoke Swipe-Read.
+ * or automatic read tracking; only an explicit left swipe can invoke Swipe-Read.
  */
 public final class DotTimelineController extends ViewController<Void> {
   private static final int COLOR_BACKGROUND = Color.BLACK;
   private static final int COLOR_CARD = 0xff191919;
   private static final int COLOR_PRIMARY = 0xfff2f2f2;
   private static final int COLOR_SECONDARY = 0xff929292;
-  private static final int COLOR_ACCENT = 0xffd9ff43;
 
   private DotTimelineRepository repository;
   private RecyclerView recyclerView;
@@ -206,7 +205,7 @@ public final class DotTimelineController extends ViewController<Void> {
     initialPositionApplied = false;
     knownEntryKeys.clear();
     pendingNewMessageCount = 0;
-    if (newMessagesIndicator != null) newMessagesIndicator.setVisibility(View.GONE);
+    if (newMessagesIndicatorContainer != null) newMessagesIndicatorContainer.setVisibility(View.GONE);
     repositoryStarted = true;
     final long generation = ++repositoryGeneration;
     repository = new DotTimelineRepository(tdlib,
