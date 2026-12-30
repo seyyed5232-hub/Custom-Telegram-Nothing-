@@ -8,6 +8,7 @@ import org.thunderdog.challegram.telegram.Tdlib;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,8 @@ public final class DotTimelineRepository {
   public interface Listener {
     void onSnapshot(DotTimelineSnapshot snapshot, boolean complete, Set<Long> incompleteChatIds);
   }
+
+  private static final Set<DotTimelineRepository> INSTANCES = Collections.newSetFromMap(new IdentityHashMap<DotTimelineRepository, Boolean>());
 
   private static final class ChatVersion {
     final int unreadCount;
@@ -63,6 +66,7 @@ public final class DotTimelineRepository {
   private final Set<Long> pendingChatIds = new HashSet<>();
   private final Set<Long> incompleteChatIds = new HashSet<>();
   private final Set<DotTimelineSnapshot.Key> dismissed = new HashSet<>();
+  private final Set<Long> hiddenChatIds = new HashSet<>();
 
   private Listener listener;
   private boolean active;
@@ -84,6 +88,7 @@ public final class DotTimelineRepository {
     this.dismissStore = dismissStore;
     if (dismissStore != null) {
       dismissed.addAll(dismissStore.load());
+      hiddenChatIds.addAll(dismissStore.loadHiddenChats());
     }
   }
 
@@ -94,6 +99,7 @@ public final class DotTimelineRepository {
     tdlib.runOnTdlibThread(() -> {
       closeOnTdlibThread();
       active = true;
+      synchronized (INSTANCES) { INSTANCES.add(this); }
       this.listener = listener;
       chatCollector.start(new DotTimelineChatCollector.Listener() {
         @Override
@@ -106,6 +112,28 @@ public final class DotTimelineRepository {
           removeChatFromTimeline(chatId);
         }
       });
+    });
+  }
+
+  public static void setChatDismissedForAccount(int accountId, long chatId, boolean dismissed) {
+    ArrayList<DotTimelineRepository> targets;
+    synchronized (INSTANCES) { targets = new ArrayList<>(INSTANCES); }
+    for (DotTimelineRepository repository : targets) {
+      if (repository.tdlib.id() == accountId) repository.setChatDismissed(chatId, dismissed);
+    }
+  }
+
+  public void setChatDismissed(long chatId, boolean hide) {
+    if (chatId == 0L) return;
+    tdlib.runOnTdlibThread(() -> {
+      if (dismissStore != null) dismissStore.setChatHidden(chatId, hide);
+      if (hide) {
+        hiddenChatIds.add(chatId);
+        removeChatFromTimeline(chatId);
+      } else {
+        hiddenChatIds.remove(chatId);
+        refresh();
+      }
     });
   }
 
@@ -281,6 +309,7 @@ public final class DotTimelineRepository {
 
   private void closeOnTdlibThread() {
     active = false;
+    synchronized (INSTANCES) { INSTANCES.remove(this); }
     chatCollector.close();
     requestTokens.clear();
     for (CancellationSignal signal : requestSignals.values()) {
@@ -333,7 +362,7 @@ public final class DotTimelineRepository {
       if (currentChat != null) {
         chat = currentChat;
       }
-      if (chat.unreadCount <= 0) {
+      if (hiddenChatIds.contains(chat.id) || chat.unreadCount <= 0) {
         continue;
       }
       present.add(chat.id);
