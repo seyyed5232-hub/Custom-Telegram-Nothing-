@@ -28,6 +28,7 @@ import org.thunderdog.challegram.mediaview.MediaViewController;
 import org.thunderdog.challegram.mediaview.data.MediaItem;
 import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.telegram.Tdlib;
+import org.thunderdog.challegram.widget.AvatarView;
 import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.widget.BaseView;
 import org.thunderdog.challegram.widget.ImageReceiverView;
@@ -65,6 +66,10 @@ public final class DotTimelineController extends ViewController<Void> {
   private TimelineAdapter adapter;
   private TextView emptyView;
   private TextView newMessagesIndicator;
+  private AvatarView newMessagesAvatar;
+  private View newMessagesIndicatorContainer;
+  private long pendingNewMessageChatId;
+  private int pendingNewMessageDate;
   private final Set<String> knownEntryKeys = new HashSet<>();
   private boolean initialSnapshotReceived;
   private boolean initialPositionApplied;
@@ -117,25 +122,38 @@ public final class DotTimelineController extends ViewController<Void> {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     emptyView.setVisibility(View.VISIBLE);
 
+    LinearLayout indicatorContent = new LinearLayout(context);
+    indicatorContent.setOrientation(LinearLayout.HORIZONTAL);
+    indicatorContent.setGravity(Gravity.CENTER_VERTICAL);
+    indicatorContent.setPadding(dp(12), dp(8), dp(16), dp(8));
+    GradientDrawable indicatorBackground = new GradientDrawable();
+    indicatorBackground.setColor(0xff1b1b1b);
+    indicatorBackground.setCornerRadius(dp(24));
+    indicatorBackground.setStroke(dp(1), 0x66777777);
+    indicatorContent.setBackground(indicatorBackground);
+    indicatorContent.setElevation(dp(8));
+
+    newMessagesAvatar = new AvatarView(context);
+    newMessagesAvatar.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
+    indicatorContent.addView(newMessagesAvatar);
+
     newMessagesIndicator = new TextView(context);
-    newMessagesIndicator.setTextColor(COLOR_ACCENT);
+    newMessagesIndicator.setTextColor(COLOR_PRIMARY);
     newMessagesIndicator.setTextSize(13f);
     newMessagesIndicator.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-    newMessagesIndicator.setGravity(Gravity.CENTER);
-    newMessagesIndicator.setPadding(dp(16), dp(10), dp(16), dp(10));
-    GradientDrawable indicatorBackground = new GradientDrawable();
-    indicatorBackground.setColor(0xff191919);
-    indicatorBackground.setCornerRadius(dp(22));
-    indicatorBackground.setStroke(dp(1), 0x99d9ff43);
-    newMessagesIndicator.setBackground(indicatorBackground);
-    newMessagesIndicator.setElevation(dp(8));
-    newMessagesIndicator.setVisibility(View.GONE);
+    newMessagesIndicator.setGravity(Gravity.CENTER_VERTICAL);
+    newMessagesIndicator.setPadding(dp(10), 0, 0, 0);
+    indicatorContent.addView(newMessagesIndicator, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    newMessagesIndicatorContainer = indicatorContent;
+    indicatorContent.setVisibility(View.GONE);
     FrameLayout.LayoutParams indicatorParams = new FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         Gravity.BOTTOM | Gravity.END);
     indicatorParams.setMargins(dp(16), dp(8), dp(16), dp(16));
-    content.addView(newMessagesIndicator, indicatorParams);
-    newMessagesIndicator.setOnClickListener(v -> {
+    content.addView(indicatorContent, indicatorParams);
+    indicatorContent.setOnClickListener(v -> {
       if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
         recyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
       }
@@ -173,7 +191,9 @@ public final class DotTimelineController extends ViewController<Void> {
       initialPositionApplied = false;
       startAtTopOnNextSnapshot = false;
       pendingNewMessageCount = 0;
-      if (newMessagesIndicator != null) newMessagesIndicator.setVisibility(View.GONE);
+      if (newMessagesIndicatorContainer != null) newMessagesIndicatorContainer.setVisibility(View.GONE);
+      pendingNewMessageChatId = 0L;
+      pendingNewMessageDate = 0;
       emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
       emptyView.setVisibility(View.VISIBLE);
       return;
@@ -233,6 +253,9 @@ public final class DotTimelineController extends ViewController<Void> {
     adapter = null;
     emptyView = null;
     newMessagesIndicator = null;
+    if (newMessagesAvatar != null) newMessagesAvatar.performDestroy();
+    newMessagesAvatar = null;
+    newMessagesIndicatorContainer = null;
     knownEntryKeys.clear();
     super.destroy();
   }
@@ -246,9 +269,17 @@ public final class DotTimelineController extends ViewController<Void> {
     boolean firstSnapshot = !initialSnapshotReceived;
     boolean wasAtBottom = isAtTimelineBottom();
     int addedCount = 0;
+    long newestAddedChatId = 0L;
+    int newestAddedDate = Integer.MIN_VALUE;
     for (DotTimelineSnapshot.Entry entry : nextEntries) {
       String key = entry.chatId + ":" + entry.messageId;
-      if (knownEntryKeys.add(key) && !firstSnapshot) addedCount++;
+      if (knownEntryKeys.add(key) && !firstSnapshot) {
+        addedCount++;
+        if (entry.date >= newestAddedDate) {
+          newestAddedDate = entry.date;
+          newestAddedChatId = entry.chatId;
+        }
+      }
     }
     if (firstSnapshot && complete) initialSnapshotReceived = true;
     adapter.setEntries(nextEntries);
@@ -274,6 +305,11 @@ public final class DotTimelineController extends ViewController<Void> {
         });
       } else {
         pendingNewMessageCount += addedCount;
+        if (newestAddedChatId != 0L && newMessagesAvatar != null) {
+          pendingNewMessageChatId = newestAddedChatId;
+          pendingNewMessageDate = newestAddedDate;
+          newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));
+        }
         updateNewMessagesIndicator();
       }
     }
@@ -287,19 +323,21 @@ public final class DotTimelineController extends ViewController<Void> {
   }
 
   private void updateNewMessagesIndicator() {
-    if (newMessagesIndicator == null) return;
+    if (newMessagesIndicator == null || newMessagesIndicatorContainer == null) return;
     if (pendingNewMessageCount <= 0 || isAtTimelineBottom()) {
-      newMessagesIndicator.setVisibility(View.GONE);
+      newMessagesIndicatorContainer.setVisibility(View.GONE);
       if (isAtTimelineBottom()) pendingNewMessageCount = 0;
       return;
     }
     newMessagesIndicator.setText("↑  " + pendingNewMessageCount + " پیام جدید");
-    newMessagesIndicator.setVisibility(View.VISIBLE);
+    newMessagesIndicatorContainer.setVisibility(View.VISIBLE);
   }
 
   private void clearNewMessagesIndicator() {
     pendingNewMessageCount = 0;
-    if (newMessagesIndicator != null) newMessagesIndicator.setVisibility(View.GONE);
+    pendingNewMessageChatId = 0L;
+    pendingNewMessageDate = 0;
+    if (newMessagesIndicatorContainer != null) newMessagesIndicatorContainer.setVisibility(View.GONE);
   }
 
   private final class TimelineAdapter extends RecyclerView.Adapter<TimelineHolder> {
@@ -538,9 +576,9 @@ public final class DotTimelineController extends ViewController<Void> {
           DotTimelineSnapshot.Entry entry = adapter != null ? adapter.getEntry(position) : null;
           if (entry != null) {
             if (dx > 0f) {
-              performSwipeRead(swiped, entry);
-            } else {
               performDismiss(swiped, entry);
+            } else {
+              performSwipeRead(swiped, entry);
             }
             return;
           }
