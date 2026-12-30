@@ -1,5 +1,5 @@
 # Timeline crash-guard validation and Telegram Dot APK build.
-# The job must pass the complete source/core preflight before Gradle is allowed to run.
+# Preflight asserts right-swipe Dismiss and left-swipe native Swipe-Read before Gradle.
 name: Build Telegram Dot APK
 
 concurrency:
