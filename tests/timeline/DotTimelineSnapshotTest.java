@@ -26,17 +26,17 @@ public final class DotTimelineSnapshotTest {
 
     DotTimelineSnapshot sorted = DotTimelineSnapshot.create(source, Collections.<DotTimelineSnapshot.Key>emptySet());
     check(sorted.size() == 3, "duplicate message key must be collapsed");
-    check(sorted.entries().get(0).chatId == 2 && sorted.entries().get(0).messageId == 201,
-      "newest date must appear first");
+    check(sorted.entries().get(0).chatId == 1 && sorted.entries().get(0).messageId == 101,
+      "oldest date must appear first");
     check(sorted.entries().get(1).chatId == 1 && sorted.entries().get(1).messageId == 102,
-      "same-date messages must use descending message id");
-    check(sorted.entries().get(2).messageId == 101, "oldest message must appear last");
+      "same-date messages must use ascending message id");
+    check(sorted.entries().get(2).chatId == 2 && sorted.entries().get(2).messageId == 201, "newest message must appear last");
 
     Set<DotTimelineSnapshot.Key> dismissed = new HashSet<>();
     dismissed.add(new DotTimelineSnapshot.Key(1, 102));
     DotTimelineSnapshot hidden = DotTimelineSnapshot.create(source, dismissed);
     check(hidden.size() == 2, "dismissed message must be filtered");
-    check(hidden.entries().get(0).messageId == 201, "dismissal must not reorder remaining entries");
+    check(hidden.entries().get(0).messageId == 101, "dismissal must not reorder remaining entries");
 
     boolean immutable = false;
     try {
@@ -71,9 +71,9 @@ public final class DotTimelineSnapshotTest {
       check(!stressDismissed.contains(current.key()), "stress snapshot excludes every dismissed key");
       if (i > 0) {
         DotTimelineSnapshot.Entry previous = stress.entries().get(i - 1);
-        check(previous.date >= current.date, "stress snapshot is newest-first by date");
+        check(previous.date <= current.date, "stress snapshot is oldest-first by date");
         if (previous.date == current.date) {
-          check(previous.messageId >= current.messageId, "stress snapshot tie-breaks by descending message id");
+          check(previous.messageId <= current.messageId, "stress snapshot tie-breaks by ascending message id");
           if (previous.messageId == current.messageId) {
             check(previous.chatId <= current.chatId, "stress snapshot final tie-breaks by ascending chat id");
           }
