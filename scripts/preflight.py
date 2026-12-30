@@ -322,9 +322,8 @@ loader_timeline_patch = patch_source.split("public void setChatForTimelineRender
 check("new TdApi.MessageSourceHistoryPreview()" in loader_timeline_patch
       and "createViewport(" not in loader_timeline_patch,
       "Timeline loader context must use HistoryPreview without creating any viewport")
-loader_cleanup_patch = patch_source.split("public void destroyForTimelineRendering", 1)[-1].split('}"', 1)[0]
-check("reuse();" in loader_cleanup_patch
-      and "recycleMessageViewer();" in loader_cleanup_patch
+loader_cleanup_patch = patch_source.split("public void destroyForTimelineRendering () {\\n    reuse();", 1)[-1].split('}"', 1)[0]
+check("recycleMessageViewer();" in loader_cleanup_patch
       and "this.chat = null;" in loader_cleanup_patch
       and "this.messageSource = null;" in loader_cleanup_patch
       and "createViewport(" not in loader_cleanup_patch,
