@@ -221,7 +221,7 @@ check("host.getCustomHeaderCell()" in home_overlay_source
       "Timeline home overlay must host the independent screen and manage native header visibility")
 timeline_controller_source = timeline_controller.read_text(encoding="utf-8") if timeline_controller.is_file() else ""
 patch_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
-check("if (dotTimelineReadOnlyRendering) return;" in patch_source
+check("if (dotTimelineReadOnlyRendering || manager == null) return;" in patch_source
       and "if (manager == null) return controller.makeGuessAboutHeight();" in patch_source,
       "Timeline read-only renderer must bypass chat RecyclerView height callbacks and guard a missing layout manager")
 check("if (dx > 0f) {\n              performSwipeRead(swiped, entry);" in timeline_controller_source
