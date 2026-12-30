@@ -1,0 +1,58 @@
+name: Telegram Dot No-Build Preflight
+
+'on':
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/telegram-dot-rebrand
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/build.yml'
+      - '.github/workflows/preflight.yml'
+      - 'overlay/**'
+      - 'assets/**'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-dot-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Telegram Dot sources
+        uses: actions/checkout@v4
+
+      - name: Set up JDK for key and Java core checks
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Clone the exact pinned Telegram X source
+        run: |
+          git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 \
+            https://github.com/TGX-Android/Telegram-X.git TGX
+
+      - name: Validate workflow YAML and Python syntax
+        run: |
+          ruby -e "require 'yaml'; YAML.load_file('.github/workflows/build.yml'); YAML.load_file('.github/workflows/preflight.yml'); puts 'Workflow YAML parsed successfully.'"
+          python3 -m py_compile scripts/apply_patches.py scripts/preflight.py
+          echo "Python syntax verified."
+
+      - name: Run full static preflight and isolated core tests
+        run: python3 scripts/preflight.py TGX
+
+      - name: Confirm no Android build was invoked
+        run: |
+          if grep -Eq 'gradlew|assembleLatestUniversalDebug|bundleRelease' .github/workflows/preflight.yml; then
+            echo "ERROR: no-build preflight workflow contains an Android build command."
+            exit 1
+          fi
+          echo "No Gradle or APK build was invoked."
