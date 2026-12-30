@@ -1,6 +1,10 @@
 # Final Timeline candidate with generated temporary mechanical sounds.
 name: Build Telegram Dot APK
 
+concurrency:
+  group: telegram-dot-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 'on':
   workflow_dispatch:
 
