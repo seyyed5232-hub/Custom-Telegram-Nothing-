@@ -26,6 +26,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
   private static final int COLOR_DOCK_STROKE = 0xff393939;
   private static final int COLOR_TEXT = 0xff888888;
   private static final int COLOR_ACTIVE = 0xffffffff;
+  private static DotTimelineHomeOverlay activeInstance;
 
   private final MainController host;
   private final View nativeMainWrap;
@@ -40,6 +41,48 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
   private boolean timelineSelected;
   private boolean destroyed;
   private boolean dockMeasured;
+  private boolean homeVisible = true;
+  private boolean mediaViewerVisible;
+  private boolean dockShown = true;
+
+  public static void setMediaViewerVisible(boolean visible) {
+    DotTimelineHomeOverlay current = activeInstance;
+    if (current != null && !current.destroyed) {
+      current.mediaViewerVisible = visible;
+      current.updateDockVisibility();
+    }
+  }
+
+  public void setHomeVisible(boolean visible) {
+    if (destroyed) return;
+    homeVisible = visible;
+    updateDockVisibility();
+  }
+
+  private void updateDockVisibility() {
+    if (dock == null || destroyed) return;
+    boolean shouldShow = homeVisible && !mediaViewerVisible;
+    if (dockShown == shouldShow) return;
+    dockShown = shouldShow;
+    dock.animate().cancel();
+    if (shouldShow) {
+      dock.setVisibility(VISIBLE);
+      dock.setAlpha(0f);
+      dock.setTranslationY(Screen.dp(12));
+      dock.animate().alpha(1f).translationY(0f).setDuration(190L)
+          .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+    } else {
+      dock.setClickable(false);
+      dock.setAlpha(1f);
+      dock.animate().alpha(0f).translationY(Screen.dp(10)).setDuration(150L)
+          .withEndAction(() -> {
+            if (!dockShown && !destroyed) dock.setVisibility(GONE);
+            dock.setAlpha(1f);
+            dock.setTranslationY(0f);
+          }).start();
+    }
+    if (shouldShow) dock.setClickable(true);
+  }
 
   public static DotTimelineHomeOverlay install(MainController host, FrameLayoutFix root,
                                                 View nativeMainWrap, View composeWrap) {
@@ -54,6 +97,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
                                  View nativeMainWrap, View composeWrap) {
     super(host.context());
     this.host = host;
+    activeInstance = this;
     this.nativeMainWrap = nativeMainWrap;
     this.composeWrap = composeWrap;
     this.nativeHeader = host.getCustomHeaderCell();
@@ -224,6 +268,8 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
       return;
     }
     destroyed = true;
+    if (activeInstance == this) activeInstance = null;
+    dock.animate().cancel();
     timelineController.destroy();
   }
 }
