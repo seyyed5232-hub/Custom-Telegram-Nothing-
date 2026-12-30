@@ -84,7 +84,15 @@ public final class DotTimelineSnapshot {
     // Personal conversations always lead, followed by groups, then channels.
     int byPriority = Integer.compare(left.priority, right.priority);
     if (byPriority != 0) return byPriority;
-    // Keep each priority section ordered newest-first for at-a-glance urgency.
+    // Preserve the established oldest-first chronology for channel posts.
+    if (left.priority == 2) {
+      int byDate = Integer.compare(left.date, right.date);
+      if (byDate != 0) return byDate;
+      int byMessageId = Long.compare(left.messageId, right.messageId);
+      if (byMessageId != 0) return byMessageId;
+      return Long.compare(left.chatId, right.chatId);
+    }
+    // Personal and group sections show the most recent unread message first.
     int byRecentDate = Integer.compare(right.date, left.date);
     if (byRecentDate != 0) return byRecentDate;
     int byRecentMessageId = Long.compare(right.messageId, left.messageId);
