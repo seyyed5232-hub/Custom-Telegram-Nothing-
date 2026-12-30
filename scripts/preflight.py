@@ -86,6 +86,19 @@ timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
 for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_native_row, timeline_controller, timeline_home_overlay, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 
+# Chat-level DotLine exclusion is separate from per-message swipe dismissal.
+dismiss_store_source = (timeline_dir / "DotTimelineDismissStore.java").read_text(encoding="utf-8")
+repository_source = timeline_repository.read_text(encoding="utf-8")
+patch_engine_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
+check("loadHiddenChats()" in dismiss_store_source and "setChatHidden(long chatId, boolean hidden)" in dismiss_store_source,
+      "Per-chat DotLine exclusion must be persisted locally")
+check("hiddenChatIds.contains(chat.id)" in repository_source
+      and "setChatDismissedForAccount" in repository_source,
+      "Repository must filter excluded chats and update the active account immediately")
+for token in ("more_btn_dotLineToggle", "Delete from DotLine", "Add to DotLine",
+              "toggleDotLineExclusion", "DotTimelineRepository.setChatDismissedForAccount"):
+    check(token in patch_engine_source, f"Profile menu integration patch missing: {token}")
+
 # All user-facing DotLine copy must be English, and the section divider must stay subtle.
 timeline_text_sources = list(timeline_dir.glob("*.java")) + [timeline_controller, timeline_home_overlay]
 for text_source in timeline_text_sources:
