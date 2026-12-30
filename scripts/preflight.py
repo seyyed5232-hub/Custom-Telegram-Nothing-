@@ -237,11 +237,11 @@ check("timelineController.setTimelineActive(selected)" in timeline_home_overlay_
 check("dotTimelineHomeOverlay.destroy();" in patch_source
       and "dotTimelineHomeOverlay = null;" in patch_source,
       "MainController must dispose the Timeline overlay before its own destruction")
-check("setPreviewChatId(null, entry.chatId, null" in timeline_controller_source
-      and "getLongPressDuration()" in timeline_controller_source
-      and "return 350L" in timeline_controller_source,
+check("setPreviewChatId(null, entry.chatId, null" in timeline_native_row.read_text(encoding="utf-8")
+      and "getLongPressDuration()" in timeline_native_row.read_text(encoding="utf-8")
+      and "return 350L" in timeline_native_row.read_text(encoding="utf-8"),
       "Timeline rows must retain native Telegram X chat preview with shortened long-press")
-check("tdlib.ui().openMessage(DotTimelineController.this, message, null)" in timeline_controller_source,
+check("tdlib.ui().openMessage(DotTimelineController.this, clickedMessage, null)" in timeline_controller_source,
       "Timeline tap must open the exact native Telegram message")
 check("dx < 0f" in timeline_controller_source and "performSwipeRead" in timeline_controller_source
       and "performDismiss" in timeline_controller_source,
@@ -249,8 +249,6 @@ check("dx < 0f" in timeline_controller_source and "performSwipeRead" in timeline
 check("currentRepository.dismiss(entry.chatId, entry.messageId)" in timeline_controller_source
       and "withEndAction" not in timeline_controller_source.split("private void performDismiss", 1)[-1].split("private boolean isRowStillBoundTo", 1)[0],
       "Dismiss must be queued before its animation so a fast tab switch cannot lose the action")
-check("holder.thumbnailAttached = false" in timeline_controller_source.split("public void onViewRecycled", 1)[-1].split("@Override", 1)[0],
-      "Recycled Timeline holders must not retain viewport-attached thumbnail state")
 check("isRowStillBoundTo(row, entry)" in timeline_controller_source
       and "current.chatId == entry.chatId && current.messageId == entry.messageId" in timeline_controller_source,
       "Late Swipe-Read failures must not animate a recycled row now showing another message")
@@ -262,17 +260,16 @@ check("boolean drawerEdge = Lang.rtl()" in timeline_controller_source
       and "downX >= rv.getWidth() - edge" in timeline_controller_source
       and "downX <= edge" in timeline_controller_source,
       "Timeline row swipes must not conflict with the native drawer edge")
-
 check("Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.25f" in timeline_controller_source,
       "Timeline must distinguish horizontal swipes from vertical scrolling")
 check("case MotionEvent.ACTION_UP:" in timeline_controller_source
       and "case MotionEvent.ACTION_CANCEL:" in timeline_controller_source
-      and "if (!horizontal) {\n            target = null;" in timeline_controller_source,
+      and "if (!horizontal) {
+            target = null;" in timeline_controller_source,
       "Timeline gesture target must be cleared after cancelled or completed non-swipe touches")
 check("case MotionEvent.ACTION_POINTER_DOWN:" in timeline_controller_source
       and "rv.getParent() != null" in timeline_controller_source,
       "Timeline must safely handle multi-touch and detached parent edge cases")
-
 check("new RecyclerView" in timeline_controller_source
       and "attachViewportToRecyclerView" not in timeline_controller_source
       and "new TdApi.ViewMessages" not in timeline_controller_source,
@@ -280,31 +277,32 @@ check("new RecyclerView" in timeline_controller_source
 check("DiffUtil.calculateDiff" in timeline_controller_source
       and "diff.dispatchUpdatesTo(this)" in timeline_controller_source,
       "Timeline updates must use stable item diffs instead of resetting the whole list")
-
 check("createdHolders = new HashSet<>()" in timeline_controller_source
       and "createdHolders.add(holder)" in timeline_controller_source,
-      "Timeline adapter must track every created image holder, including pooled holders")
+      "Timeline adapter must track every created native row holder, including pooled holders")
 check("void dispose()" in timeline_controller_source
-      and "holder.mediaThumb.performDestroy()" in timeline_controller_source
+      and "holder.row.dispose()" in timeline_controller_source
       and "createdHolders.clear()" in timeline_controller_source,
-      "Timeline adapter must permanently destroy and release all image receivers on teardown")
+      "Timeline adapter must permanently destroy native message rows and their render contexts")
 check("recyclerView.setAdapter(null)" in timeline_controller_source
       and "recyclerView.getRecycledViewPool().clear()" in timeline_controller_source
       and "adapter.dispose()" in timeline_controller_source,
-      "Timeline controller must detach and clear RecyclerView before disposing image holders")
-check("holder.mediaThumb.performDestroy()" not in timeline_controller_source.split("public void onViewRecycled", 1)[-1].split("@Override", 1)[0],
-      "Timeline must not destroy image receivers during ordinary holder recycling")
-
-
-check("TdApi.MessageCall" not in timeline_controller_source or ".call;" not in timeline_controller_source,
-      "Timeline call preview must use the generated MessageCall fields directly")
-check("TdApi.MessageDice dice = (TdApi.MessageDice) content;" in timeline_controller_source
-      and "dice.emoji + \" · \" + dice.value" in timeline_controller_source
-      and "TdApi.Dice" not in timeline_controller_source,
-      "Timeline dice preview must use the pinned TDLib MessageDice fields directly")
-check("MessageInvoice" not in timeline_controller_source or ".invoice" not in timeline_controller_source,
-      "Timeline invoice preview must use ProductInfo rather than a nonexistent Invoice field")
-
+      "Timeline controller must detach and clear RecyclerView before disposing native rows")
+check("holder.row.detachNativeMessageView()" in timeline_controller_source.split("public void onViewRecycled", 1)[-1].split("@Override", 1)[0],
+      "Recycled Timeline rows must detach native media receivers without destroying reusable holders")
+check('groupTitle.setText("گروه  /  " + chat.title)' in timeline_native_row.read_text(encoding="utf-8")
+      and "sectionDivider.setVisibility(visible ? VISIBLE : GONE)" in timeline_native_row.read_text(encoding="utf-8"),
+      "Group summary rows must identify their group and separate the channel section subtly")
+check("dotTimelineReadOnlyRendering" in patch_source
+      and "if (dotTimelineReadOnlyRendering) return false;" in patch_source
+      and "dotTimelineReadOnlyRendering || controller.isInForceTouchMode()" in patch_source
+      and "loader.setChat(chat, null, null, MessagesLoader.SPECIAL_MODE_NONE, null);" in patch_source,
+      "MessagesManager must force Flat rendering and history-preview mode for Timeline only")
+check("destroyForTimelineRendering ()" in patch_source
+      and "tdlib.settings().removePinnedMessageDismissListener(this);" in patch_source
+      and "loader.destroy();" in patch_source
+      and "controller.context().removePasscodeListener(this);" in patch_source,
+      "Read-only Timeline manager must release listeners and viewport without closing a live chat")
 repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_repository.is_file() else ""
 check("dismissed.retainAll(stillUnread)" in repository_source
       and "dismissStore.save(dismissed)" in repository_source,
