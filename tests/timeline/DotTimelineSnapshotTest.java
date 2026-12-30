@@ -61,6 +61,27 @@ public final class DotTimelineSnapshotTest {
     check(mixedSnapshot.entries().get(2).messageId == 2001
         && mixedSnapshot.entries().get(3).messageId == 2002,
       "channel posts remain oldest-first below pinned group summaries");
+    // Personal conversations must always precede groups, which precede channels.
+    List<DotTimelineSnapshot.Entry> prioritySource = Arrays.asList(
+      new DotTimelineSnapshot.Entry(40, 4001, 500, new Object(), false, 2),
+      new DotTimelineSnapshot.Entry(30, 3001, 600, new Object(), true, 1),
+      new DotTimelineSnapshot.Entry(20, 2001, 700, new Object(), false, 0),
+      new DotTimelineSnapshot.Entry(21, 2101, 650, new Object(), false, 0),
+      new DotTimelineSnapshot.Entry(31, 3101, 550, new Object(), true, 1),
+      new DotTimelineSnapshot.Entry(41, 4101, 450, new Object(), false, 2)
+    );
+    DotTimelineSnapshot prioritySnapshot = DotTimelineSnapshot.create(
+      prioritySource, Collections.<DotTimelineSnapshot.Key>emptySet());
+    check(prioritySnapshot.entries().get(0).chatId == 20
+        && prioritySnapshot.entries().get(1).chatId == 21,
+      "personal conversations must be first and newest-first");
+    check(prioritySnapshot.entries().get(2).chatId == 30
+        && prioritySnapshot.entries().get(3).chatId == 31,
+      "groups must follow personal conversations and precede channels");
+    check(prioritySnapshot.entries().get(4).chatId == 40
+        && prioritySnapshot.entries().get(5).chatId == 41,
+      "channel posts must remain in their original oldest-first order");
+
     Set<DotTimelineSnapshot.Key> dismissLatestGroup = new HashSet<>();
     dismissLatestGroup.add(new DotTimelineSnapshot.Key(10, 1002));
     DotTimelineSnapshot fallbackGroup = DotTimelineSnapshot.create(mixed, dismissLatestGroup);
@@ -112,6 +133,6 @@ public final class DotTimelineSnapshotTest {
     }
     check(stress.size() <= stressSource.size(), "stress snapshot never expands its source");
 
-    System.out.println("DotTimelineSnapshot: 5 scenarios passed");
+    System.out.println("DotTimelineSnapshot: 6 scenarios passed");
   }
 }
