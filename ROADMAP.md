@@ -681,3 +681,14 @@
 - Snapshot قبل از خلاصه‌سازی، Dismissهای محلی را اعمال می‌کند؛ بنابراین اگر آخرین پیام ناخوانده‌ی گروه Dismiss شود، پیام ناخوانده‌ی قبلی همان گروه می‌تواند به‌عنوان خلاصه‌ی جایگزین ظاهر شود. Repository همچنان تمام پیام‌های ناخوانده‌ی هر گروه را برای محاسبه‌ی امن Swipe-Read نگه می‌دارد؛ فقط مدل نمایشی آن‌ها را به یک ردیف کاهش می‌دهد.
 - تست‌های واحد Snapshot برای collapse گروه، ترتیب بخش ثابت گروه‌ها، حفظ ترتیب قدیم‌به‌جدید کانال‌ها و fallback پس از Dismiss اضافه شدند. این تغییر در این مرحله فقط بازبینی ایستا شده؛ هنوز compile، Preflight، اجرای تست یا build انجام نشده است.
 - مهم: این commit طراحی بصری نهایی گروه‌ها یا اتصال رندرکننده‌ی native TGMessage / MessageView را تکمیل نمی‌کند. مرحله‌ی بعد باید نمونه‌ی واقعی رندر Flat خود Telegram X را در Timeline اثبات کند و سپس جداکننده‌ی ظریف بخش گروه‌ها و ظاهر یکپارچه‌ی بدون حباب/کارت را روی همان renderer پیاده کند. تا آن زمان نباید این کار را طراحی نهایی یا قابل‌قبول بصری تلقی کرد.
+
+
+### اتصال اولیه‌ی رندرکننده‌ی بومی Telegram X به Timeline — 2026-12-30
+
+- مسیر رندر دیگر از کارت و thumbnail سفارشی استفاده نمی‌کند. کلاس `DotTimelineNativeMessageRow` پیام واقعی TDLib را با `TGMessage.valueOf` می‌سازد و از `MessagesHolder.create`، `MessageView` و در صورت نیاز `MessageViewGroup` خود نسخه‌ی پین‌شده‌ی Telegram X استفاده می‌کند.
+- انتخاب نوع receiver با منطق `MessagesAdapter.getItemViewType` در نسخه‌ی `v0.28.3.1785` هماهنگ شده است؛ بنابراین پیام‌های رسانه‌ای، GIF/تصویر و poll از مسیر receiver متناسب خود TGX استفاده می‌کنند.
+- برای Timeline یک حالت محدود و read-only به `MessagesManager` اضافه شده است: Flat mode فقط در همین context اجباری است و `readMessagesDisabled` باعث می‌شود Loader از `MessageSourceHistoryPreview` استفاده کند. در این مسیر `tdlib.openChat`، اتصال viewport به RecyclerView و `tdlib.closeChat` اجرا نمی‌شوند.
+- برای هر holder یک context سبک MessagesController/MessagesManager نگه داشته می‌شود؛ هنگام تعویض گفتگو، viewport قبلی آزاد می‌شود و هنگام نابودی ردیف، receiverها، listenerهای Theme، listenerهای passcode و pinned-message و viewport آزاد می‌شوند.
+- نمایش کانال‌ها از metadata و محتوای native TGX استفاده می‌کند؛ خلاصه‌ی گروه علاوه بر همان رندر Flat، نام گروه را در سربرگ کوچک خود دارد و یک جداکننده‌ی ظریف فقط مرز بخش گروه‌ها و پست‌های کانال را مشخص می‌کند. gestureهای Swipe-Read، Dismiss، لمس برای بازکردن پیام/رسانه و long-press preview حفظ شده‌اند.
+- اسکریپت patch اکنون فایل renderer را نیز نصب می‌کند و Preflight برای قراردادهای رندر native، نوع receiver، حالت HistoryPreview و cleanup به‌روزرسانی شده است.
+- **وضعیت اعتبارسنجی:** این مرحله فعلاً فقط در سطح سورس و تطبیق APIها با TGX پین‌شده بازبینی شده است. هنوز `py_compile`، اجرای Preflight، کامپایل Android، تست روی دستگاه یا بیلد انجام نشده؛ بنابراین اتصال native هنوز تأیید اجرایی/بصری ندارد. هیچ بیلدی بدون اجازه‌ی صریح کاربر اجرا نمی‌شود.
