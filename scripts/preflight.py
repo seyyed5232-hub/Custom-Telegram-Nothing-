@@ -307,12 +307,16 @@ check("dotTimelineReadOnlyRendering" in patch_source
       and "loader.setChatForTimelineRendering(chat);" in patch_source
       and "new TdApi.MessageSourceHistoryPreview()" in patch_source,
       "MessagesManager must force Flat rendering and history-preview mode for Timeline only")
+loader_timeline_patch = patch_source.split("public void setChatForTimelineRendering", 1)[-1].split('"),', 1)[0]
+check("new TdApi.MessageSourceHistoryPreview()" in loader_timeline_patch
+      and "createViewport(" not in loader_timeline_patch,
+      "Timeline loader context must use HistoryPreview without creating any viewport")
 check("destroyForTimelineRendering ()" in patch_source
       and "tdlib.settings().removePinnedMessageDismissListener(this);" in patch_source
       and "loader.destroy();" in patch_source
       and "controller.context().removePasscodeListener(this);" in patch_source
       and "tdlib.closeChat(" not in patch_source,
-      "Read-only Timeline manager must release listeners and viewport without closing a live chat")
+      "Read-only Timeline manager must release listeners and loader state without opening or closing a live chat")
 repository_source = timeline_repository.read_text(encoding="utf-8") if timeline_repository.is_file() else ""
 check("dismissed.retainAll(stillUnread)" in repository_source
       and "dismissStore.save(dismissed)" in repository_source,
