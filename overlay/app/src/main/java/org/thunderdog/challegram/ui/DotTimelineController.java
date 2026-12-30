@@ -317,6 +317,9 @@ public final class DotTimelineController extends ViewController<Void> {
         if (openMedia(clickedMessage)) return;
         tdlib.ui().openMessage(DotTimelineController.this, clickedMessage, null);
       });
+      if (active && holder.itemView.isAttachedToWindow()) {
+        holder.row.attachNativeMessageView();
+      }
 
       DotTimelineSnapshot.Entry previous = position > 0 ? entries.get(position - 1) : null;
       holder.row.setSectionDividerBefore(previous != null
