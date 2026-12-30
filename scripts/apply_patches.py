@@ -287,8 +287,8 @@ patches = [
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/ProfileController.java",
-        "      case Mode.SUPERGROUP:\n      case Mode.CHANNEL:\n      case Mode.GROUP: {\n        if (id == R.id.more_btn_dotLineToggle) {\n          toggleDotLineExclusion();\n        } else if (id == R.id.more_btn_addMember) {",
-        "      case Mode.GROUP:\n      case Mode.SUPERGROUP:\n      case Mode.CHANNEL: {\n        if (id == R.id.more_btn_dotLineToggle) {\n          toggleDotLineExclusion();\n        } else if (id == R.id.more_btn_addMember) {"
+        "      case Mode.SUPERGROUP:\n      case Mode.CHANNEL:\n      case Mode.GROUP: {\n        if (id == R.id.more_btn_addMember) {",
+        "      case Mode.SUPERGROUP:\n      case Mode.CHANNEL:\n      case Mode.GROUP: {\n        if (id == R.id.more_btn_dotLineToggle) {\n          toggleDotLineExclusion();\n        } else if (id == R.id.more_btn_addMember) {"
     ),
 ]
 
