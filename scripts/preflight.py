@@ -185,8 +185,11 @@ if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline
                 check(expected in result.stdout, f"{test_class} scenarios did not all pass")
     except (OSError, subprocess.CalledProcessError) as exc:
         errors.append(f"Dot Timeline core test failed: {exc}")
-check("if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'" in build,
-      "APK job must be guarded to manual dispatch or the controlled final-build trigger")
+check("if: github.event_name == 'workflow_dispatch'" in build
+      and "if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'" not in build
+      and re.search(r"(?m)^  workflow_dispatch:\\s*$", build) is not None
+      and re.search(r"(?m)^  push:\\s*$", build) is None,
+      "APK build must be manual-only; push-triggered APK builds are forbidden")
 check("Run Timeline source and core preflight before build" in build
       and "python3 -m py_compile scripts/apply_patches.py scripts/preflight.py" in build
       and "Scoped patch engine syntax verified" in build
