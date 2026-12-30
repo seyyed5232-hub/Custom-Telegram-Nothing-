@@ -171,7 +171,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     groupTitle.setVisibility(GONE);
     sectionDivider.setVisibility(GONE);
     touchLayer.setOnClickListener(null);
-    touchLayer.setPreviewChatId(null, 0, null, null, null);
+    touchLayer.clearPreviewChat();
   }
 
   private void createNativeMessageView(TGMessage message, boolean needsGroup) {
