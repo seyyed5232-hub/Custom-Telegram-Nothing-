@@ -78,108 +78,65 @@ timeline_history_loader = timeline_dir / "DotTimelineUnreadHistoryLoader.java"
 timeline_repository = timeline_dir / "DotTimelineRepository.java"
 timeline_swipe_executor = timeline_dir / "DotTimelineSwipeReadExecutor.java"
 timeline_dismiss_store = timeline_dir / "DotTimelineDismissStore.java"
+timeline_native_row = timeline_dir / "DotTimelineNativeMessageRow.java"
 timeline_controller = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineController.java"
 timeline_home_overlay = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineHomeOverlay.java"
 timeline_read_test = ROOT / "tests/timeline/DotTimelineReadPlanTest.java"
 timeline_snapshot_test = ROOT / "tests/timeline/DotTimelineSnapshotTest.java"
-for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_controller, timeline_home_overlay, timeline_read_test, timeline_snapshot_test):
+for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timeline_chat_collector, timeline_history_loader, timeline_repository, timeline_swipe_executor, timeline_dismiss_store, timeline_native_row, timeline_controller, timeline_home_overlay, timeline_read_test, timeline_snapshot_test):
     check(required.is_file(), f"Required Timeline core source/test is missing: {required.name}")
 
-# Timeline media must use the pinned TGX fullscreen viewer, not a chat viewport.
-if timeline_controller.is_file():
+# Timeline message rows must use Telegram X's native TGMessage/MessageView renderer,
+# while the Timeline host remains outside chat open/read tracking.
+if timeline_controller.is_file() and timeline_native_row.is_file():
     controller_source = timeline_controller.read_text(encoding="utf-8")
+    native_row_source = timeline_native_row.read_text(encoding="utf-8")
     for token in (
+        "new DotTimelineNativeMessageRow(",
+        "holder.row.bind(entry, chat, message, availableWidth",
+        "holder.row.attachNativeMessageView()",
+        "holder.row.detachNativeMessageView()",
+        "holder.row.dispose()",
+        "DiffUtil.calculateDiff",
         "MediaItem.valueOf(context(), tdlib, message)",
         "new MediaStack(context(), tdlib)",
         "MediaViewController.openWithStack(DotTimelineController.this, stack, null, null, true)",
-        "TdApi.MessagePhoto.CONSTRUCTOR",
-        "TdApi.MessageVideo.CONSTRUCTOR",
-        "TdApi.MessageAnimation.CONSTRUCTOR",
-        "TdApi.MessageDocument.CONSTRUCTOR",
-        "TdApi.MessageVideoNote.CONSTRUCTOR",
-        "tdlib.senderName(message.senderId)",
-        "messageTypeLabel(message)",
-        "TdApi.MessageVenue",
-        "TdApi.MessageContact",
-        "TdApi.MessagePoll",
-        "TdApi.MessageGame",
-        "TdApi.MessageCall",
-        "TdApi.MessageDice",
-        "TdApi.MessageInvoice",
-        "document.document.fileName",
-        "audio.audio.title",
-        "poll.question.text",
-        "venue.title",
-        "contact.firstName",
-        "call.duration",
-        "call.isVideo",
-        "product.title",
-        "new androidx.recyclerview.widget.DefaultItemAnimator()",
-        "cardBackground.setCornerRadius(dp(18))",
-        "chipBackground.setCornerRadius(dp(8))",
-        "new ImageReceiverView(context)",
-        "holder.mediaThumb.attach()",
-        "holder.mediaThumb.detach()",
-        "holder.mediaThumb.getReceiver().requestFile(null)",
-        "holder.requestBoundThumbnail()",
-        "holder.boundThumbnail = null",
-        "holder.mediaThumb.getReceiver().requestFile(null)",
-        "getReceiver().setNeedProgress()",
-        "receiver.setProgress(0f)",
-        "thumbPlaceholder.setColor(0xff242424)",
-        "mediaThumb.setBackground(thumbPlaceholder)",
-        "پیش‌نمایش رسانه",
-        "private ImageFile timelineThumbnail(TdApi.Message message)",
-        "new ImageFile(tdlib, file)",
-        "image.setNeedCancellation(true)",
-        "image.setSize(dp(156))",
-        "TdApi.MessageSelfDestructTypeImmediately.CONSTRUCTOR",
-        "TdApi.MessageVideo",
-        "TdApi.MessageAnimation",
-        "TdApi.MessageDocument",
-        "TdApi.MessageVideoNote",
-        "getReceiver().setNeedProgress()",
-        "receiver.setProgress(0f)",
-        "thumbPlaceholder.setColor(0xff242424)",
-        "mediaThumb.setBackground(thumbPlaceholder)",
-        "پیش‌نمایش رسانه",
+        "tdlib.ui().openMessage(DotTimelineController.this, clickedMessage, null)",
     ):
-        check(token in controller_source,
-              f"Timeline native media integration missing: {token}")
-    check("attachViewportToRecyclerView" not in controller_source,
-          "Timeline must not attach native chat viewport read tracking")
+        check(token in controller_source, f"Timeline native row host contract missing: {token}")
+    for token in (
+        "TGMessage.valueOf(renderManager, message, chat, null",
+        "parsed.buildLayout(width)",
+        "MessagesHolder.create(",
+        "MessagesHolder.TYPE_MESSAGE_COMPLEX_MEDIA",
+        "MessagesHolder.TYPE_MESSAGE_VIEW_GROUP",
+        "MessageViewGroup",
+        "MessageView",
+        "configureForTimelineRendering(chat)",
+        "destroyForTimelineRendering()",
+        "setPreviewChatId(null, entry.chatId, null",
+        "return 350L",
+        "setSectionDividerBefore",
+    ):
+        check(token in native_row_source, f"Native Telegram X message renderer contract missing: {token}")
+    check("attachViewportToRecyclerView" not in controller_source
+          and "new TdApi.ViewMessages" not in controller_source,
+          "Timeline host must not attach native chat viewport read tracking")
+    check("tdlib.openChat(" not in native_row_source
+          and "attachViewportToRecyclerView" not in native_row_source
+          and "new TdApi.ViewMessages" not in native_row_source,
+          "Native Timeline rendering context must not open a chat or attach a read viewport")
+    check("getThumbImageFile(" not in native_row_source
+          and "downloadAutomatically(" not in native_row_source,
+          "Native Timeline renderer must not bypass TGX media receiver download policy")
 
     media_view_source = source("app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java")
     media_item_source = source("app/src/main/java/org/thunderdog/challegram/mediaview/data/MediaItem.java")
-    tdlib_source = source("app/src/main/java/org/thunderdog/challegram/telegram/Tdlib.java")
+    loader_source = source("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesLoader.java")
     check("public static void openWithStack (ViewController<?> context, MediaStack stack, String caption, MediaCollectorDelegate delegate, boolean forceThumbs)" in media_view_source,
           "Pinned TGX native fullscreen media API changed")
     check("public static MediaItem valueOf (BaseActivity context, Tdlib tdlib, TdApi.Message msg)" in media_item_source,
           "Pinned TGX message-to-MediaItem factory changed")
-    check("setSourceMessage(message)" not in controller_source,
-          "Timeline must not pass TdApi.Message to TGX's TGMessage-only source binding")
-    check("getThumbImageFile(" not in controller_source
-          and "downloadAutomatically(" not in controller_source,
-          "Timeline thumbnails must not trigger TGX automatic full-media downloads")
-    check("Cancel the receiver request as soon as the row leaves the viewport" in controller_source
-          and "holder.requestBoundThumbnail()" in controller_source
-          and "boundThumbnail = null" in controller_source,
-          "Timeline must cancel offscreen thumbnail requests and resume only visible holders")
-    check("receiver.getCurrentFile() != boundThumbnail" in controller_source,
-          "Timeline must not restart an already-active thumbnail request on row attachment")
-    check("thumbnailAttached && boundThumbnail != null" in controller_source
-          and "holder.thumbnailAttached = false" in controller_source
-          and "holder.thumbnailAttached = true" in controller_source,
-          "Timeline must fetch thumbnails only while the row is attached to the viewport")
-    check("size.width * size.height" in controller_source
-          and "smallest.photo" in controller_source,
-          "Timeline photo thumbnails must choose the smallest available PhotoSize")
-    check("message.selfDestructType.getConstructor() == TdApi.MessageSelfDestructTypeImmediately.CONSTRUCTOR" in controller_source
-          and "private ImageFile timelineThumbnail(TdApi.Message message)" in controller_source,
-          "Timeline must not expose view-once media in inline thumbnails")
-    check("MediaItem.valueOf(context(), tdlib, message)" in controller_source
-          and "MediaViewController.openWithStack(DotTimelineController.this, stack, null, null, true)" in controller_source,
-          "Fullscreen media must use the original TDLib message and Telegram X native viewer lifecycle")
     check("public boolean isViewOnce ()" in media_item_source
           and "TdApi.MessageSelfDestructTypeImmediately.CONSTRUCTOR" in media_item_source
           and "new TdApi.OpenMessageContent(msg.chatId, msg.id)" in media_item_source,
@@ -188,10 +145,9 @@ if timeline_controller.is_file():
           and "public void onActivityPause ()" in media_view_source
           and "public void destroy ()" in media_view_source,
           "Pinned TGX fullscreen viewer must retain view-once consumption on pause and close")
-    check("public @Nullable ImageFile getThumbImageFile (int thumbHeight, boolean noScale)" in media_item_source,
-          "Pinned TGX thumbnail factory changed")
-    check("public String senderName (TdApi.MessageSender sender)" in tdlib_source,
-          "Pinned TGX sender-name API changed")
+    check("if (manager.readMessagesDisabled())" in loader_source
+          and "return new TdApi.MessageSourceHistoryPreview();" in loader_source,
+          "Pinned TGX history-preview source for read-disabled rendering changed")
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
         with tempfile.TemporaryDirectory(prefix="dot-timeline-core-") as output_dir:
