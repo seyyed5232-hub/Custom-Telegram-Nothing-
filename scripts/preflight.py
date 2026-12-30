@@ -103,7 +103,7 @@ check("tdlib.accountId()" in patch_engine_source and "tdlib.id()" not in patch_e
 check("repository.tdlib.accountId() == accountId" in repository_source
       and "repository.tdlib.id()" not in repository_source,
       "Active Timeline repositories must match the correct Telegram account API")
-check("case Mode.SUPERGROUP:\n      case Mode.CHANNEL:\n      case Mode.GROUP:" in patch_engine_source,
+check(r"case Mode.SUPERGROUP:\n      case Mode.CHANNEL:\n      case Mode.GROUP:" in patch_engine_source,
       "Profile menu patch must target the pinned group/channel switch order")
 # All user-facing DotLine copy must be English, and the section divider must stay subtle.
 timeline_text_sources = list(timeline_dir.glob("*.java")) + [timeline_controller, timeline_home_overlay]
@@ -299,7 +299,7 @@ check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, b
       and "smoothScrollToPosition(adapter.getItemCount() - 1)" in timeline_controller_source
       and "newMessagesAvatar = new AvatarView(context);" in timeline_controller_source
       and "newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));" in timeline_controller_source
-      and "indicatorBackground.setStroke(dp(1), 0x66777777);" in timeline_controller_source
+      and "background.setStroke(dp(1), 0x66777777);" in timeline_controller_source
       and "0xffd9ff43" not in timeline_controller_source
       and "0x99d9ff43" not in timeline_controller_source,
       "Timeline must start at the oldest item and show a monochrome new-message jump indicator with the source channel avatar")
@@ -404,7 +404,7 @@ check("adapter.setActive(active)" in timeline_controller_source
 active_lifecycle = timeline_controller_source.split("void setActive(boolean active)", 1)[-1].split("void dispose()", 1)[0]
 check("if (!active)" in active_lifecycle and "holder.row.dispose();" in active_lifecycle,
       "Inactive Timeline tab must release native message views and per-row render contexts")
-check('groupTitle.setText("گروه  /  " + chat.title)' in timeline_native_row.read_text(encoding="utf-8")
+check('groupTitle.setText("GROUP  /  " + chat.title)' in timeline_native_row.read_text(encoding="utf-8")
       and "sectionDivider.setVisibility(visible ? VISIBLE : GONE)" in timeline_native_row.read_text(encoding="utf-8"),
       "Group summary rows must identify their group and separate the channel section subtly")
 check("public void clear()" in timeline_native_row.read_text(encoding="utf-8")
