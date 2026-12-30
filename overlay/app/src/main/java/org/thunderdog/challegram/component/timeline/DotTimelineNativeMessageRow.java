@@ -77,10 +77,10 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
     sectionDivider = new View(context);
-    sectionDivider.setBackgroundColor(0xff303030);
+    sectionDivider.setBackgroundColor(0xff1a1a1a);
     LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-    dividerParams.bottomMargin = dp(7);
+        ViewGroup.LayoutParams.MATCH_PARENT, 1);
+    dividerParams.bottomMargin = dp(6);
     content.addView(sectionDivider, dividerParams);
     sectionDivider.setVisibility(GONE);
 
@@ -130,7 +130,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
 
     groupTitle.setVisibility(entry.groupSummary ? VISIBLE : GONE);
     if (entry.groupSummary) {
-      groupTitle.setText("گروه  /  " + chat.title);
+      groupTitle.setText("GROUP  /  " + chat.title);
     }
 
 
@@ -170,7 +170,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
         clickListener.onMessageClick(message);
       }
     });
-    touchLayer.setContentDescription("بازکردن پیام؛ نگه‌داشتن برای پیش‌نمایش");
+    touchLayer.setContentDescription("Open message; hold to preview");
     requestLayout();
   }
 
