@@ -252,6 +252,9 @@ check("if (dx > 0f) {\n              performDismiss(swiped, entry);" in timeline
       "Timeline right swipe must dismiss locally and left swipe must perform native Swipe-Read")
 check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, boolean complete)" in timeline_controller_source
       and "recyclerView.scrollToPosition(0);" in timeline_controller_source
+      and "Keep the repository, snapshot and RecyclerView layout state alive" in timeline_controller_source
+      and "layout.scrollToPositionWithOffset(targetPosition, savedAnchorTop);" in timeline_controller_source
+      and "if (wasAtBottom)" not in timeline_controller_source
       and "↑  " in timeline_controller_source
       and "smoothScrollToPosition(adapter.getItemCount() - 1)" in timeline_controller_source
       and "newMessagesAvatar = new AvatarView(context);" in timeline_controller_source
