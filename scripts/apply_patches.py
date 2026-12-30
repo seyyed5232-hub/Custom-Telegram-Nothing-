@@ -191,7 +191,7 @@ patches = [
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
-        "  public void onFocus () {\n    super.onFocus();\n    // FIXME check tdlib.isUnauthorized()",
+        "  public void onFocus () {\n    super.onFocus();\n    ensureDotTimelineCurrentPageFocused();\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setHomeVisible(true);\n    // FIXME check tdlib.isUnauthorized()",
         "  public void onFocus () {\n    super.onFocus();\n    ensureDotTimelineCurrentPageFocused();\n    // FIXME check tdlib.isUnauthorized()"
     ),
     (
@@ -244,6 +244,16 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
         "        if (msg.allowLongPress(touchX, touchY)) {\n          postLongPress();\n        } else {",
         "        if (msg.allowLongPress(touchX, touchY) && !msg.manager().isDotTimelineReadOnlyRendering()) {\n          postLongPress();\n        } else {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+        "  public void onBlur () {\n    super.onBlur();\n    if (composeWrap != null) {",
+        "  public void onBlur () {\n    super.onBlur();\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setHomeVisible(false);\n    if (composeWrap != null) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "      case ANIMATOR_REVEAL: {\n        if (finalFactor == 0f) {\n          showCurrentCell();",
+        "      case ANIMATOR_REVEAL: {\n        org.thunderdog.challegram.ui.DotTimelineHomeOverlay.setMediaViewerVisible(finalFactor == 1f);\n        if (finalFactor == 0f) {\n          showCurrentCell();"
     ),
 ]
 
