@@ -572,7 +572,10 @@ jobs:
           unzip -Z1 "$APK_PATH" > "$RUNNER_TEMP/apk-entries.txt"
           grep -qx "AndroidManifest.xml" "$RUNNER_TEMP/apk-entries.txt"
           grep -qx "resources.arsc" "$RUNNER_TEMP/apk-entries.txt"
-          grep -Eq '^classes([0-9]+)?\\.dex
+          grep -q '^classes' "$RUNNER_TEMP/apk-entries.txt"
+          grep -q '^lib/' "$RUNNER_TEMP/apk-entries.txt"
+          echo "APK archive, alignment, manifest, package, version and native ABI checks passed."
+
       - name: Verify APK signature matches the fixed keystore
         working-directory: TGX
         run: |
