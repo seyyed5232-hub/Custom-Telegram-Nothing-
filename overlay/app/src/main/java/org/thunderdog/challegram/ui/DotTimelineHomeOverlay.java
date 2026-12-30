@@ -3,6 +3,7 @@ package org.thunderdog.challegram.ui;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,12 +20,12 @@ import me.vkryl.android.widget.FrameLayoutFix;
  * The native folder pager remains untouched and keeps its original implementation.
  */
 public final class DotTimelineHomeOverlay extends FrameLayout {
-  private static final int TAB_HEIGHT_DP = 48;
-  private static final int HEADER_RESERVED_DP = 56;
+  private static final int DOCK_HEIGHT_DP = 56;
   private static final int COLOR_BACKGROUND = Color.BLACK;
-  private static final int COLOR_TAB = 0xff151515;
-  private static final int COLOR_TEXT = 0xff8d8d8d;
-  private static final int COLOR_SELECTED = 0xffe7ff50;
+  private static final int COLOR_DOCK = 0xff151515;
+  private static final int COLOR_DOCK_STROKE = 0xff393939;
+  private static final int COLOR_TEXT = 0xff888888;
+  private static final int COLOR_ACTIVE = 0xffffffff;
 
   private final MainController host;
   private final View nativeMainWrap;
@@ -32,11 +33,13 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
   private final View nativeHeader;
   private final DotTimelineController timelineController;
   private final View timelineView;
-  private final LinearLayout tabs;
+  private final FrameLayout dock;
+  private final View activeIndicator;
   private final TextView timelineTab;
   private final TextView chatsTab;
   private boolean timelineSelected;
   private boolean destroyed;
+  private boolean dockMeasured;
 
   public static DotTimelineHomeOverlay install(MainController host, FrameLayoutFix root,
                                                 View nativeMainWrap, View composeWrap) {
@@ -64,28 +67,67 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     timelineView = timelineController.getValue();
     FrameLayout.LayoutParams timelineParams = new FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-    timelineParams.topMargin = Screen.dp(TAB_HEIGHT_DP);
     addView(timelineView, timelineParams);
     timelineView.setVisibility(GONE);
 
-    tabs = new LinearLayout(host.context());
-    tabs.setOrientation(LinearLayout.HORIZONTAL);
-    tabs.setGravity(Gravity.CENTER);
-    tabs.setBackgroundColor(COLOR_TAB);
-    FrameLayout.LayoutParams tabsParams = new FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, Screen.dp(TAB_HEIGHT_DP), Gravity.TOP);
-    addView(tabs, tabsParams);
+    // Floating two-way dock. Physical order is deliberately LTR:
+    // DotLine stays on the left and All Chats stays on the right.
+    dock = new FrameLayout(host.context());
+    dock.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+    dock.setClipChildren(false);
+    dock.setClipToPadding(false);
+    GradientDrawable dockBackground = new GradientDrawable();
+    dockBackground.setColor(COLOR_DOCK);
+    dockBackground.setCornerRadius(Screen.dp(30));
+    dockBackground.setStroke(Screen.dp(1), COLOR_DOCK_STROKE);
+    dock.setBackground(dockBackground);
+    dock.setElevation(Screen.dp(12));
 
-    timelineTab = createTab("Timeline");
+    activeIndicator = new View(host.context());
+    GradientDrawable activeBackground = new GradientDrawable();
+    activeBackground.setColor(0xff303030);
+    activeBackground.setCornerRadius(Screen.dp(25));
+    activeBackground.setStroke(Screen.dp(1), 0xff505050);
+    activeIndicator.setBackground(activeBackground);
+    FrameLayout.LayoutParams activeParams = new FrameLayout.LayoutParams(
+        Screen.dp(128), Screen.dp(48), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+    activeParams.leftMargin = Screen.dp(4);
+    dock.addView(activeIndicator, activeParams);
+
+    View lightDot = new View(host.context());
+    GradientDrawable dotBackground = new GradientDrawable();
+    dotBackground.setShape(GradientDrawable.OVAL);
+    dotBackground.setColor(Color.WHITE);
+    lightDot.setBackground(dotBackground);
+    lightDot.setElevation(Screen.dp(2));
+    FrameLayout.LayoutParams dotParams = new FrameLayout.LayoutParams(
+        Screen.dp(5), Screen.dp(5), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+    dotParams.leftMargin = Screen.dp(15);
+    dock.addView(lightDot, dotParams);
+
+    timelineTab = createTab("DotLine");
     chatsTab = createTab("All Chats");
-    tabs.addView(timelineTab, new LinearLayout.LayoutParams(0,
-        ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-    tabs.addView(chatsTab, new LinearLayout.LayoutParams(0,
-        ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-
+    FrameLayout.LayoutParams leftTabParams = new FrameLayout.LayoutParams(
+        Screen.dp(132), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL);
+    FrameLayout.LayoutParams rightTabParams = new FrameLayout.LayoutParams(
+        Screen.dp(132), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+    dock.addView(timelineTab, leftTabParams);
+    dock.addView(chatsTab, rightTabParams);
     timelineTab.setOnClickListener(v -> selectTimeline(true));
     chatsTab.setOnClickListener(v -> selectTimeline(false));
-    // Dot opens directly on Timeline on every fresh app launch.
+
+    FrameLayout.LayoutParams dockParams = new FrameLayout.LayoutParams(
+        Screen.dp(268), Screen.dp(DOCK_HEIGHT_DP), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+    dockParams.bottomMargin = Screen.dp(24);
+    addView(dock, dockParams);
+
+    dock.post(() -> {
+      if (destroyed || dock.getWidth() == 0) return;
+      dockMeasured = true;
+      updateDockSelection(false);
+    });
+
+    // Dot opens directly on DotLine on every fresh app launch.
     selectTimeline(true);
   }
 
@@ -93,18 +135,40 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     TextView tab = new TextView(host.context());
     tab.setText(label);
     tab.setTextSize(13f);
-    tab.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+    tab.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     tab.setGravity(Gravity.CENTER);
-    tab.setTextColor(COLOR_TEXT);
+    tab.setTextColor(COLOR_ACTIVE);
     tab.setFocusable(true);
     tab.setClickable(true);
+    tab.setIncludeFontPadding(false);
+    tab.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
     return tab;
   }
 
-  private void selectTimeline(boolean selected) {
-    if (destroyed) {
-      return;
+  private void updateDockSelection(boolean animate) {
+    if (dock == null || activeIndicator == null) return;
+    float targetX = Screen.dp(timelineSelected ? 0 : 132);
+    if (animate && dockMeasured) {
+      activeIndicator.animate().cancel();
+      activeIndicator.animate().translationX(targetX).setDuration(360L)
+          .setInterpolator(new android.view.animation.DecelerateInterpolator(1.7f)).start();
+      // The tiny white marker rides with the active capsule and softly brightens.
+      View dot = dock.getChildAt(1);
+      if (dot != null) {
+        dot.animate().cancel();
+        dot.animate().alpha(0.55f).setDuration(120L)
+            .withEndAction(() -> dot.animate().alpha(1f).setDuration(260L).start()).start();
+      }
+    } else {
+      activeIndicator.setTranslationX(targetX);
     }
+    timelineTab.setTextColor(timelineSelected ? COLOR_ACTIVE : COLOR_TEXT);
+    chatsTab.setTextColor(timelineSelected ? COLOR_TEXT : COLOR_ACTIVE);
+  }
+
+  private void selectTimeline(boolean selected) {
+    if (destroyed) return;
+    boolean changed = timelineSelected != selected;
     timelineSelected = selected;
     host.setDotTimelineSelected(selected);
     timelineController.setTimelineActive(selected);
@@ -114,32 +178,42 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
       ViewGroup.LayoutParams raw = nativeMainWrap.getLayoutParams();
       if (raw instanceof ViewGroup.MarginLayoutParams) {
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) raw;
-        params.topMargin = selected ? 0 : Screen.dp(TAB_HEIGHT_DP);
+        params.topMargin = 0;
         nativeMainWrap.setLayoutParams(params);
       }
     }
-    if (composeWrap != null) {
-      composeWrap.setVisibility(selected ? GONE : VISIBLE);
-    }
-    if (nativeHeader != null) {
-      nativeHeader.setVisibility(selected ? GONE : VISIBLE);
-    }
+    if (composeWrap != null) composeWrap.setVisibility(selected ? GONE : VISIBLE);
+    if (nativeHeader != null) nativeHeader.setVisibility(selected ? GONE : VISIBLE);
 
     setBackgroundColor(selected ? COLOR_BACKGROUND : Color.TRANSPARENT);
-    timelineView.setVisibility(selected ? VISIBLE : GONE);
-
-    FrameLayout.LayoutParams tabsParams = (FrameLayout.LayoutParams) tabs.getLayoutParams();
-    tabsParams.topMargin = selected ? 0 : Screen.dp(HEADER_RESERVED_DP);
-    tabs.setLayoutParams(tabsParams);
-
-    FrameLayout.LayoutParams timelineParams = (FrameLayout.LayoutParams) timelineView.getLayoutParams();
-    timelineParams.topMargin = Screen.dp(TAB_HEIGHT_DP);
-    timelineView.setLayoutParams(timelineParams);
-
-    timelineTab.setTextColor(selected ? COLOR_SELECTED : COLOR_TEXT);
-    chatsTab.setTextColor(selected ? COLOR_TEXT : COLOR_SELECTED);
-    timelineTab.setBackgroundColor(selected ? 0xff222222 : COLOR_TAB);
-    chatsTab.setBackgroundColor(selected ? COLOR_TAB : 0xff222222);
+    if (changed) {
+      if (selected) {
+        timelineView.setVisibility(VISIBLE);
+        timelineView.setAlpha(0f);
+        timelineView.setTranslationY(Screen.dp(8));
+        timelineView.animate().cancel();
+        timelineView.animate().alpha(1f).translationY(0f).setDuration(260L)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+      } else {
+        timelineView.animate().cancel();
+        timelineView.animate().alpha(0f).translationY(Screen.dp(5)).setDuration(150L)
+            .withEndAction(() -> {
+              if (!timelineSelected) timelineView.setVisibility(GONE);
+              timelineView.setAlpha(1f);
+              timelineView.setTranslationY(0f);
+            }).start();
+      }
+      View nativeContent = nativeMainWrap;
+      if (!selected && nativeContent != null) {
+        nativeContent.setAlpha(0f);
+        nativeContent.setTranslationY(Screen.dp(5));
+        nativeContent.animate().alpha(1f).translationY(0f).setDuration(230L)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+      }
+    } else {
+      timelineView.setVisibility(selected ? VISIBLE : GONE);
+    }
+    updateDockSelection(changed);
   }
 
   public void destroy() {
