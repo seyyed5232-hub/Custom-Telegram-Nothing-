@@ -231,6 +231,16 @@ patches = [
         "  public boolean readMessagesDisabled () {\n    return dotTimelineReadOnlyRendering || controller.isInForceTouchMode() || Settings.instance().dontReadMessages();\n  }\n\n  public boolean isDotTimelineReadOnlyRendering () {\n    return dotTimelineReadOnlyRendering;\n  }"
     ),
     (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
+        "  public void onMessageHeightChanged (final long chatId, final long messageId, final int oldHeight, final int newHeight) {\n    final long playingRoundVideoId",
+        "  public void onMessageHeightChanged (final long chatId, final long messageId, final int oldHeight, final int newHeight) {\n    if (dotTimelineReadOnlyRendering) return;\n    final long playingRoundVideoId"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
+        "  public int getRecyclerHeight () {\n    int height = manager.getHeight();",
+        "  public int getRecyclerHeight () {\n    if (manager == null) return controller.makeGuessAboutHeight();\n    int height = manager.getHeight();"
+    ),
+    (
         "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
         "        if (msg.allowLongPress(touchX, touchY)) {\n          postLongPress();\n        } else {",
         "        if (msg.allowLongPress(touchX, touchY) && !msg.manager().isDotTimelineReadOnlyRendering()) {\n          postLongPress();\n        } else {"
