@@ -176,21 +176,12 @@ public final class DotTimelineController extends ViewController<Void> {
     }
     adapter.setActive(active);
     if (!active) {
-      if (repository != null) {
-        repository.close();
-        repository = null;
+      // Keep the repository, snapshot and RecyclerView layout state alive while
+      // All Chats (or another screen) is visible. This preserves the user's
+      // position and lets background Timeline updates arrive without a reload.
+      if (newMessagesIndicatorContainer != null && pendingNewMessageCount <= 0) {
+        newMessagesIndicatorContainer.setVisibility(View.GONE);
       }
-      repositoryStarted = false;
-      repositoryGeneration++;
-      adapter.setEntries(Collections.emptyList());
-      knownEntryKeys.clear();
-      initialSnapshotReceived = false;
-      initialPositionApplied = false;
-      startAtTopOnNextSnapshot = false;
-      pendingNewMessageCount = 0;
-      if (newMessagesIndicatorContainer != null) newMessagesIndicatorContainer.setVisibility(View.GONE);
-      emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
-      emptyView.setVisibility(View.VISIBLE);
       return;
     }
     if (repositoryStarted) {
@@ -262,7 +253,25 @@ public final class DotTimelineController extends ViewController<Void> {
   private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, boolean complete) {
     if (nextEntries == null) nextEntries = Collections.emptyList();
     boolean firstSnapshot = !initialSnapshotReceived;
-    boolean wasAtBottom = isAtTimelineBottom();
+    int anchorPosition = RecyclerView.NO_POSITION;
+    int anchorTop = 0;
+    long anchorChatId = 0L;
+    long anchorMessageId = 0L;
+    if (recyclerView != null && recyclerView.getLayoutManager() instanceof LinearLayoutManager) {
+      LinearLayoutManager layout = (LinearLayoutManager) recyclerView.getLayoutManager();
+      anchorPosition = layout.findFirstVisibleItemPosition();
+      if (anchorPosition != RecyclerView.NO_POSITION && adapter != null) {
+        DotTimelineSnapshot.Entry anchor = adapter.getEntry(anchorPosition);
+        View anchorView = layout.findViewByPosition(anchorPosition);
+        if (anchor != null && anchorView != null) {
+          anchorChatId = anchor.chatId;
+          anchorMessageId = anchor.messageId;
+          anchorTop = anchorView.getTop() - recyclerView.getPaddingTop();
+        } else {
+          anchorPosition = RecyclerView.NO_POSITION;
+        }
+      }
+    }
     int addedCount = 0;
     long newestAddedChatId = 0L;
     int newestAddedDate = Integer.MIN_VALUE;
@@ -278,6 +287,12 @@ public final class DotTimelineController extends ViewController<Void> {
     }
     if (firstSnapshot && complete) initialSnapshotReceived = true;
     adapter.setEntries(nextEntries);
+    // Keep the same visible message at the same pixel offset when the snapshot
+    // changes (including arrivals while Timeline is hidden).
+    final int savedAnchorPosition = anchorPosition;
+    final long savedAnchorChatId = anchorChatId;
+    final long savedAnchorMessageId = anchorMessageId;
+    final int savedAnchorTop = anchorTop;
     // Wait for the repository's complete first snapshot before positioning.
     // Partial pages can still be prepending older entries and otherwise leave
     // the first visible row somewhere in the middle after loading settles.
@@ -300,20 +315,35 @@ public final class DotTimelineController extends ViewController<Void> {
     if (firstSnapshot && complete && nextEntries.isEmpty()) {
       startAtTopOnNextSnapshot = false;
     }
-    if (addedCount > 0) {
-      if (wasAtBottom) {
-        recyclerView.post(() -> {
-          if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
-            recyclerView.scrollToPosition(adapter.getItemCount() - 1);
+    if (savedAnchorPosition != RecyclerView.NO_POSITION) {
+      recyclerView.post(() -> {
+        if (recyclerView == null || adapter == null || adapter.getItemCount() == 0) return;
+        int targetPosition = RecyclerView.NO_POSITION;
+        for (int i = 0; i < adapter.getItemCount(); i++) {
+          DotTimelineSnapshot.Entry entry = adapter.getEntry(i);
+          if (entry != null && entry.chatId == savedAnchorChatId
+              && entry.messageId == savedAnchorMessageId) {
+            targetPosition = i;
+            break;
           }
-        });
-      } else {
-        pendingNewMessageCount += addedCount;
-        if (newestAddedChatId != 0L && newMessagesAvatar != null) {
-          newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));
         }
-        updateNewMessagesIndicator();
+        if (recyclerView.getLayoutManager() instanceof LinearLayoutManager) {
+          LinearLayoutManager layout = (LinearLayoutManager) recyclerView.getLayoutManager();
+          if (targetPosition != RecyclerView.NO_POSITION) {
+            layout.scrollToPositionWithOffset(targetPosition, savedAnchorTop);
+          } else {
+            layout.scrollToPositionWithOffset(Math.min(savedAnchorPosition,
+                adapter.getItemCount() - 1), savedAnchorTop);
+          }
+        }
+      });
+    }
+    if (addedCount > 0) {
+      pendingNewMessageCount += addedCount;
+      if (newestAddedChatId != 0L && newMessagesAvatar != null) {
+        newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));
       }
+      updateNewMessagesIndicator();
     }
   }
 
