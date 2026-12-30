@@ -255,6 +255,41 @@ patches = [
         "      case ANIMATOR_REVEAL: {\n        if (finalFactor == 0f) {\n          showCurrentCell();",
         "      case ANIMATOR_REVEAL: {\n        org.thunderdog.challegram.ui.DotTimelineHomeOverlay.setMediaViewerVisible(finalFactor == 1f);\n        if (finalFactor == 0f) {\n          showCurrentCell();"
     ),
+    (
+        "app/src/main/res/values/ids.xml",
+        "</resources>",
+        '  <item type="id" name="more_btn_dotLineToggle" />\n</resources>'
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ProfileController.java",
+        "import org.thunderdog.challegram.telegram.Tdlib;",
+        "import org.thunderdog.challegram.telegram.Tdlib;\nimport org.thunderdog.challegram.component.timeline.DotTimelineDismissStore;\nimport org.thunderdog.challegram.component.timeline.DotTimelineRepository;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ProfileController.java",
+        "    showMore(ids.get(), strings.get(), 0);\n  }\n\n  private void showCommonMore () {",
+        '    DotTimelineDismissStore dotStore = new DotTimelineDismissStore(context().getSharedPreferences("telegram_dot_timeline", Context.MODE_PRIVATE), tdlib.id());\n    boolean dotLineHidden = dotStore.isChatHidden(chatId);\n    ids.append(R.id.more_btn_dotLineToggle);\n    strings.append(dotLineHidden ? "Add to DotLine" : "Delete from DotLine");\n\n    showMore(ids.get(), strings.get(), 0);\n  }\n\n  private void showCommonMore () {'
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ProfileController.java",
+        "    tdlib.ui().addDeleteChatOptions(getChatId(), ids, strings, false, true);",
+        '    DotTimelineDismissStore dotStore = new DotTimelineDismissStore(context().getSharedPreferences("telegram_dot_timeline", Context.MODE_PRIVATE), tdlib.id());\n    boolean dotLineHidden = dotStore.isChatHidden(getChatId());\n    ids.append(R.id.more_btn_dotLineToggle);\n    strings.append(dotLineHidden ? "Add to DotLine" : "Delete from DotLine");\n\n    tdlib.ui().addDeleteChatOptions(getChatId(), ids, strings, false, true);'
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ProfileController.java",
+        "  @Override\n  public void onMoreItemPressed (int id) {",
+        '  private void toggleDotLineExclusion () {\n    DotTimelineDismissStore store = new DotTimelineDismissStore(context().getSharedPreferences("telegram_dot_timeline", Context.MODE_PRIVATE), tdlib.id());\n    boolean hide = !store.isChatHidden(getChatId());\n    store.setChatHidden(getChatId(), hide);\n    DotTimelineRepository.setChatDismissedForAccount(tdlib.id(), getChatId(), hide);\n    UI.showToast(hide ? "Removed from DotLine" : "Added to DotLine", Toast.LENGTH_SHORT);\n  }\n\n  @Override\n  public void onMoreItemPressed (int id) {'
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ProfileController.java",
+        "      case Mode.USER:\n      case Mode.SECRET: {\n        if (userFull != null && !tdlib.ui().handleProfileMore(this, id, user, userFull)) {",
+        "      case Mode.USER:\n      case Mode.SECRET: {\n        if (id == R.id.more_btn_dotLineToggle) {\n          toggleDotLineExclusion();\n        } else if (userFull != null && !tdlib.ui().handleProfileMore(this, id, user, userFull)) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ProfileController.java",
+        "      case Mode.GROUP:\n      case Mode.SUPERGROUP:\n      case Mode.CHANNEL: {\n        if (id == R.id.more_btn_addMember) {",
+        "      case Mode.GROUP:\n      case Mode.SUPERGROUP:\n      case Mode.CHANNEL: {\n        if (id == R.id.more_btn_dotLineToggle) {\n          toggleDotLineExclusion();\n        } else if (id == R.id.more_btn_addMember) {"
+    ),
 ]
 
 patched_sources = {}
