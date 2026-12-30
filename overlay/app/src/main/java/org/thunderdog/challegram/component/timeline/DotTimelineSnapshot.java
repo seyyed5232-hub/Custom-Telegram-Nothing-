@@ -48,20 +48,31 @@ public final class DotTimelineSnapshot {
     public final Object message;
     /** True when this row represents the latest unread message of a group chat. */
     public final boolean groupSummary;
+    /** Priority section: 0 personal, 1 group, 2 channel. */
+    public final int priority;
 
     public Entry(long chatId, long messageId, int date, Object message) {
       this(chatId, messageId, date, message, false);
     }
 
     public Entry(long chatId, long messageId, int date, Object message, boolean groupSummary) {
+      this(chatId, messageId, date, message, groupSummary, groupSummary ? 1 : 2);
+    }
+
+    public Entry(long chatId, long messageId, int date, Object message,
+                 boolean groupSummary, int priority) {
       if (chatId == 0L || messageId <= 0L) {
         throw new IllegalArgumentException("Invalid Timeline entry");
+      }
+      if (priority < 0 || priority > 2) {
+        throw new IllegalArgumentException("Invalid Timeline priority");
       }
       this.chatId = chatId;
       this.messageId = messageId;
       this.date = date;
       this.message = message;
       this.groupSummary = groupSummary;
+      this.priority = priority;
     }
 
     public Key key() {
@@ -70,22 +81,14 @@ public final class DotTimelineSnapshot {
   }
 
   private static final Comparator<Entry> TIMELINE_ORDER = (left, right) -> {
-    // Group summaries form a pinned section above channel posts. Within that
-    // section, the most recently unread group message is shown first.
-    if (left.groupSummary != right.groupSummary) {
-      return left.groupSummary ? -1 : 1;
-    }
-    if (left.groupSummary) {
-      int byRecentDate = Integer.compare(right.date, left.date);
-      if (byRecentDate != 0) return byRecentDate;
-      int byRecentMessageId = Long.compare(right.messageId, left.messageId);
-      if (byRecentMessageId != 0) return byRecentMessageId;
-      return Long.compare(left.chatId, right.chatId);
-    }
-    int byDate = Integer.compare(left.date, right.date);
-    if (byDate != 0) return byDate;
-    int byMessageId = Long.compare(left.messageId, right.messageId);
-    if (byMessageId != 0) return byMessageId;
+    // Personal conversations always lead, followed by groups, then channels.
+    int byPriority = Integer.compare(left.priority, right.priority);
+    if (byPriority != 0) return byPriority;
+    // Keep each priority section ordered newest-first for at-a-glance urgency.
+    int byRecentDate = Integer.compare(right.date, left.date);
+    if (byRecentDate != 0) return byRecentDate;
+    int byRecentMessageId = Long.compare(right.messageId, left.messageId);
+    if (byRecentMessageId != 0) return byRecentMessageId;
     return Long.compare(left.chatId, right.chatId);
   };
 
@@ -118,7 +121,7 @@ public final class DotTimelineSnapshot {
     java.util.Map<Long, Entry> latestGroupMessage = new java.util.HashMap<>();
     ArrayList<Entry> visible = new ArrayList<>(ordered.size());
     for (Entry entry : ordered) {
-      if (!entry.groupSummary) {
+      if (entry.priority != 1 || !entry.groupSummary) {
         visible.add(entry);
         continue;
       }
