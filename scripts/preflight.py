@@ -198,6 +198,26 @@ check("Run Timeline source and core preflight before build" in build
 check("contents: write" in build and "gh release create" in build
       and "upload/Telegram-Dot.apk.sha256" in build,
       "Build must create a private direct-download APK release with a verifiable checksum")
+
+# The final APK must be structurally validated before it can be published.
+for token in (
+    "find app/build/outputs/apk/latestUniversal/debug",
+    "Expected exactly one Telegram Dot universal debug APK",
+    "unzip -t",
+    "zipalign -c -v 4",
+    "aapt dump badging",
+    "org.telegramx.nothing",
+    "EXPECTED_VERSION_CODE",
+    "targetSdkVersion:",
+    "AndroidManifest.xml",
+    "resources.arsc",
+    "classes([0-9]+)?\\.dex",
+    "lib/(arm64-v8a|armeabi-v7a|x86|x86_64)",
+):
+    check(token in build, f"APK validation workflow is missing required check: {token}")
+check("find app/build/outputs -name '*.apk' | head -n 1" not in build,
+      "APK selection must not choose an arbitrary first APK")
+
 check("scripts/install_assets.py" in build, "Dot icon installer is not called by build workflow")
 check("scripts/apply_patches.py" in build, "Scoped TGX patch script is not called by build workflow")
 check("scripts/install_sounds.py" in build, "Dot sound installer is not called by build workflow")
