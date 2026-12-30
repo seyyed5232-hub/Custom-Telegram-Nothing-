@@ -71,6 +71,7 @@ public final class DotTimelineController extends ViewController<Void> {
   private View allReadButton;
   private TextView allReadLabel;
   private boolean markAllReadInProgress;
+  private boolean timelineSnapshotComplete;
   private final Set<String> knownEntryKeys = new HashSet<>();
   private boolean initialSnapshotReceived;
   private boolean initialPositionApplied;
@@ -344,6 +345,7 @@ public final class DotTimelineController extends ViewController<Void> {
   }
 
   private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, boolean complete) {
+    timelineSnapshotComplete = complete;
     if (nextEntries == null) nextEntries = Collections.emptyList();
     boolean firstSnapshot = !initialSnapshotReceived;
     int anchorPosition = RecyclerView.NO_POSITION;
@@ -479,7 +481,7 @@ public final class DotTimelineController extends ViewController<Void> {
         break;
       }
     }
-    boolean shouldShow = isAtTimelineBottom() && hasChannelMessages;
+    boolean shouldShow = timelineSnapshotComplete && isAtTimelineBottom() && hasChannelMessages;
     if (markAllReadInProgress) shouldShow = true;
     if (shouldShow) {
       allReadButton.setVisibility(View.VISIBLE);
