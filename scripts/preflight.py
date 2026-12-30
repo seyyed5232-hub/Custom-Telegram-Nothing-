@@ -128,6 +128,12 @@ if timeline_controller.is_file() and timeline_native_row.is_file():
         "setSectionDividerBefore",
         "removeThemeListenerByTarget(group.getMessageView())",
         "removeThemeListenerByTarget(group.getOverlayView())",
+        "touchLayer.setNativeTarget(nativeMessageView)",
+        "target.dispatchTouchEvent(forwarded)",
+        "layerLocation[0] - targetLocation[0]",
+        "nativeHandledOnUp = nativeHandled",
+        "if (!nativeHandledOnUp && clickListener != null)",
+        "setNativeTarget(null)",
     ):
         check(token in native_row_source, f"Native Telegram X message renderer contract missing: {token}")
     check("attachViewportToRecyclerView" not in controller_source
