@@ -78,7 +78,8 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     dock.setClipToPadding(false);
     GradientDrawable dockBackground = new GradientDrawable();
     dockBackground.setColor(COLOR_DOCK);
-    dockBackground.setCornerRadius(Screen.dp(30));
+    // Squared-off outer silhouette, matching the chat-list unread counter.
+    dockBackground.setCornerRadius(Screen.dp(14));
     dockBackground.setStroke(Screen.dp(1), COLOR_DOCK_STROKE);
     dock.setBackground(dockBackground);
     dock.setElevation(Screen.dp(12));
@@ -86,7 +87,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     activeIndicator = new View(host.context());
     GradientDrawable activeBackground = new GradientDrawable();
     activeBackground.setColor(0xff303030);
-    activeBackground.setCornerRadius(Screen.dp(25));
+    activeBackground.setCornerRadius(Screen.dp(10));
     activeBackground.setStroke(Screen.dp(1), 0xff505050);
     activeIndicator.setBackground(activeBackground);
     FrameLayout.LayoutParams activeParams = new FrameLayout.LayoutParams(
