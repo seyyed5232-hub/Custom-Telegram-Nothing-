@@ -175,7 +175,7 @@ if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline
             )
             for test_class, expected in (
                 ("DotTimelineReadPlanTest", "9 scenarios passed"),
-                ("DotTimelineSnapshotTest", "4 scenarios passed"),
+                ("DotTimelineSnapshotTest", "5 scenarios passed"),
             ):
                 result = subprocess.run(
                     ["java", "-cp", output_dir,
