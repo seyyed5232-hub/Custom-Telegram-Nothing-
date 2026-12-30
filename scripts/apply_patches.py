@@ -198,6 +198,27 @@ patches = [
         "    if (!super.canSlideBackFrom(navigationController, x, y)) {\n      return false;\n    }\n    if (headerCell != null) {",
         "    if (!super.canSlideBackFrom(navigationController, x, y)) {\n      return false;\n    }\n    if (dotTimelineSelected) {\n      int edge = Screen.dp(24f);\n      View root = getWrapUnchecked();\n      int width = root != null && root.getWidth() > 0\n        ? root.getWidth() : context().getResources().getDisplayMetrics().widthPixels;\n      return Lang.rtl() ? x >= width - edge : x <= edge;\n    }\n    if (headerCell != null) {"
     ),
+
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
+        "  private final MessagesController controller;\n  private final Tdlib tdlib;",
+        "  private final MessagesController controller;\n  private final Tdlib tdlib;\n  private boolean dotTimelineReadOnlyRendering;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
+        "  public void release () {\n    controller.context().removePasscodeListener(this);\n  }",
+        "  public void release () {\n    controller.context().removePasscodeListener(this);\n  }\n\n  /** Configures native message rendering without opening a chat or attaching a read viewport. */\n  public void configureForTimelineRendering (TdApi.Chat chat) {\n    if (chat == null) throw new IllegalArgumentException(\"chat == null\");\n    dotTimelineReadOnlyRendering = true;\n    loader.setChat(chat, null, null, MessagesLoader.SPECIAL_MODE_NONE, null);\n    if (adapter == null) adapter = new MessagesAdapter(controller.context(), this, controller);\n    adapter.setChatType(chat.type);\n    useReactionBubblesValue = checkReactionBubbles();\n  }\n\n  /** Releases only resources acquired by the read-only Timeline rendering context. */\n  public void destroyForTimelineRendering () {\n    if (!dotTimelineReadOnlyRendering) return;\n    unsubscribeFromUpdates();\n    tdlib.settings().removePinnedMessageDismissListener(this);\n    clearHeaderMessage();\n    loader.destroy();\n    release();\n    dotTimelineReadOnlyRendering = false;\n  }"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
+        "  public boolean useBubbles () {\n    TdlibSettingsManager settings = controller().tdlib().settings();\n    return (loader.isChannel() ? !settings.forcePlainModeInChannels() : settings.useBubbles()) || controller.inWallpaperMode();\n  }",
+        "  public boolean useBubbles () {\n    if (dotTimelineReadOnlyRendering) return false;\n    TdlibSettingsManager settings = controller().tdlib().settings();\n    return (loader.isChannel() ? !settings.forcePlainModeInChannels() : settings.useBubbles()) || controller.inWallpaperMode();\n  }"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
+        "  public boolean readMessagesDisabled () {\n    return controller.isInForceTouchMode() || Settings.instance().dontReadMessages();\n  }",
+        "  public boolean readMessagesDisabled () {\n    return dotTimelineReadOnlyRendering || controller.isInForceTouchMode() || Settings.instance().dontReadMessages();\n  }"
+    ),
 ]
 
 patched_sources = {}
