@@ -171,7 +171,7 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
         "  private OverlayButtonWrap composeWrap;\n",
-        "  private OverlayButtonWrap composeWrap;\n  private DotTimelineHomeOverlay dotTimelineHomeOverlay;\n  private boolean dotTimelineSelected;\n  private boolean dotTimelineNavigationAttached;\n"
+        "  private OverlayButtonWrap composeWrap;\n  private DotTimelineHomeOverlay dotTimelineHomeOverlay;\n  private boolean dotTimelineSelected;\n"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
@@ -186,7 +186,7 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
         "  @Override\n  protected void onBottomInsetChanged (int extraBottomInset, int extraBottomInsetWithoutIme, boolean isImeInset) {",
-        "  @Override\n  public void onAttachStateChanged (NavigationController navigation, boolean isAttached) {\n    dotTimelineNavigationAttached = isAttached;\n    super.onAttachStateChanged(navigation, isAttached && !dotTimelineSelected);\n    ensureDotTimelineCurrentPageFocused();\n  }\n\n  public void setDotTimelineSelected (boolean selected) {\n    if (dotTimelineSelected == selected) return;\n    dotTimelineSelected = selected;\n    super.onAttachStateChanged(navigationController(), dotTimelineNavigationAttached && !selected);\n    ensureDotTimelineCurrentPageFocused();\n  }\n\n  private void ensureDotTimelineCurrentPageFocused () {\n    if (!dotTimelineSelected && isFocused() && getAttachState()) {\n      ViewController<?> current = getCurrentPagerItem();\n      if (current != null && current.getAttachState() && !current.isFocused()) {\n        current.onFocus();\n      }\n    }\n  }\n\n  @Override\n  protected void onBottomInsetChanged (int extraBottomInset, int extraBottomInsetWithoutIme, boolean isImeInset) {"
+        "  public void setDotTimelineSelected (boolean selected) {\n    if (dotTimelineSelected == selected) return;\n    dotTimelineSelected = selected;\n    if (!selected) {\n      ensureDotTimelineCurrentPageFocused();\n    }\n  }\n\n  private void ensureDotTimelineCurrentPageFocused () {\n    if (!dotTimelineSelected && isFocused() && getAttachState()) {\n      ViewController<?> current = getCurrentPagerItem();\n      if (current != null && current.getAttachState() && !current.isFocused()) {\n        current.onFocus();\n      }\n    }\n  }\n\n  @Override\n  protected void onBottomInsetChanged (int extraBottomInset, int extraBottomInsetWithoutIme, boolean isImeInset) {"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
@@ -208,10 +208,17 @@ for patch_index, (filename, old, new) in enumerate(patches, 1):
         if not path.is_file():
             raise SystemExit(f"ERROR: patch #{patch_index} target file is missing: {filename}")
         current = path.read_text(encoding="utf-8")
-    count = current.count(old)
-    if count == 0 and current.count(new) == 1:
-        # The exact replacement is already present; keep patching idempotent.
+    replacement_count = current.count(new)
+    if replacement_count == 1:
+        # A replacement includes its anchor in several patches; recognize the
+        # complete replacement before considering the still-present anchor.
         continue
+    if replacement_count > 1:
+        raise SystemExit(
+            f"ERROR: patch #{patch_index} replacement is duplicated in {filename}: "
+            f"{replacement_count} matches"
+        )
+    count = current.count(old)
     if count != 1:
         preview = old[:180]
         context_lines = []
