@@ -264,8 +264,7 @@ check("Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.25f" in timeline_c
       "Timeline must distinguish horizontal swipes from vertical scrolling")
 check("case MotionEvent.ACTION_UP:" in timeline_controller_source
       and "case MotionEvent.ACTION_CANCEL:" in timeline_controller_source
-      and "if (!horizontal) {
-            target = null;" in timeline_controller_source,
+      and "if (!horizontal) {\n            target = null;" in timeline_controller_source,
       "Timeline gesture target must be cleared after cancelled or completed non-swipe touches")
 check("case MotionEvent.ACTION_POINTER_DOWN:" in timeline_controller_source
       and "rv.getParent() != null" in timeline_controller_source,
@@ -682,6 +681,7 @@ for stale in (
 for rel in [
     "overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java",
     "overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java",
+    "overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineNativeMessageRow.java",
 ]:
     check((ROOT / rel).is_file(), f"Missing overlay source: {rel}")
 
