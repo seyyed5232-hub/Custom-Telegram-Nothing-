@@ -156,11 +156,13 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
       View dot = dock.getChildAt(1);
       if (dot != null) {
         dot.animate().cancel();
-        dot.animate().alpha(0.55f).setDuration(120L)
+        dot.animate().translationX(targetX).alpha(0.55f).setDuration(180L)
             .withEndAction(() -> dot.animate().alpha(1f).setDuration(260L).start()).start();
       }
     } else {
       activeIndicator.setTranslationX(targetX);
+      View dot = dock.getChildAt(1);
+      if (dot != null) dot.setTranslationX(targetX);
     }
     timelineTab.setTextColor(timelineSelected ? COLOR_ACTIVE : COLOR_TEXT);
     chatsTab.setTextColor(timelineSelected ? COLOR_TEXT : COLOR_ACTIVE);
