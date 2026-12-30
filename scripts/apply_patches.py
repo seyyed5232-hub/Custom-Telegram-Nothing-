@@ -233,7 +233,7 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
         "  public void onMessageHeightChanged (final long chatId, final long messageId, final int oldHeight, final int newHeight) {\n    final long playingRoundVideoId",
-        "  public void onMessageHeightChanged (final long chatId, final long messageId, final int oldHeight, final int newHeight) {\n    if (dotTimelineReadOnlyRendering) return;\n    final long playingRoundVideoId"
+        "  public void onMessageHeightChanged (final long chatId, final long messageId, final int oldHeight, final int newHeight) {\n    if (dotTimelineReadOnlyRendering || manager == null) return;\n    final long playingRoundVideoId"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
