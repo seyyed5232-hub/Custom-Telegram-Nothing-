@@ -1,4 +1,4 @@
-# Retry after removing redundant SendButton patch.
+# Retry after correcting SendButton anchor to match pristine TGX.
 name: Build Telegram Dot APK
 
 'on':
