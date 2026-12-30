@@ -206,6 +206,27 @@ public final class DotTimelineChatCollector
     }
   }
 
+  /**
+   * Archived channels are intentionally excluded from DotLine, even if the
+   * same chat is also surfaced through another enabled chat list or folder.
+   * This is a presentation-only filter: TDLib chat lists and archive state
+   * are never changed.
+   */
+  private static boolean isArchivedChannel(TdApi.Chat chat) {
+    if (!(chat.type instanceof TdApi.ChatTypeSupergroup)
+        || !((TdApi.ChatTypeSupergroup) chat.type).isChannel
+        || chat.positions == null) {
+      return false;
+    }
+    for (TdApi.ChatPosition position : chat.positions) {
+      if (position != null && position.list != null
+          && position.list.getConstructor() == TdApi.ChatListArchive.CONSTRUCTOR) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private void publish(long run) {
     if (!isActive(run) || listener == null) {
       return;
@@ -220,7 +241,7 @@ public final class DotTimelineChatCollector
 
     ArrayList<TdApi.Chat> unread = new ArrayList<>();
     for (TdApi.Chat chat : chats.values()) {
-      if (chat.unreadCount > 0) {
+      if (chat.unreadCount > 0 && !isArchivedChannel(chat)) {
         unread.add(chat);
       }
     }
