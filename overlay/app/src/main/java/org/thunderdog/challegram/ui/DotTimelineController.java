@@ -67,6 +67,7 @@ public final class DotTimelineController extends ViewController<Void> {
   private TextView newMessagesIndicator;
   private final Set<String> knownEntryKeys = new HashSet<>();
   private boolean initialSnapshotReceived;
+  private boolean initialPositionApplied;
   private boolean startAtTopOnNextSnapshot;
   private int pendingNewMessageCount;
   private boolean repositoryStarted;
@@ -169,6 +170,7 @@ public final class DotTimelineController extends ViewController<Void> {
       adapter.setEntries(Collections.emptyList());
       knownEntryKeys.clear();
       initialSnapshotReceived = false;
+      initialPositionApplied = false;
       startAtTopOnNextSnapshot = false;
       pendingNewMessageCount = 0;
       if (newMessagesIndicator != null) newMessagesIndicator.setVisibility(View.GONE);
@@ -181,6 +183,7 @@ public final class DotTimelineController extends ViewController<Void> {
     }
     startAtTopOnNextSnapshot = true;
     initialSnapshotReceived = false;
+    initialPositionApplied = false;
     knownEntryKeys.clear();
     pendingNewMessageCount = 0;
     if (newMessagesIndicator != null) newMessagesIndicator.setVisibility(View.GONE);
@@ -249,12 +252,13 @@ public final class DotTimelineController extends ViewController<Void> {
     }
     if (firstSnapshot && complete) initialSnapshotReceived = true;
     adapter.setEntries(nextEntries);
-    if (firstSnapshot && complete && !nextEntries.isEmpty() && startAtTopOnNextSnapshot) {
+    if (!initialPositionApplied && !nextEntries.isEmpty() && startAtTopOnNextSnapshot) {
       recyclerView.post(() -> {
         if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
           recyclerView.scrollToPosition(0);
         }
         startAtTopOnNextSnapshot = false;
+        initialPositionApplied = true;
       });
       return;
     }
