@@ -62,10 +62,10 @@ public final class DotTimelineSnapshot {
     }
   }
 
-  private static final Comparator<Entry> NEWEST_FIRST = (left, right) -> {
-    int byDate = Integer.compare(right.date, left.date);
+  private static final Comparator<Entry> OLDEST_FIRST = (left, right) -> {
+    int byDate = Integer.compare(left.date, right.date);
     if (byDate != 0) return byDate;
-    int byMessageId = Long.compare(right.messageId, left.messageId);
+    int byMessageId = Long.compare(left.messageId, right.messageId);
     if (byMessageId != 0) return byMessageId;
     return Long.compare(left.chatId, right.chatId);
   };
@@ -77,7 +77,7 @@ public final class DotTimelineSnapshot {
   }
 
   /**
-   * Builds a newest-first snapshot, excluding locally dismissed message keys.
+   * Builds an oldest-first snapshot, excluding locally dismissed message keys.
    * Duplicate chat/message pairs are collapsed deterministically.
    */
   public static DotTimelineSnapshot create(List<Entry> source, Set<Key> dismissed) {
@@ -92,7 +92,7 @@ public final class DotTimelineSnapshot {
         ordered.add(entry);
       }
     }
-    Collections.sort(ordered, NEWEST_FIRST);
+    Collections.sort(ordered, OLDEST_FIRST);
     return new DotTimelineSnapshot(ordered);
   }
 
