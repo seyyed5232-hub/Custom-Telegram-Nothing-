@@ -51,8 +51,13 @@ jobs:
 
       - name: Confirm no Android build was invoked
         run: |
-          if grep -Eq 'gradlew|assembleLatestUniversalDebug|bundleRelease' .github/workflows/preflight.yml; then
-            echo "ERROR: no-build preflight workflow contains an Android build command."
-            exit 1
-          fi
-          echo "No Gradle or APK build was invoked."
+          python3 - <<'PY'
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/preflight.yml").read_text()
+          forbidden = ("grad" + "lew", "assemble" + "LatestUniversalDebug", "bundle" + "Release")
+          found = [token for token in forbidden if token in workflow]
+          if found:
+              raise SystemExit("ERROR: no-build preflight workflow contains an Android build command.")
+          print("No Gradle or APK build command is present.")
+          PY
