@@ -333,8 +333,10 @@ check("dotTimelineReadOnlyRendering" in patch_source
       and "if (dotTimelineReadOnlyRendering) return false;" in patch_source
       and "dotTimelineReadOnlyRendering || controller.isInForceTouchMode()" in patch_source
       and "loader.setChatForTimelineRendering(chat);" in patch_source
-      and "new TdApi.MessageSourceHistoryPreview()" in patch_source,
-      "MessagesManager must force Flat rendering and history-preview mode for Timeline only")
+      and "new TdApi.MessageSourceHistoryPreview()" in patch_source
+      and "isDotTimelineReadOnlyRendering ()" in patch_source
+      and "msg.manager().isDotTimelineReadOnlyRendering()" in patch_source,
+      "MessagesManager must force Flat rendering, history-preview mode and Timeline-only long-press behavior")
 check("clearTimelineDateBadge ()" in patch_source
       and "flags &= ~FLAG_SHOW_DATE;" in patch_source,
       "Native TGMessage standalone rows must retain their header but suppress repeated date separators")
