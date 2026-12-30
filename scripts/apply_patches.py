@@ -219,10 +219,17 @@ for patch_index, (filename, old, new) in enumerate(patches, 1):
         continue
     if count != 1:
         preview = old[:180]
+        context_lines = []
+        for marker in ("final Paint paint", "sourceAlpha", "ColorUtils.fromToArgb",
+                       "final int activeColor", "final int color =", "final int inactiveColor"):
+            at = current.find(marker)
+            if at >= 0:
+                context_lines.append(f"{marker}: {current[max(0, at - 180):at + 360]!r}")
         raise SystemExit(
             f"ERROR: patch #{patch_index} expected exactly 1 anchor in {filename}, "
             f"found {count}; replacement matches: {current.count(new)}; "
-            f"anchor starts with: {preview!r}"
+            f"cwd: {Path.cwd()}; file length: {len(current)}; "
+            f"anchor starts with: {preview!r}; source context: {context_lines!r}"
         )
     patched_sources[filename] = current.replace(old, new, 1)
 

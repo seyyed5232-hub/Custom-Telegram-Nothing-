@@ -212,6 +212,7 @@ check("if: github.event_name == 'workflow_dispatch' || github.event_name == 'pus
       "APK job must be guarded to manual dispatch or the controlled final-build trigger")
 check("Run Timeline source and core preflight before build" in build
       and "python3 -m py_compile scripts/apply_patches.py scripts/preflight.py" in build
+      and "Scoped patch engine syntax verified" in build
       and "scripts/preflight.py TGX" in build,
       "APK job must rerun the complete preflight before any build steps")
 check("contents: write" in build and "gh release create" in build
