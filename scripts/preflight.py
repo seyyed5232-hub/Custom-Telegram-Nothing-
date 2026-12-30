@@ -110,6 +110,10 @@ if timeline_controller.is_file() and timeline_native_row.is_file():
         "MessagesHolder.create(",
         "MessagesHolder.TYPE_MESSAGE_COMPLEX_MEDIA",
         "MessagesHolder.TYPE_MESSAGE_VIEW_GROUP",
+        "MessagesHolder.TYPE_MESSAGE_MEDIA",
+        "message.needComplexReceiver()",
+        "message instanceof TGMessageMedia",
+        "message.needImageReceiver()",
         "MessageViewGroup",
         "MessageView",
         "configureForTimelineRendering(chat)",
@@ -117,6 +121,8 @@ if timeline_controller.is_file() and timeline_native_row.is_file():
         "setPreviewChatId(null, entry.chatId, null",
         "return 350L",
         "setSectionDividerBefore",
+        "removeThemeListenerByTarget(group.getMessageView())",
+        "removeThemeListenerByTarget(group.getOverlayView())",
     ):
         check(token in native_row_source, f"Native Telegram X message renderer contract missing: {token}")
     check("attachViewportToRecyclerView" not in controller_source
