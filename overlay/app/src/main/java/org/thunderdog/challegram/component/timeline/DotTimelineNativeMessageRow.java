@@ -183,10 +183,12 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     View nativeView = nativeHolder.itemView;
     if (needsGroup) {
       MessageViewGroup group = (MessageViewGroup) nativeView;
+      if (!rowAttached) group.detach();
       group.setMessage(message);
       nativeMessageView = group;
     } else {
       MessageView messageView = (MessageView) nativeView;
+      if (!rowAttached) messageView.onDetachedFromRecyclerView();
       messageView.setMessage(message);
       nativeMessageView = messageView;
     }
