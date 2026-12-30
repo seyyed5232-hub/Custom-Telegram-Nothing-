@@ -298,6 +298,9 @@ check("recyclerView.setAdapter(null)" in timeline_controller_source
       "Timeline controller must detach and clear RecyclerView before disposing native rows")
 check("holder.row.detachNativeMessageView()" in timeline_controller_source.split("public void onViewRecycled", 1)[-1].split("@Override", 1)[0],
       "Recycled Timeline rows must detach native media receivers without destroying reusable holders")
+check("if (!rowAttached) group.detach();" in timeline_native_row.read_text(encoding="utf-8")
+      and "if (!rowAttached) messageView.onDetachedFromRecyclerView();" in timeline_native_row.read_text(encoding="utf-8"),
+      "Offscreen native Timeline holders must detach receivers before binding media content")
 check("adapter.setActive(active)" in timeline_controller_source
       and "private boolean active;" in timeline_controller_source
       and "if (active) holder.row.attachNativeMessageView();" in timeline_controller_source
