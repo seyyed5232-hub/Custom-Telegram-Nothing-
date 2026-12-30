@@ -278,10 +278,19 @@ public final class DotTimelineController extends ViewController<Void> {
     }
     if (firstSnapshot && complete) initialSnapshotReceived = true;
     adapter.setEntries(nextEntries);
-    if (!initialPositionApplied && !nextEntries.isEmpty() && startAtTopOnNextSnapshot) {
+    // Wait for the repository's complete first snapshot before positioning.
+    // Partial pages can still be prepending older entries and otherwise leave
+    // the first visible row somewhere in the middle after loading settles.
+    if (!initialPositionApplied && !nextEntries.isEmpty()
+        && startAtTopOnNextSnapshot && complete) {
       recyclerView.post(() -> {
         if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
-          recyclerView.scrollToPosition(0);
+          RecyclerView.LayoutManager manager = recyclerView.getLayoutManager();
+          if (manager instanceof LinearLayoutManager) {
+            ((LinearLayoutManager) manager).scrollToPositionWithOffset(0, 0);
+          } else {
+            recyclerView.scrollToPosition(0);
+          }
         }
         startAtTopOnNextSnapshot = false;
         initialPositionApplied = true;
