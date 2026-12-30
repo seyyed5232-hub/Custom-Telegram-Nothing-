@@ -138,6 +138,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     int width = availableWidth > 0 ? availableWidth
         : getResources().getDisplayMetrics().widthPixels;
     parsed.mergeWith(null, true);
+    parsed.clearTimelineDateBadge();
     parsed.buildLayout(width);
 
     boolean needsGroup = parsed.needViewGroup();
