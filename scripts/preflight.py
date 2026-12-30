@@ -298,6 +298,11 @@ check("recyclerView.setAdapter(null)" in timeline_controller_source
       "Timeline controller must detach and clear RecyclerView before disposing native rows")
 check("holder.row.detachNativeMessageView()" in timeline_controller_source.split("public void onViewRecycled", 1)[-1].split("@Override", 1)[0],
       "Recycled Timeline rows must detach native media receivers without destroying reusable holders")
+check("adapter.setActive(active)" in timeline_controller_source
+      and "private boolean active;" in timeline_controller_source
+      and "if (active) holder.row.attachNativeMessageView();" in timeline_controller_source
+      and "holder.row.detachNativeMessageView();" in timeline_controller_source,
+      "Native media receivers must pause while Timeline is not the active home tab")
 check('groupTitle.setText("گروه  /  " + chat.title)' in timeline_native_row.read_text(encoding="utf-8")
       and "sectionDivider.setVisibility(visible ? VISIBLE : GONE)" in timeline_native_row.read_text(encoding="utf-8"),
       "Group summary rows must identify their group and separate the channel section subtly")
