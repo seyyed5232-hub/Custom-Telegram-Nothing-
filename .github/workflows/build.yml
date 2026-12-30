@@ -1,5 +1,5 @@
-# Final Timeline candidate with generated temporary mechanical sounds.
-# Authorized retry after preflight test corrections.
+# Timeline crash-guard validation and Telegram Dot APK build.
+# The job must pass the complete source/core preflight before Gradle is allowed to run.
 name: Build Telegram Dot APK
 
 concurrency:
