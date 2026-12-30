@@ -308,9 +308,9 @@ check("if (!rowAttached) group.detach();" in timeline_native_row.read_text(encod
       "Offscreen native Timeline holders must detach receivers before binding media content")
 check("adapter.setActive(active)" in timeline_controller_source
       and "private boolean active;" in timeline_controller_source
-      and "if (active) holder.row.attachNativeMessageView();" in timeline_controller_source
+      and "notifyItemRangeChanged(0, entries.size())" in timeline_controller_source
       and "holder.row.detachNativeMessageView();" in timeline_controller_source,
-      "Native media receivers must pause while Timeline is not the active home tab")
+      "Native media receivers must pause while Timeline is hidden and native rows must rebind when shown again")
 active_lifecycle = timeline_controller_source.split("void setActive(boolean active)", 1)[-1].split("void dispose()", 1)[0]
 check("if (!active)" in active_lifecycle and "holder.row.dispose();" in active_lifecycle,
       "Inactive Timeline tab must release native message views and per-row render contexts")
