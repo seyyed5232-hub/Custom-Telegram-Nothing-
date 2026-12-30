@@ -311,6 +311,9 @@ check("adapter.setActive(active)" in timeline_controller_source
       and "if (active) holder.row.attachNativeMessageView();" in timeline_controller_source
       and "holder.row.detachNativeMessageView();" in timeline_controller_source,
       "Native media receivers must pause while Timeline is not the active home tab")
+active_lifecycle = timeline_controller_source.split("void setActive(boolean active)", 1)[-1].split("void dispose()", 1)[0]
+check("if (!active)" in active_lifecycle and "holder.row.dispose();" in active_lifecycle,
+      "Inactive Timeline tab must release native message views and per-row render contexts")
 check('groupTitle.setText("گروه  /  " + chat.title)' in timeline_native_row.read_text(encoding="utf-8")
       and "sectionDivider.setVisibility(visible ? VISIBLE : GONE)" in timeline_native_row.read_text(encoding="utf-8"),
       "Group summary rows must identify their group and separate the channel section subtly")
