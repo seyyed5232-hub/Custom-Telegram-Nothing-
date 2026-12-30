@@ -446,7 +446,8 @@ public final class DotTimelineController extends ViewController<Void> {
   private GradientDrawable createFloatingControlBackground(boolean expanded) {
     GradientDrawable background = new GradientDrawable();
     background.setColor(0xff202020);
-    background.setCornerRadius(dp(expanded ? 26 : 23));
+    // Match Telegram's compact unread-counter badge: a crisp, softly squared shape.
+    background.setCornerRadius(dp(expanded ? 10 : 9));
     background.setStroke(dp(1), 0x66777777);
     return background;
   }
