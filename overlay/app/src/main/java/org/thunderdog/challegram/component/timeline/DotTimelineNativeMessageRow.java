@@ -137,6 +137,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
         (androidx.collection.LongSparseArray<TdApi.ChatAdministrator>) null);
     int width = availableWidth > 0 ? availableWidth
         : getResources().getDisplayMetrics().widthPixels;
+    parsed.mergeWith(null, true);
     parsed.buildLayout(width);
 
     boolean needsGroup = parsed.needViewGroup();
