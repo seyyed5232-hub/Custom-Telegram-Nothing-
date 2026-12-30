@@ -85,7 +85,8 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
 
     timelineTab.setOnClickListener(v -> selectTimeline(true));
     chatsTab.setOnClickListener(v -> selectTimeline(false));
-    selectTimeline(false);
+    // Dot opens directly on Timeline on every fresh app launch.
+    selectTimeline(true);
   }
 
   private TextView createTab(String label) {
