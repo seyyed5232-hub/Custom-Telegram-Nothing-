@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.drinkless.tdlib.TdApi;
+import org.thunderdog.challegram.R;
 import org.thunderdog.challegram.navigation.ViewController;
 import org.thunderdog.challegram.mediaview.data.MediaStack;
 import org.thunderdog.challegram.mediaview.MediaViewController;
@@ -67,6 +68,12 @@ public final class DotTimelineController extends ViewController<Void> {
 
   public DotTimelineController(Context context, Tdlib tdlib) {
     super(context, tdlib);
+  }
+
+  @Override
+  public int getId() {
+    // Timeline is hosted inside MainController rather than pushed onto its stack.
+    return R.id.controller_main;
   }
 
   @Override
@@ -382,7 +389,7 @@ public final class DotTimelineController extends ViewController<Void> {
         if (openMedia(message)) {
           return;
         }
-        tdlib.ui().openMessage(context(), message, null);
+        tdlib.ui().openMessage(DotTimelineController.this, message, null);
       });
       holder.touchLayer.setContentDescription("بازکردن پیام؛ نگه‌داشتن برای پیش‌نمایش");
       holder.itemView.setTranslationX(0f);
@@ -407,7 +414,7 @@ public final class DotTimelineController extends ViewController<Void> {
         }
         MediaStack stack = new MediaStack(context(), tdlib);
         stack.set(item);
-        MediaViewController.openWithStack(this, stack, null, null, true);
+        MediaViewController.openWithStack(DotTimelineController.this, stack, null, null, true);
         return true;
       }
       default:
@@ -488,8 +495,8 @@ public final class DotTimelineController extends ViewController<Void> {
       String callType = call.isVideo ? "تماس تصویری" : "تماس صوتی";
       return call.duration > 0 ? callType + " · " + call.duration + " ثانیه" : callType;
     } else if (content instanceof TdApi.MessageDice) {
-      TdApi.Dice dice = ((TdApi.MessageDice) content).dice;
-      return dice == null ? "تاس" : dice.emoji + " · " + dice.value;
+      TdApi.MessageDice dice = (TdApi.MessageDice) content;
+      return dice.emoji + " · " + dice.value;
     } else if (content instanceof TdApi.MessageInvoice) {
       TdApi.ProductInfo product = ((TdApi.MessageInvoice) content).productInfo;
       return product == null || product.title == null || product.title.isEmpty()
@@ -506,6 +513,8 @@ public final class DotTimelineController extends ViewController<Void> {
     if (first == null || first.isEmpty()) return second == null ? "" : second;
     if (second == null || second.isEmpty()) return first;
     return first + " · " + second;
+  }
+
   }
 
   private final class TimelineHolder extends RecyclerView.ViewHolder {
@@ -598,7 +607,6 @@ public final class DotTimelineController extends ViewController<Void> {
       image.setSize(dp(156));
       return image;
     }
-  }
   }
 
   /** BaseView retains Telegram X's native ForceTouch chat preview. */
