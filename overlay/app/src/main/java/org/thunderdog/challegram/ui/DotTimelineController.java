@@ -484,11 +484,16 @@ public final class DotTimelineController extends ViewController<Void> {
     boolean shouldShow = timelineSnapshotComplete && isAtTimelineBottom() && hasChannelMessages;
     if (markAllReadInProgress) shouldShow = true;
     if (shouldShow) {
-      allReadButton.setVisibility(View.VISIBLE);
       newMessagesIndicatorContainer.setVisibility(View.GONE);
-      allReadButton.animate().cancel();
-      allReadButton.animate().alpha(1f).scaleX(1f).scaleY(1f)
-          .setDuration(220L).start();
+      if (allReadButton.getVisibility() != View.VISIBLE) {
+        allReadButton.setVisibility(View.VISIBLE);
+        allReadButton.setAlpha(0f);
+        allReadButton.setScaleX(0.94f);
+        allReadButton.setScaleY(0.94f);
+        allReadButton.animate().cancel();
+        allReadButton.animate().alpha(1f).scaleX(1f).scaleY(1f)
+            .setDuration(220L).start();
+      }
     } else {
       if (allReadButton.getVisibility() != View.VISIBLE) {
         newMessagesIndicatorContainer.setVisibility(View.VISIBLE);
