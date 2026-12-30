@@ -166,6 +166,13 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     requestLayout();
   }
 
+  public void clear() {
+    destroyNativeMessageView();
+    groupTitle.setVisibility(GONE);
+    sectionDivider.setVisibility(GONE);
+    touchLayer.setOnClickListener(null);
+  }
+
   private void createNativeMessageView(TGMessage message, boolean needsGroup) {
     int viewType;
     if (message.needComplexReceiver() || message instanceof TGMessageMedia
