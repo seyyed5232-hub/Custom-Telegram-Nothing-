@@ -1,3 +1,4 @@
+# Retry after removing redundant SendButton patch.
 name: Build Telegram Dot APK
 
 'on':
