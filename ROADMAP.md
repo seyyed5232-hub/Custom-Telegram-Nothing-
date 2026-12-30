@@ -685,7 +685,7 @@
 
 ### اتصال اولیه‌ی رندرکننده‌ی بومی Telegram X به Timeline — 2026-12-30
 
-- مسیر رندر دیگر از کارت و thumbnail سفارشی استفاده نمی‌کند. کلاس `DotTimelineNativeMessageRow` پیام واقعی TDLib را با `TGMessage.valueOf` می‌سازد و از `MessagesHolder.create`، `MessageView` و در صورت نیاز `MessageViewGroup` خود نسخه‌ی پین‌شده‌ی Telegram X استفاده می‌کند.
+- مسیر رندر دیگر از کارت و thumbnail سفارشی استفاده نمی‌کند. کلاس `DotTimelineNativeMessageRow` پیام واقعی TDLib را با `TGMessage.valueOf` می‌سازد، با `mergeWith(null, true)` منطق native هدر/ردیف مستقل TGX را فعال می‌کند و از `MessagesHolder.create`، `MessageView` و در صورت نیاز `MessageViewGroup` خود نسخه‌ی پین‌شده‌ی Telegram X استفاده می‌کند.
 - انتخاب نوع receiver با منطق `MessagesAdapter.getItemViewType` در نسخه‌ی `v0.28.3.1785` هماهنگ شده است؛ بنابراین پیام‌های رسانه‌ای، GIF/تصویر و poll از مسیر receiver متناسب خود TGX استفاده می‌کنند.
 - برای Timeline یک حالت محدود و read-only به `MessagesManager` اضافه شده است: Flat mode فقط در همین context اجباری است و `readMessagesDisabled` باعث می‌شود Loader از `MessageSourceHistoryPreview` استفاده کند. در این مسیر `tdlib.openChat`، اتصال viewport به RecyclerView و `tdlib.closeChat` اجرا نمی‌شوند.
 - برای هر holder یک context سبک MessagesController/MessagesManager نگه داشته می‌شود. Loader فقط metadata گفتگوی فعلی و source از نوع HistoryPreview را تنظیم می‌کند و عمداً هیچ viewportای نمی‌سازد. receiverهای پیام پیش از bind در holderهای خارج از viewport detach می‌شوند و با غیرفعال‌شدن تب Timeline نیز متوقف می‌شوند؛ هنگام نابودی ردیف، receiverها، listenerهای Theme، listenerهای passcode و pinned-message و state مربوط به Loader آزاد می‌شوند.
