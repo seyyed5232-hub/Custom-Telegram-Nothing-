@@ -1,4 +1,5 @@
 # Timeline crash-guard validation and Telegram Dot APK build.
+# Approved consolidated retry after correcting preflight failures: 2026-12-31.
 # Preflight asserts right-swipe Dismiss and left-swipe native Swipe-Read before Gradle.
 name: Build Telegram Dot APK
 
