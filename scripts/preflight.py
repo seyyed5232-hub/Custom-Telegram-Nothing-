@@ -107,6 +107,7 @@ if timeline_controller.is_file() and timeline_native_row.is_file():
     for token in (
         "TGMessage.valueOf(renderManager, message, chat, null",
         "parsed.mergeWith(null, true)",
+        "parsed.clearTimelineDateBadge()",
         "parsed.buildLayout(width)",
         "MessagesHolder.create(",
         "MessagesHolder.TYPE_MESSAGE_COMPLEX_MEDIA",
@@ -322,6 +323,9 @@ check("dotTimelineReadOnlyRendering" in patch_source
       and "loader.setChatForTimelineRendering(chat);" in patch_source
       and "new TdApi.MessageSourceHistoryPreview()" in patch_source,
       "MessagesManager must force Flat rendering and history-preview mode for Timeline only")
+check("clearTimelineDateBadge ()" in patch_source
+      and "flags &= ~FLAG_SHOW_DATE;" in patch_source,
+      "Native TGMessage standalone rows must retain their header but suppress repeated date separators")
 loader_timeline_patch = patch_source.split("public void setChatForTimelineRendering", 1)[-1].split('}"', 1)[0]
 check("new TdApi.MessageSourceHistoryPreview()" in loader_timeline_patch
       and "createViewport(" not in loader_timeline_patch,
@@ -784,6 +788,7 @@ if not errors and patches:
                 ("app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineNativeMessageRow.java", "TGMessage.valueOf(renderManager, message, chat, null"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java", "configureForTimelineRendering (TdApi.Chat chat)"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java", "dotTimelineReadOnlyRendering || controller.isInForceTouchMode()"),
+                ("app/src/main/java/org/thunderdog/challegram/data/TGMessage.java", "clearTimelineDateBadge ()"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesLoader.java", "setChatForTimelineRendering (@Nullable TdApi.Chat chat)"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesLoader.java", "destroyForTimelineRendering ()"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
