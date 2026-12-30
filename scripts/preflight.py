@@ -888,6 +888,16 @@ if not errors and patches:
                   "MainController focus helper was injected more than once")
             check("public void onAttachStateChanged (NavigationController navigation, boolean isAttached)" not in main_controller,
                   "MainController must not override ViewController's final attach-state method")
+            check("dotTimelineHomeOverlay.setHomeVisible(true)" in main_controller
+                  and "dotTimelineHomeOverlay.setHomeVisible(false)" in main_controller,
+                  "Dock must follow MainController home focus/blur")
+            media_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java").read_text(encoding="utf-8")
+            check("DotTimelineHomeOverlay.setMediaViewerVisible(finalFactor == 1f)" in media_controller,
+                  "Media Viewer must hide and restore the home Dock")
+            overlay_source = (ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineHomeOverlay.java").read_text(encoding="utf-8")
+            check("private void updateDockVisibility()" in overlay_source
+                  and "homeVisible && !mediaViewerVisible" in overlay_source,
+                  "Dock visibility state gate is missing")
 
             send_button_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java").read_text(encoding="utf-8")
             check("Theme.chatSendButtonColor()" not in send_button_source,
