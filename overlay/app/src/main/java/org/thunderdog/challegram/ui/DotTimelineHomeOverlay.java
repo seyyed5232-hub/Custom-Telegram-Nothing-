@@ -64,6 +64,8 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     boolean shouldShow = homeVisible && !mediaViewerVisible;
     if (dockShown == shouldShow) return;
     dockShown = shouldShow;
+    timelineTab.setClickable(shouldShow);
+    chatsTab.setClickable(shouldShow);
     dock.animate().cancel();
     if (shouldShow) {
       dock.setVisibility(VISIBLE);
