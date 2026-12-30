@@ -599,6 +599,7 @@ public final class DotTimelineController extends ViewController<Void> {
       return image;
     }
   }
+  }
 
   /** BaseView retains Telegram X's native ForceTouch chat preview. */
   private static final class TimelineRow extends BaseView {
