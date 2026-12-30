@@ -315,7 +315,8 @@ check('groupTitle.setText("گروه  /  " + chat.title)' in timeline_native_row.
       and "sectionDivider.setVisibility(visible ? VISIBLE : GONE)" in timeline_native_row.read_text(encoding="utf-8"),
       "Group summary rows must identify their group and separate the channel section subtly")
 check("public void clear()" in timeline_native_row.read_text(encoding="utf-8")
-      and "touchLayer.clearPreviewChat()" in timeline_native_row.read_text(encoding="utf-8"),
+      and "touchLayer.clearPreviewChat()" in timeline_native_row.read_text(encoding="utf-8")
+      and "destroyRenderContext();" in timeline_native_row.read_text(encoding="utf-8"),
       "Empty recycled rows must clear their old message and preview target")
 check("dotTimelineReadOnlyRendering" in patch_source
       and "if (dotTimelineReadOnlyRendering) return false;" in patch_source
