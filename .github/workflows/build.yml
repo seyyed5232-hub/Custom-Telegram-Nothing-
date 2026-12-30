@@ -290,10 +290,27 @@ jobs:
           new = "      case TdApi.ChatActionTyping.CONSTRUCTOR: {\n        int dotSize = Screen.dp(1.5f);\n        int rowGap = Screen.dp(2.5f);\n        int columnGap = Screen.dp(5f);\n        long stepDuration = 180l;\n        int activeColumn = (int) ((now / stepDuration) % 3);\n        int startX = (int) cx + direction * Screen.dp(3f);\n        for (int column = 0; column < 3; column++) {\n          int relative = (column - activeColumn + 3) % 3;\n          float alpha = relative == 0 ? 1f : (relative == 1 ? 0.52f : 0.22f);\n          int dotColor = ColorUtils.alphaColor(alpha, color);\n          for (int row = 0; row < 3; row++) {\n            float x = startX + direction * column * columnGap;\n            float y = cy + (row - 1) * rowGap;\n            c.drawRect(x - dotSize, y - dotSize, x + dotSize, y + dotSize, Paints.fillingPaint(dotColor));\n          }\n        }\n        return Screen.dp(24f);\n      }"
 
           count = content.count(old)
-          if count != 1:
-              raise SystemExit(f"ERROR: expected 1 match for typing indicator block, found {count}")
-
-          content = content.replace(old, new)
+          if count == 1:
+              content = content.replace(old, new)
+              print("Typing indicator: legacy three-dot animation upgraded to Dot 3x3 indicator.")
+          else:
+              # Idempotency: the desired Dot 3x3 implementation may already be
+              # present in the pinned source (e.g. after a previous successful patch).
+              required = [
+                  "int dotSize = Screen.dp(1.5f);",
+                  "int rowGap = Screen.dp(2.5f);",
+                  "int columnGap = Screen.dp(5f);",
+                  "int activeColumn = (int) ((now / stepDuration) % 3);",
+                  "for (int column = 0; column < 3; column++)",
+                  "for (int row = 0; row < 3; row++)",
+              ]
+              if all(token in content for token in required):
+                  print("Typing indicator: Dot 3x3 implementation already present; preserving it.")
+              else:
+                  raise SystemExit(
+                      f"ERROR: expected one legacy typing block or a verified Dot 3x3 implementation; "
+                      f"legacy matches={count}. Refusing to modify unknown source."
+                  )
 
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
