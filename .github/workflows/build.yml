@@ -598,24 +598,15 @@ jobs:
           sha256sum upload/Telegram-Dot.apk | awk '{print $1 "  Telegram-Dot.apk"}' > upload/Telegram-Dot.apk.sha256
           cat upload/Telegram-Dot.apk.sha256
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Telegram-Dot-debug
-          path: |
-            upload/Telegram-Dot.apk
-            upload/Telegram-Dot.apk.sha256
-          if-no-files-found: error
-
       - name: Create private direct-download APK release
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="telegram-dot-timeline-\${{ github.run_number }}-\${{ github.run_attempt }}"
+          TAG="telegram-dot-timeline-${{ github.run_number }}-${{ github.run_attempt }}"
           gh release create "$TAG" \
             upload/Telegram-Dot.apk upload/Telegram-Dot.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Telegram Dot Timeline build \${{ github.run_number }}" \
+            --title "Telegram Dot Timeline build ${{ github.run_number }}" \
             --notes "Private personal debug build. Signed with the pinned Telegram Dot debug certificate." \
             --prerelease --target "$GITHUB_SHA"
 
