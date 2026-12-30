@@ -46,8 +46,14 @@ public final class DotTimelineSnapshot {
     public final long messageId;
     public final int date;
     public final Object message;
+    /** True when this row represents the latest unread message of a group chat. */
+    public final boolean groupSummary;
 
     public Entry(long chatId, long messageId, int date, Object message) {
+      this(chatId, messageId, date, message, false);
+    }
+
+    public Entry(long chatId, long messageId, int date, Object message, boolean groupSummary) {
       if (chatId == 0L || messageId <= 0L) {
         throw new IllegalArgumentException("Invalid Timeline entry");
       }
@@ -55,6 +61,7 @@ public final class DotTimelineSnapshot {
       this.messageId = messageId;
       this.date = date;
       this.message = message;
+      this.groupSummary = groupSummary;
     }
 
     public Key key() {
@@ -62,7 +69,19 @@ public final class DotTimelineSnapshot {
     }
   }
 
-  private static final Comparator<Entry> OLDEST_FIRST = (left, right) -> {
+  private static final Comparator<Entry> TIMELINE_ORDER = (left, right) -> {
+    // Group summaries form a pinned section above channel posts. Within that
+    // section, the most recently unread group message is shown first.
+    if (left.groupSummary != right.groupSummary) {
+      return left.groupSummary ? -1 : 1;
+    }
+    if (left.groupSummary) {
+      int byRecentDate = Integer.compare(right.date, left.date);
+      if (byRecentDate != 0) return byRecentDate;
+      int byRecentMessageId = Long.compare(right.messageId, left.messageId);
+      if (byRecentMessageId != 0) return byRecentMessageId;
+      return Long.compare(left.chatId, right.chatId);
+    }
     int byDate = Integer.compare(left.date, right.date);
     if (byDate != 0) return byDate;
     int byMessageId = Long.compare(left.messageId, right.messageId);
@@ -77,8 +96,10 @@ public final class DotTimelineSnapshot {
   }
 
   /**
-   * Builds an oldest-first snapshot, excluding locally dismissed message keys.
-   * Duplicate chat/message pairs are collapsed deterministically.
+   * Builds a snapshot with one latest-unread summary per group, pinned above
+   * channel messages. Channel messages remain oldest-first. Locally dismissed
+   * messages are removed before group reduction, allowing the preceding unread
+   * message to become that group's summary. Duplicate keys are collapsed.
    */
   public static DotTimelineSnapshot create(List<Entry> source, Set<Key> dismissed) {
     if (source == null) throw new IllegalArgumentException("source is required");
@@ -92,7 +113,24 @@ public final class DotTimelineSnapshot {
         ordered.add(entry);
       }
     }
-    Collections.sort(ordered, OLDEST_FIRST);
+    // Keep every unread channel post, but collapse each group to its latest
+    // non-dismissed unread message.
+    java.util.Map<Long, Entry> latestGroupMessage = new java.util.HashMap<>();
+    ArrayList<Entry> visible = new ArrayList<>(ordered.size());
+    for (Entry entry : ordered) {
+      if (!entry.groupSummary) {
+        visible.add(entry);
+        continue;
+      }
+      Entry previous = latestGroupMessage.get(entry.chatId);
+      if (previous == null || entry.date > previous.date
+          || (entry.date == previous.date && entry.messageId > previous.messageId)) {
+        latestGroupMessage.put(entry.chatId, entry);
+      }
+    }
+    visible.addAll(latestGroupMessage.values());
+    Collections.sort(visible, TIMELINE_ORDER);
+    ordered = visible;
     return new DotTimelineSnapshot(ordered);
   }
 
