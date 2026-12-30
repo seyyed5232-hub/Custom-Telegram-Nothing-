@@ -8,6 +8,12 @@ name: Build Telegram Dot APK
       - feat/telegram-dot-rebrand
     paths:
       - .github/workflows/build.yml
+      - overlay/**
+      - scripts/**
+      - assets/**
+      - tests/**
+      - debug.keystore
+      - google-services.json
 
 jobs:
   build:
