@@ -15,11 +15,12 @@ import java.util.Set;
 
 /**
  * Joins the live unread-chat collector with per-chat unread-history loading.
- * It never opens a chat, attaches a message viewport, or marks messages read.
+ * It never opens a chat or attaches a message viewport. Read actions are sent
+ * only after an explicit user gesture through the guarded TDLib read executor.
  *
  * Listener callbacks are delivered on TDLib's thread. UI consumers must post
- * rendering work to the main thread. Incomplete chats are exposed separately
- * and must not be offered to Swipe-Read.
+ * rendering work to the main thread. Incomplete chats must not be offered to
+ * individual or bulk read actions.
  */
 public final class DotTimelineRepository {
   public interface Listener {
