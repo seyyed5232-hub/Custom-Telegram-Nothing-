@@ -3,17 +3,6 @@ name: Build Telegram Dot APK
 
 'on':
   workflow_dispatch:
-  push:
-    branches:
-      - feat/telegram-dot-rebrand
-    paths:
-      - .github/workflows/build.yml
-      - overlay/**
-      - scripts/**
-      - assets/**
-      - tests/**
-      - debug.keystore
-      - google-services.json
 
 jobs:
   build:
