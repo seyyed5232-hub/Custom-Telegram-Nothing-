@@ -322,9 +322,16 @@ loader_timeline_patch = patch_source.split("public void setChatForTimelineRender
 check("new TdApi.MessageSourceHistoryPreview()" in loader_timeline_patch
       and "createViewport(" not in loader_timeline_patch,
       "Timeline loader context must use HistoryPreview without creating any viewport")
+loader_cleanup_patch = patch_source.split("public void destroyForTimelineRendering", 1)[-1].split('}"', 1)[0]
+check("reuse();" in loader_cleanup_patch
+      and "recycleMessageViewer();" in loader_cleanup_patch
+      and "this.chat = null;" in loader_cleanup_patch
+      and "this.messageSource = null;" in loader_cleanup_patch
+      and "createViewport(" not in loader_cleanup_patch,
+      "Timeline Loader cleanup must release only local state and never create or attach a viewport")
 check("destroyForTimelineRendering ()" in patch_source
       and "tdlib.settings().removePinnedMessageDismissListener(this);" in patch_source
-      and "loader.destroy();" in patch_source
+      and "loader.destroyForTimelineRendering();" in patch_source
       and "controller.context().removePasscodeListener(this);" in patch_source
       and "tdlib.closeChat(" not in patch_source,
       "Read-only Timeline manager must release listeners and loader state without opening or closing a live chat")
@@ -775,6 +782,7 @@ if not errors and patches:
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java", "configureForTimelineRendering (TdApi.Chat chat)"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java", "dotTimelineReadOnlyRendering || controller.isInForceTouchMode()"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesLoader.java", "setChatForTimelineRendering (@Nullable TdApi.Chat chat)"),
+                ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesLoader.java", "destroyForTimelineRendering ()"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
                  "dot_baseline_msg_video_24"),
                 ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
