@@ -50,7 +50,8 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
   private long configuredChatId;
   private TGMessage boundMessage;
   private View nativeMessageView;
-  private boolean attached;
+  private boolean rowAttached;
+  private boolean nativeAttached;
 
   public DotTimelineNativeMessageRow(@NonNull Context context, @NonNull Tdlib tdlib,
                                      @NonNull ViewController<?> themeProvider) {
@@ -125,7 +126,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     if (entry.groupSummary) {
       groupTitle.setText("گروه  /  " + chat.title);
     }
-    sectionDivider.setVisibility(entry.groupSummary ? GONE : sectionDivider.getVisibility());
+
 
     TGMessage parsed = TGMessage.valueOf(renderManager, message, chat, null,
         (androidx.collection.LongSparseArray<TdApi.ChatAdministrator>) null);
@@ -178,6 +179,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     }
     messageHost.addView(nativeMessageView, new FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    if (rowAttached) attachNativeView();
   }
 
   private void destroyNativeMessageView() {
@@ -185,8 +187,8 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
       boundMessage = null;
       return;
     }
-    if (attached) {
-      detachNativeMessageView();
+    if (nativeAttached) {
+      detachNativeView();
     }
     if (nativeMessageView instanceof MessageViewGroup) {
       ((MessageViewGroup) nativeMessageView).performDestroy();
@@ -199,10 +201,18 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
   }
 
   public void attachNativeMessageView() {
-    if (nativeMessageView == null || attached) {
-      return;
-    }
-    attached = true;
+    rowAttached = true;
+    if (nativeMessageView != null && !nativeAttached) attachNativeView();
+  }
+
+  public void detachNativeMessageView() {
+    rowAttached = false;
+    if (nativeMessageView != null && nativeAttached) detachNativeView();
+  }
+
+  private void attachNativeView() {
+    if (nativeMessageView == null || nativeAttached) return;
+    nativeAttached = true;
     if (nativeMessageView instanceof MessageViewGroup) {
       ((MessageViewGroup) nativeMessageView).attach();
     } else if (nativeMessageView instanceof MessageView) {
@@ -210,16 +220,18 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     }
   }
 
-  public void detachNativeMessageView() {
-    if (nativeMessageView == null || !attached) {
-      return;
-    }
-    attached = false;
+  private void detachNativeView() {
+    if (nativeMessageView == null || !nativeAttached) return;
+    nativeAttached = false;
     if (nativeMessageView instanceof MessageViewGroup) {
       ((MessageViewGroup) nativeMessageView).detach();
     } else if (nativeMessageView instanceof MessageView) {
       ((MessageView) nativeMessageView).onDetachedFromRecyclerView();
     }
+  }
+
+  public void setSectionDividerBefore(boolean visible) {
+    sectionDivider.setVisibility(visible ? VISIBLE : GONE);
   }
 
   public void dispose() {
