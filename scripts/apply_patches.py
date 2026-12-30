@@ -228,7 +228,12 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
         "  public boolean readMessagesDisabled () {\n    return controller.isInForceTouchMode() || Settings.instance().dontReadMessages();\n  }",
-        "  public boolean readMessagesDisabled () {\n    return dotTimelineReadOnlyRendering || controller.isInForceTouchMode() || Settings.instance().dontReadMessages();\n  }"
+        "  public boolean readMessagesDisabled () {\n    return dotTimelineReadOnlyRendering || controller.isInForceTouchMode() || Settings.instance().dontReadMessages();\n  }\n\n  public boolean isDotTimelineReadOnlyRendering () {\n    return dotTimelineReadOnlyRendering;\n  }"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
+        "        if (msg.allowLongPress(touchX, touchY)) {\n          postLongPress();\n        } else {",
+        "        if (msg.allowLongPress(touchX, touchY) && !msg.manager().isDotTimelineReadOnlyRendering()) {\n          postLongPress();\n        } else {"
     ),
 ]
 
