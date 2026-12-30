@@ -3,6 +3,7 @@ package org.thunderdog.challegram.component.timeline;
 import android.content.Context;
 import android.graphics.Color;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -163,7 +164,8 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
 
     touchLayer.setPreviewChatId(null, entry.chatId, null,
         new MessageId(entry.chatId, entry.messageId), null);
-    touchLayer.setOnClickListener(v -> {
+    touchLayer.setNativeTarget(nativeMessageView);
+    touchLayer.setTimelineClickListener(() -> {
       if (clickListener != null) {
         clickListener.onMessageClick(message);
       }
@@ -177,7 +179,8 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     destroyRenderContext();
     groupTitle.setVisibility(GONE);
     sectionDivider.setVisibility(GONE);
-    touchLayer.setOnClickListener(null);
+    touchLayer.setNativeTarget(null);
+    touchLayer.setTimelineClickListener(null);
     touchLayer.clearPreviewChat();
   }
 
@@ -210,9 +213,11 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     messageHost.addView(nativeMessageView, new FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     if (rowAttached) attachNativeView();
+    touchLayer.setNativeTarget(nativeMessageView);
   }
 
   private void destroyNativeMessageView() {
+    touchLayer.setNativeTarget(null);
     if (nativeMessageView == null) {
       boundMessage = null;
       return;
@@ -288,10 +293,68 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     return Math.round(value * getResources().getDisplayMetrics().density);
   }
 
+  /**
+   * Keeps Telegram X's own message touch pipeline alive underneath the Timeline
+   * preview gesture. Media/reaction controls get first refusal; only an unhandled
+   * message tap falls back to opening the Timeline message.
+   */
   private static final class TimelineTouchLayer extends BaseView {
+    private View nativeTarget;
+    private Runnable clickListener;
+    private boolean nativeHandledOnUp;
+
     TimelineTouchLayer(Context context, Tdlib tdlib) {
       super(context, tdlib);
       setBackgroundColor(Color.TRANSPARENT);
+    }
+
+    void setNativeTarget(@Nullable View target) {
+      nativeTarget = target;
+      nativeHandledOnUp = false;
+    }
+
+    void setTimelineClickListener(@Nullable Runnable listener) {
+      clickListener = listener;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+      int action = event.getActionMasked();
+      boolean nativeHandled = false;
+      View target = nativeTarget;
+      if (target != null && target.getVisibility() == VISIBLE) {
+        int[] layerLocation = new int[2];
+        int[] targetLocation = new int[2];
+        getLocationOnScreen(layerLocation);
+        target.getLocationOnScreen(targetLocation);
+        MotionEvent forwarded = MotionEvent.obtain(event);
+        forwarded.offsetLocation(
+            layerLocation[0] - targetLocation[0],
+            layerLocation[1] - targetLocation[1]);
+        nativeHandled = target.dispatchTouchEvent(forwarded);
+        forwarded.recycle();
+      }
+      if (action == MotionEvent.ACTION_UP) {
+        nativeHandledOnUp = nativeHandled;
+      } else if (action == MotionEvent.ACTION_DOWN) {
+        nativeHandledOnUp = false;
+      } else if (action == MotionEvent.ACTION_CANCEL) {
+        nativeHandledOnUp = true;
+      }
+      return super.dispatchTouchEvent(event);
+    }
+
+    @Override
+    public boolean needClickAt(View view, float x, float y) {
+      return isEnabled() && clickListener != null;
+    }
+
+    @Override
+    public void onClickAt(View view, float x, float y) {
+      if (!nativeHandledOnUp && clickListener != null) {
+        clickListener.run();
+      }
+      nativeHandledOnUp = false;
     }
 
     @Override
