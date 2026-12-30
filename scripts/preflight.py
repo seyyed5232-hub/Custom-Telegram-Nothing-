@@ -315,7 +315,7 @@ check("dotTimelineReadOnlyRendering" in patch_source
       and "loader.setChatForTimelineRendering(chat);" in patch_source
       and "new TdApi.MessageSourceHistoryPreview()" in patch_source,
       "MessagesManager must force Flat rendering and history-preview mode for Timeline only")
-loader_timeline_patch = patch_source.split("public void setChatForTimelineRendering", 1)[-1].split('"),', 1)[0]
+loader_timeline_patch = patch_source.split("public void setChatForTimelineRendering", 1)[-1].split('}"', 1)[0]
 check("new TdApi.MessageSourceHistoryPreview()" in loader_timeline_patch
       and "createViewport(" not in loader_timeline_patch,
       "Timeline loader context must use HistoryPreview without creating any viewport")
