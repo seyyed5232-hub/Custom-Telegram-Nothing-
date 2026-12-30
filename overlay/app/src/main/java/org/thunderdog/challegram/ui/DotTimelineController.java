@@ -121,6 +121,7 @@ public final class DotTimelineController extends ViewController<Void> {
     if (isDestroyed() || adapter == null || emptyView == null) {
       return;
     }
+    adapter.setActive(active);
     if (!active) {
       if (repository != null) {
         repository.close();
@@ -192,6 +193,26 @@ public final class DotTimelineController extends ViewController<Void> {
     private final ArrayList<DotTimelineSnapshot.Entry> entries = new ArrayList<>();
     private final Set<TimelineHolder> createdHolders = new HashSet<>();
     private boolean disposed;
+    private boolean active;
+
+    void setActive(boolean active) {
+      if (this.active == active) return;
+      this.active = active;
+      if (recyclerView == null) return;
+      if (!active) {
+        for (TimelineHolder holder : createdHolders) {
+          holder.row.detachNativeMessageView();
+        }
+      } else {
+        for (int i = 0; i < recyclerView.getChildCount(); i++) {
+          View child = recyclerView.getChildAt(i);
+          RecyclerView.ViewHolder holder = recyclerView.getChildViewHolder(child);
+          if (holder instanceof TimelineHolder) {
+            ((TimelineHolder) holder).row.attachNativeMessageView();
+          }
+        }
+      }
+    }
 
     void dispose() {
       if (disposed) return;
@@ -264,7 +285,7 @@ public final class DotTimelineController extends ViewController<Void> {
     @Override
     public void onViewAttachedToWindow(@NonNull TimelineHolder holder) {
       super.onViewAttachedToWindow(holder);
-      holder.row.attachNativeMessageView();
+      if (active) holder.row.attachNativeMessageView();
     }
 
     @Override
