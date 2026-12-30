@@ -25,7 +25,7 @@ patches = [
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
-        "final int color = ColorUtils.color((int) (255f * editScaleFactor), ColorUtils.fromToArgb(Theme.iconLightColor(), Theme.getColor(ColorId.icon), activeFactor));",
+        "final int color = ColorUtils.color((int) (255f * editScaleFactor), ColorUtils.fromToArgb(Theme.iconLightColor(), Theme.chatSendButtonColor(), activeFactor));",
         "final int color = ColorUtils.color((int) (255f * editScaleFactor), Theme.getColor(ColorId.icon));"
     ),
     (
