@@ -1,4 +1,5 @@
 # Final Timeline candidate with generated temporary mechanical sounds.
+# Authorized final validation build: 2026-12-30.
 name: Build Telegram Dot APK
 
 concurrency:
