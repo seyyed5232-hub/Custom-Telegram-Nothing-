@@ -131,6 +131,84 @@ public final class DotTimelineRepository {
    * hasOlderHistory must describe actual history before the oldest unread item; it is
    * used only for the user-facing feedback classification.
    */
+  public interface MarkAllChannelsCallback {
+    void onComplete(int chatsRead, int messagesRead, int failedChats);
+  }
+
+  /**
+   * Marks every currently collected unread post in broadcast channels as read.
+   * Private conversations and group chats are deliberately excluded.
+   */
+  public void markAllChannelMessagesRead(MarkAllChannelsCallback callback) {
+    if (callback == null) {
+      throw new IllegalArgumentException("callback is required");
+    }
+    tdlib.runOnTdlibThread(() -> {
+      if (!active) {
+        callback.onComplete(0, 0, 1);
+        return;
+      }
+      final class ChannelTarget {
+        final long chatId;
+        final long lastUnreadMessageId;
+        ChannelTarget(long chatId, long lastUnreadMessageId) {
+          this.chatId = chatId;
+          this.lastUnreadMessageId = lastUnreadMessageId;
+        }
+      }
+      ArrayList<ChannelTarget> targets = new ArrayList<>();
+      int failed = 0;
+      for (Map.Entry<Long, TdApi.Chat> item : activeChats.entrySet()) {
+        TdApi.Chat chat = item.getValue();
+        if (chat == null || chat.type == null
+            || chat.type.getConstructor() != TdApi.ChatTypeSupergroup.CONSTRUCTOR
+            || !((TdApi.ChatTypeSupergroup) chat.type).isChannel) {
+          continue;
+        }
+        long chatId = item.getKey();
+        if (pendingChatIds.contains(chatId) || incompleteChatIds.contains(chatId)) {
+          failed++;
+          continue;
+        }
+        List<DotTimelineSnapshot.Entry> entries = messagesByChat.get(chatId);
+        if (entries == null || entries.isEmpty()) {
+          continue;
+        }
+        long lastUnreadMessageId = 0L;
+        for (DotTimelineSnapshot.Entry entry : entries) {
+          if (entry != null && entry.priority == 2 && entry.messageId > lastUnreadMessageId) {
+            lastUnreadMessageId = entry.messageId;
+          }
+        }
+        if (lastUnreadMessageId > 0L) {
+          targets.add(new ChannelTarget(chatId, lastUnreadMessageId));
+        }
+      }
+      if (targets.isEmpty()) {
+        callback.onComplete(0, 0, failed);
+        return;
+      }
+      final int[] remaining = {targets.size()};
+      final int[] chatsRead = {0};
+      final int[] messagesRead = {0};
+      final int[] failedChats = {failed};
+      for (ChannelTarget target : targets) {
+        swipeRead(target.chatId, target.lastUnreadMessageId, (plan, success, failure) -> {
+          if (success) {
+            chatsRead[0]++;
+            if (plan != null) messagesRead[0] += plan.getMessagesMarkedReadCount();
+          } else {
+            failedChats[0]++;
+          }
+          remaining[0]--;
+          if (remaining[0] == 0) {
+            callback.onComplete(chatsRead[0], messagesRead[0], failedChats[0]);
+          }
+        });
+      }
+    });
+  }
+
   public void swipeRead(long chatId, long messageId,
                         DotTimelineSwipeReadExecutor.Callback callback) {
     if (callback == null) {
