@@ -201,7 +201,7 @@ public final class DotTimelineController extends ViewController<Void> {
       if (recyclerView == null) return;
       if (!active) {
         for (TimelineHolder holder : createdHolders) {
-          holder.row.detachNativeMessageView();
+          holder.row.dispose();
         }
       } else {
         for (int i = 0; i < recyclerView.getChildCount(); i++) {
