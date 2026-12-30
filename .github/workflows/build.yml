@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: write
     runs-on: ubuntu-22.04
@@ -549,7 +549,6 @@ jobs:
           test -s "$APK_PATH"
           unzip -t "$APK_PATH" > "$RUNNER_TEMP/apk-zip-test.log"
           tail -n 2 "$RUNNER_TEMP/apk-zip-test.log"
-
           BUILD_TOOLS="$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           test -n "$BUILD_TOOLS"
           AAPT="$BUILD_TOOLS/aapt"
@@ -557,10 +556,8 @@ jobs:
           test -x "$AAPT"
           test -x "$ZIPALIGN"
           "$ZIPALIGN" -c -v 4 "$APK_PATH"
-
           "$AAPT" dump badging "$APK_PATH" > "$RUNNER_TEMP/apk-badging.txt"
           grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" "$RUNNER_TEMP/apk-badging.txt"
-
           PACKAGE_LINE="$(grep -m1 "^package:" "$RUNNER_TEMP/apk-badging.txt")"
           EXPECTED_VERSION_CODE="$((1785 + ${GITHUB_RUN_NUMBER}))"
           echo "$PACKAGE_LINE" | grep -F "name='org.telegramx.nothing'" >/dev/null
@@ -568,7 +565,6 @@ jobs:
           echo "$PACKAGE_LINE" | grep -F "versionName='0.28.3.${EXPECTED_VERSION_CODE}'" >/dev/null
           grep -q "^sdkVersion:" "$RUNNER_TEMP/apk-badging.txt"
           grep -q "^targetSdkVersion:" "$RUNNER_TEMP/apk-badging.txt"
-
           unzip -Z1 "$APK_PATH" > "$RUNNER_TEMP/apk-entries.txt"
           grep -qx "AndroidManifest.xml" "$RUNNER_TEMP/apk-entries.txt"
           grep -qx "resources.arsc" "$RUNNER_TEMP/apk-entries.txt"
@@ -644,154 +640,3 @@ jobs:
             --title "Telegram Dot Timeline build ${{ github.run_number }}" \
             --notes "Private personal debug build. Signed with the pinned Telegram Dot debug certificate." \
             --prerelease --target "$GITHUB_SHA"
-
-      - name: Extract SHA-256 from keystore
-        run: |
-          keytool -list -v -keystore debug.keystore -storepass android -keypass android "$RUNNER_TEMP/apk-entries.txt"
-          grep -Eq '^lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/[^/]+\\.so
-      - name: Verify APK signature matches the fixed keystore
-        working-directory: TGX
-        run: |
-          set -euo pipefail
-
-          APK_PATH="$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
-          test -f "$APK_PATH" || { echo "ERROR: APK missing before signature verification"; exit 1; }
-
-          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)
-          test -n "$APKSIGNER" || { echo "ERROR: apksigner not found"; exit 1; }
-
-          EXPECTED_CERT_SHA256=$(keytool -exportcert -alias androiddebugkey \
-            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
-            -storepass android | sha256sum | awk '{print toupper($1)}')
-
-          # Pin the known certificate so replacing debug.keystore cannot silently
-          # rotate the app signing identity and break in-place Android updates.
-          PINNED_CERT_SHA256="4F3CFF6EB34E1AAAD6E640A903E42D7284C4996AFCD17D88CA19164D3A03F66C"
-          if [ "$EXPECTED_CERT_SHA256" != "$PINNED_CERT_SHA256" ]; then
-            echo "ERROR: Fixed keystore certificate changed; refusing to publish this APK."
-            echo "Expected pinned certificate: $PINNED_CERT_SHA256"
-            echo "Actual keystore certificate: $EXPECTED_CERT_SHA256"
-            exit 1
-          fi
-
-          APK_CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" | \
-            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')
-
-          if [ -z "$APK_CERT_SHA256" ]; then
-            echo "ERROR: Could not read APK signer certificate"
-            exit 1
-          fi
-
-          echo "Expected signer SHA-256: $EXPECTED_CERT_SHA256"
-          echo "APK signer SHA-256:      $APK_CERT_SHA256"
-
-          if [ "$APK_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
-            echo "ERROR: APK was not signed with the fixed Telegram Dot keystore"
-            exit 1
-          fi
-
-          echo "APK signature matches the fixed Telegram Dot keystore."
-
-      - name: Debug - check generated Firebase resources
-        working-directory: TGX
-        run: |
-          echo "--- Searching entire build dir for google-services ---"
-          find app/build -iname '*google-services*' 2>/dev/null || echo "nothing found in build dir"
-          echo "--- Checking if plugin is applied in gradle files ---"
-          grep -rn "google-services" app/build.gradle.kts build.gradle.kts settings.gradle.kts 2>/dev/null || echo "plugin not referenced in gradle files"
-          echo "--- End of search ---"
-
-      - name: Write APK SHA-256 checksum
-        run: |
-          sha256sum upload/Telegram-Dot.apk | awk '{print $1 "  Telegram-Dot.apk"}' > upload/Telegram-Dot.apk.sha256
-          cat upload/Telegram-Dot.apk.sha256
-
-      - name: Create private direct-download APK release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="telegram-dot-timeline-${{ github.run_number }}-${{ github.run_attempt }}"
-          gh release create "$TAG" \
-            upload/Telegram-Dot.apk upload/Telegram-Dot.apk.sha256 \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Telegram Dot Timeline build ${{ github.run_number }}" \
-            --notes "Private personal debug build. Signed with the pinned Telegram Dot debug certificate." \
-            --prerelease --target "$GITHUB_SHA"
-
-      - name: Extract SHA-256 from keystore
-        run: |
-          keytool -list -v -keystore debug.keystore -storepass android -keypass android "$RUNNER_TEMP/apk-entries.txt"
-          echo "APK archive, alignment, manifest, package, version and native ABI checks passed."
-
-      - name: Verify APK signature matches the fixed keystore
-        working-directory: TGX
-        run: |
-          set -euo pipefail
-
-          APK_PATH="$GITHUB_WORKSPACE/upload/Telegram-Dot.apk"
-          test -f "$APK_PATH" || { echo "ERROR: APK missing before signature verification"; exit 1; }
-
-          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)
-          test -n "$APKSIGNER" || { echo "ERROR: apksigner not found"; exit 1; }
-
-          EXPECTED_CERT_SHA256=$(keytool -exportcert -alias androiddebugkey \
-            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
-            -storepass android | sha256sum | awk '{print toupper($1)}')
-
-          # Pin the known certificate so replacing debug.keystore cannot silently
-          # rotate the app signing identity and break in-place Android updates.
-          PINNED_CERT_SHA256="4F3CFF6EB34E1AAAD6E640A903E42D7284C4996AFCD17D88CA19164D3A03F66C"
-          if [ "$EXPECTED_CERT_SHA256" != "$PINNED_CERT_SHA256" ]; then
-            echo "ERROR: Fixed keystore certificate changed; refusing to publish this APK."
-            echo "Expected pinned certificate: $PINNED_CERT_SHA256"
-            echo "Actual keystore certificate: $EXPECTED_CERT_SHA256"
-            exit 1
-          fi
-
-          APK_CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK_PATH" | \
-            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')
-
-          if [ -z "$APK_CERT_SHA256" ]; then
-            echo "ERROR: Could not read APK signer certificate"
-            exit 1
-          fi
-
-          echo "Expected signer SHA-256: $EXPECTED_CERT_SHA256"
-          echo "APK signer SHA-256:      $APK_CERT_SHA256"
-
-          if [ "$APK_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
-            echo "ERROR: APK was not signed with the fixed Telegram Dot keystore"
-            exit 1
-          fi
-
-          echo "APK signature matches the fixed Telegram Dot keystore."
-
-      - name: Debug - check generated Firebase resources
-        working-directory: TGX
-        run: |
-          echo "--- Searching entire build dir for google-services ---"
-          find app/build -iname '*google-services*' 2>/dev/null || echo "nothing found in build dir"
-          echo "--- Checking if plugin is applied in gradle files ---"
-          grep -rn "google-services" app/build.gradle.kts build.gradle.kts settings.gradle.kts 2>/dev/null || echo "plugin not referenced in gradle files"
-          echo "--- End of search ---"
-
-      - name: Write APK SHA-256 checksum
-        run: |
-          sha256sum upload/Telegram-Dot.apk | awk '{print $1 "  Telegram-Dot.apk"}' > upload/Telegram-Dot.apk.sha256
-          cat upload/Telegram-Dot.apk.sha256
-
-      - name: Create private direct-download APK release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="telegram-dot-timeline-${{ github.run_number }}-${{ github.run_attempt }}"
-          gh release create "$TAG" \
-            upload/Telegram-Dot.apk upload/Telegram-Dot.apk.sha256 \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Telegram Dot Timeline build ${{ github.run_number }}" \
-            --notes "Private personal debug build. Signed with the pinned Telegram Dot debug certificate." \
-            --prerelease --target "$GITHUB_SHA"
-
-      - name: Extract SHA-256 from keystore
-        run: |
-          keytool -list -v -keystore debug.keystore -storepass android -keypass android
