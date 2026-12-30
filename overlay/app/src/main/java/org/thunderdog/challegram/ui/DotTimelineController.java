@@ -204,12 +204,10 @@ public final class DotTimelineController extends ViewController<Void> {
           holder.row.dispose();
         }
       } else {
-        for (int i = 0; i < recyclerView.getChildCount(); i++) {
-          View child = recyclerView.getChildAt(i);
-          RecyclerView.ViewHolder holder = recyclerView.getChildViewHolder(child);
-          if (holder instanceof TimelineHolder) {
-            ((TimelineHolder) holder).row.attachNativeMessageView();
-          }
+        // Rows were disposed while this tab was hidden; force visible holders to
+        // bind again so their native TGX MessageViews and render contexts are rebuilt.
+        if (!entries.isEmpty()) {
+          notifyItemRangeChanged(0, entries.size());
         }
       }
     }
