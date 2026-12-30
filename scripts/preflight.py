@@ -224,14 +224,18 @@ patch_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
 check("if (dotTimelineReadOnlyRendering || manager == null) return;" in patch_source
       and "if (manager == null) return controller.makeGuessAboutHeight();" in patch_source,
       "Timeline read-only renderer must bypass chat RecyclerView height callbacks and guard a missing layout manager")
-check("if (dx > 0f) {\n              performSwipeRead(swiped, entry);" in timeline_controller_source
-      and "performDismiss(swiped, entry);" in timeline_controller_source,
-      "Timeline right swipe must perform native Swipe-Read, not local Dismiss")
+check("if (dx > 0f) {\n              performDismiss(swiped, entry);" in timeline_controller_source
+      and "performSwipeRead(swiped, entry);" in timeline_controller_source,
+      "Timeline right swipe must dismiss locally and left swipe must perform native Swipe-Read")
 check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, boolean complete)" in timeline_controller_source
       and "recyclerView.scrollToPosition(0);" in timeline_controller_source
       and "↑  " in timeline_controller_source
-      and "smoothScrollToPosition(adapter.getItemCount() - 1)" in timeline_controller_source,
-      "Timeline must start at the oldest item and show a Dot-styled new-message jump indicator while reading")
+      and "smoothScrollToPosition(adapter.getItemCount() - 1)" in timeline_controller_source
+      and "newMessagesAvatar = new AvatarView(context);" in timeline_controller_source
+      and "newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));" in timeline_controller_source
+      and "indicatorBackground.setStroke(dp(1), 0x66777777);" in timeline_controller_source
+      and "indicatorBackground.setStroke(dp(1), 0x99d9ff43);" not in timeline_controller_source,
+      "Timeline must start at the oldest item and show a monochrome new-message jump indicator with the source channel avatar")
 check("DotTimelineHomeOverlay.install(this" in patch_source
       and "setDotTimelineSelected (boolean selected)" in patch_source
       and "if (!selected)" in patch_source
