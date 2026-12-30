@@ -423,7 +423,10 @@ public final class DotTimelineController extends ViewController<Void> {
     newMessagesIndicator.animate().alpha(1f).translationX(0f).setStartDelay(25L)
         .setDuration(200L).start();
     scrollToTopButton.animate().cancel();
-    scrollToTopButton.animate().translationX(dp(1)).rotation(0f)
+    // The arrow travels from the centered collapsed position to the capsule's
+    // right edge as the avatar and message count fade into view.
+    scrollToTopButton.setTranslationX(dp(-64));
+    scrollToTopButton.animate().translationX(0f).rotation(0f)
         .setDuration(220L).start();
   }
 
@@ -439,6 +442,7 @@ public final class DotTimelineController extends ViewController<Void> {
     control.animate().cancel();
     newMessagesAvatar.animate().alpha(0f).translationX(dp(-5)).setDuration(130L).start();
     newMessagesIndicator.animate().alpha(0f).translationX(dp(-5)).setDuration(130L).start();
+    scrollToTopButton.animate().translationX(dp(-64)).setDuration(170L).start();
     control.animate().scaleX(0.96f).setDuration(170L).withEndAction(() -> {
       if (newMessagesAvatar == null || newMessagesIndicator == null
           || newMessagesIndicatorContainer == null) return;
