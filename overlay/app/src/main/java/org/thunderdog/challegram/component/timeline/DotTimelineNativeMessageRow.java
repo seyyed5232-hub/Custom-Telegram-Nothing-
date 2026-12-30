@@ -18,6 +18,8 @@ import org.thunderdog.challegram.component.chat.MessageViewGroup;
 import org.thunderdog.challegram.component.chat.MessagesHolder;
 import org.thunderdog.challegram.component.chat.MessagesManager;
 import org.thunderdog.challegram.data.TGMessage;
+import org.thunderdog.challegram.data.TGMessageMedia;
+import org.thunderdog.challegram.data.TGMessagePoll;
 import org.thunderdog.challegram.navigation.ViewController;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.tool.Screen;
@@ -165,9 +167,17 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
   }
 
   private void createNativeMessageView(TGMessage message, boolean needsGroup) {
-    int viewType = needsGroup
-        ? MessagesHolder.TYPE_MESSAGE_VIEW_GROUP + MessagesHolder.TYPE_MESSAGE_COMPLEX_MEDIA
-        : MessagesHolder.TYPE_MESSAGE_COMPLEX_MEDIA;
+    int viewType;
+    if (message.needComplexReceiver() || message instanceof TGMessageMedia
+        || (message instanceof TGMessagePoll && !((TGMessagePoll) message).isAnonymous())) {
+      viewType = MessagesHolder.TYPE_MESSAGE_COMPLEX_MEDIA;
+    } else {
+      boolean isMedia = message.needGifReceiver() || message.needImageReceiver();
+      viewType = isMedia ? MessagesHolder.TYPE_MESSAGE_MEDIA : MessagesHolder.TYPE_MESSAGE;
+    }
+    if (needsGroup) {
+      viewType += MessagesHolder.TYPE_MESSAGE_VIEW_GROUP;
+    }
     MessagesHolder nativeHolder = MessagesHolder.create(
         getContext(), renderManager, viewType, themeProvider);
     View nativeView = nativeHolder.itemView;
