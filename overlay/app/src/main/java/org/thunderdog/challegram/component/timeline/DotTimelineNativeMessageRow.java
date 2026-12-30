@@ -49,6 +49,8 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
   private MessagesController renderController;
   private MessagesManager renderManager;
   private long configuredChatId;
+  private int configuredChatType = -1;
+  private boolean configuredIsChannel;
   private TGMessage boundMessage;
   private View nativeMessageView;
   private boolean rowAttached;
@@ -110,17 +112,20 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
                    @Nullable ClickListener clickListener) {
     if (renderController == null) {
       renderController = new MessagesController(getContext(), tdlib);
-      renderController.setArguments(new MessagesController.Arguments(
-          null, chat, null, null, null, MessagesManager.HIGHLIGHT_MODE_NONE, null));
       renderManager = renderController.getManager();
-      configuredChatId = chat.id;
-      renderManager.configureForTimelineRendering(chat);
-    } else if (configuredChatId != chat.id) {
+    }
+    int chatType = chat.type.getConstructor();
+    boolean isChannel = chat.type.getConstructor() == TdApi.ChatTypeSupergroup.CONSTRUCTOR
+        && ((TdApi.ChatTypeSupergroup) chat.type).isChannel;
+    if (configuredChatId != chat.id || configuredChatType != chatType
+        || configuredIsChannel != isChannel) {
       destroyNativeMessageView();
       renderController.setArguments(new MessagesController.Arguments(
           null, chat, null, null, null, MessagesManager.HIGHLIGHT_MODE_NONE, null));
       renderManager.configureForTimelineRendering(chat);
       configuredChatId = chat.id;
+      configuredChatType = chatType;
+      configuredIsChannel = isChannel;
     }
 
     groupTitle.setVisibility(entry.groupSummary ? VISIBLE : GONE);
@@ -269,6 +274,8 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     }
     renderController = null;
     configuredChatId = 0;
+    configuredChatType = -1;
+    configuredIsChannel = false;
   }
 
   private int dp(float value) {
