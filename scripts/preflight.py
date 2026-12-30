@@ -757,7 +757,7 @@ if not errors and patches:
 
             # Apply the separately-authored typing-indicator replacement in scratch only.
             if typing_step:
-                pair = re.search(r'old = ("(?:[^"\\]|\\.)*")\\s+new = ("(?:[^"\\]|\\.)*")',
+                pair = re.search(r'old = ("(?:[^"\\]|\\.)*")\s+new = ("(?:[^"\\]|\\.)*")',
                                  typing_step.group(1), re.S)
                 if pair:
                     typing_old, typing_new = ast.literal_eval(pair.group(1)), ast.literal_eval(pair.group(2))
