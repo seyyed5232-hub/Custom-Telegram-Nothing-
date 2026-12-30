@@ -204,8 +204,12 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
       detachNativeView();
     }
     if (nativeMessageView instanceof MessageViewGroup) {
-      ((MessageViewGroup) nativeMessageView).performDestroy();
+      MessageViewGroup group = (MessageViewGroup) nativeMessageView;
+      themeProvider.removeThemeListenerByTarget(group.getMessageView());
+      themeProvider.removeThemeListenerByTarget(group.getOverlayView());
+      group.performDestroy();
     } else if (nativeMessageView instanceof MessageView) {
+      themeProvider.removeThemeListenerByTarget(nativeMessageView);
       ((MessageView) nativeMessageView).performDestroy();
     }
     messageHost.removeView(nativeMessageView);
