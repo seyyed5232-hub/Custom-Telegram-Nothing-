@@ -174,6 +174,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
 
   public void clear() {
     destroyNativeMessageView();
+    destroyRenderContext();
     groupTitle.setVisibility(GONE);
     sectionDivider.setVisibility(GONE);
     touchLayer.setOnClickListener(null);
@@ -267,8 +268,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     sectionDivider.setVisibility(visible ? VISIBLE : GONE);
   }
 
-  public void dispose() {
-    destroyNativeMessageView();
+  private void destroyRenderContext() {
     if (renderManager != null) {
       renderManager.destroyForTimelineRendering();
       renderManager = null;
@@ -277,6 +277,11 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     configuredChatId = 0;
     configuredChatType = -1;
     configuredIsChannel = false;
+  }
+
+  public void dispose() {
+    destroyNativeMessageView();
+    destroyRenderContext();
   }
 
   private int dp(float value) {
