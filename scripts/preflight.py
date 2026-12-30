@@ -106,6 +106,7 @@ if timeline_controller.is_file() and timeline_native_row.is_file():
         check(token in controller_source, f"Timeline native row host contract missing: {token}")
     for token in (
         "TGMessage.valueOf(renderManager, message, chat, null",
+        "parsed.mergeWith(null, true)",
         "parsed.buildLayout(width)",
         "MessagesHolder.create(",
         "MessagesHolder.TYPE_MESSAGE_COMPLEX_MEDIA",
