@@ -92,6 +92,42 @@ public final class DotTimelineController extends ViewController<Void> {
     root.setOrientation(LinearLayout.VERTICAL);
     root.setBackgroundColor(COLOR_BACKGROUND);
 
+    // Fixed editorial header: anchored to the physical left edge, independent
+    // of the app's RTL conversation layout.
+    LinearLayout timelineHeader = new LinearLayout(context);
+    timelineHeader.setOrientation(LinearLayout.VERTICAL);
+    timelineHeader.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+    timelineHeader.setPadding(dp(22), dp(12), dp(22), dp(10));
+    timelineHeader.setBackgroundColor(COLOR_BACKGROUND);
+    timelineHeader.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+
+    TextView title = new TextView(context);
+    title.setText("DotLine");
+    title.setTextColor(COLOR_PRIMARY);
+    title.setTextSize(22f);
+    title.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
+    title.setGravity(Gravity.LEFT);
+    title.setIncludeFontPadding(false);
+    title.setLetterSpacing(0.015f);
+    timelineHeader.addView(title, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+    TextView subtitle = new TextView(context);
+    subtitle.setText("YOUR MESSAGE FLOW");
+    subtitle.setTextColor(0xff858585);
+    subtitle.setTextSize(9.5f);
+    subtitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    subtitle.setGravity(Gravity.LEFT);
+    subtitle.setIncludeFontPadding(false);
+    subtitle.setLetterSpacing(0.19f);
+    LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    subtitleParams.topMargin = dp(5);
+    timelineHeader.addView(subtitle, subtitleParams);
+
+    root.addView(timelineHeader, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, dp(76)));
+
     FrameLayout content = new FrameLayout(context);
     root.addView(content, new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
