@@ -201,8 +201,9 @@ public final class DotTimelineUnreadHistoryLoader {
       for (TdApi.Message message : unreadMessages) {
         oldestUnreadId = Math.min(oldestUnreadId, message.id);
       }
+      final long oldestUnreadMessageId = oldestUnreadId;
       // Probe actual history for every read-marker value; a positive marker alone is not proof that an older message still exists.
-      tdlib.send(new TdApi.GetChatHistory(chatId, oldestUnreadId, 0, 2, false),
+      tdlib.send(new TdApi.GetChatHistory(chatId, oldestUnreadMessageId, 0, 2, false),
           (TdApi.Messages page, TdApi.Error error) -> {
             if (cancellationSignal.isCanceled()) {
               finish(false, false, Failure.CANCELLED);
@@ -215,7 +216,7 @@ public final class DotTimelineUnreadHistoryLoader {
             if (page != null && page.messages != null) {
               for (TdApi.Message message : page.messages) {
                 if (message != null && message.chatId == chatId && message.id > 0L
-                    && message.id < oldestUnreadId) {
+                    && message.id < oldestUnreadMessageId) {
                   hasOlderHistory = true;
                   break;
                 }
