@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply scoped Telegram Dot resource and Canvas patches to the pinned TGX checkout."""
 from pathlib import Path
+import shutil
 
 patches = [
     (
@@ -260,4 +261,19 @@ for patch_index, (filename, old, new) in enumerate(patches, 1):
 for filename, content in patched_sources.items():
     Path(filename).write_text(content, encoding="utf-8")
 
-print(f"Applied {len(patches)} scoped Telegram Dot patches across {len(patched_sources)} files.")
+# Install the native Telegram X message row from the private overlay. Keeping
+# this copy here avoids a second workflow-only copy list and lets Preflight
+# exercise the exact same installation path in its isolated TGX clone.
+overlay_renderer = (
+    Path(__file__).resolve().parents[1]
+    / "overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineNativeMessageRow.java"
+)
+if not overlay_renderer.is_file():
+    raise SystemExit(f"ERROR: native Timeline renderer is missing: {overlay_renderer}")
+renderer_destination = Path(
+    "app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineNativeMessageRow.java"
+)
+renderer_destination.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(overlay_renderer, renderer_destination)
+
+print(f"Applied {len(patches)} scoped Telegram Dot patches across {len(patched_sources)} files and installed the native Timeline renderer.")
