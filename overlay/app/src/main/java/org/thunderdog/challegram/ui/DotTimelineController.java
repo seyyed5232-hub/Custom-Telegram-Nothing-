@@ -67,8 +67,6 @@ public final class DotTimelineController extends ViewController<Void> {
   private TextView newMessagesIndicator;
   private AvatarView newMessagesAvatar;
   private View newMessagesIndicatorContainer;
-  private long pendingNewMessageChatId;
-  private int pendingNewMessageDate;
   private final Set<String> knownEntryKeys = new HashSet<>();
   private boolean initialSnapshotReceived;
   private boolean initialPositionApplied;
@@ -191,8 +189,6 @@ public final class DotTimelineController extends ViewController<Void> {
       startAtTopOnNextSnapshot = false;
       pendingNewMessageCount = 0;
       if (newMessagesIndicatorContainer != null) newMessagesIndicatorContainer.setVisibility(View.GONE);
-      pendingNewMessageChatId = 0L;
-      pendingNewMessageDate = 0;
       emptyView.setText("پیام ناخوانده‌ای در Timeline نیست");
       emptyView.setVisibility(View.VISIBLE);
       return;
@@ -305,8 +301,6 @@ public final class DotTimelineController extends ViewController<Void> {
       } else {
         pendingNewMessageCount += addedCount;
         if (newestAddedChatId != 0L && newMessagesAvatar != null) {
-          pendingNewMessageChatId = newestAddedChatId;
-          pendingNewMessageDate = newestAddedDate;
           newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));
         }
         updateNewMessagesIndicator();
@@ -334,8 +328,6 @@ public final class DotTimelineController extends ViewController<Void> {
 
   private void clearNewMessagesIndicator() {
     pendingNewMessageCount = 0;
-    pendingNewMessageChatId = 0L;
-    pendingNewMessageDate = 0;
     if (newMessagesIndicatorContainer != null) newMessagesIndicatorContainer.setVisibility(View.GONE);
   }
 
