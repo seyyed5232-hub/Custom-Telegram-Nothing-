@@ -191,6 +191,9 @@ check("DotTimelineSwipeReadExecutor.java" in build, "Dot Timeline Swipe-Read exe
 check("DotTimelineDismissStore.java" in build, "Dot Timeline persistent Dismiss store is not installed by build workflow")
 check("DotTimelineController.java" in build, "Dot Timeline independent screen is not installed by build workflow")
 check("DotTimelineHomeOverlay.java" in build, "Dot Timeline home overlay is not installed by build workflow")
+check("overlay_renderer" in (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
+      and "shutil.copy2(overlay_renderer, renderer_destination)" in (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8"),
+      "Native Timeline row must be installed by the scoped patch script")
 
 home_overlay_source = timeline_home_overlay.read_text(encoding="utf-8") if timeline_home_overlay.is_file() else ""
 check("Timeline" in home_overlay_source and "All Chats" in home_overlay_source
@@ -745,6 +748,9 @@ if not errors and patches:
             )
 
             expected = [
+                ("app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineNativeMessageRow.java", "TGMessage.valueOf(renderManager, message, chat, null"),
+                ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java", "configureForTimelineRendering (TdApi.Chat chat)"),
+                ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java", "dotTimelineReadOnlyRendering || controller.isInForceTouchMode()"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
                  "dot_baseline_msg_video_24"),
                 ("app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
