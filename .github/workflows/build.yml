@@ -631,6 +631,17 @@ jobs:
           sha256sum upload/Telegram-Dot.apk | awk '{print $1 "  Telegram-Dot.apk"}' > upload/Telegram-Dot.apk.sha256
           cat upload/Telegram-Dot.apk.sha256
 
+      - name: Publish APK and checksum as GitHub Actions artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-Dot-APK
+          path: |
+            upload/Telegram-Dot.apk
+            upload/Telegram-Dot.apk.sha256
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Create private direct-download APK release
         env:
           GH_TOKEN: ${{ github.token }}
