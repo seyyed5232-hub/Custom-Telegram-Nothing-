@@ -461,6 +461,29 @@ public final class DotTimelineController extends ViewController<Void> {
     }
   }
 
+  private void updatePreviewAvatars() {
+    if (newMessagesAvatar == null) return;
+    for (AvatarView avatar : previewAvatars) avatar.performDestroy();
+    previewAvatars.clear();
+    newMessagesAvatar.removeAllViews();
+    int count = Math.min(3, pendingAvatarChats.size());
+    int size = dp(26), overlap = dp(10);
+    ViewGroup.LayoutParams params = newMessagesAvatar.getLayoutParams();
+    params.width = size + Math.max(0, count - 1) * (size - overlap);
+    newMessagesAvatar.setLayoutParams(params);
+    for (int i = count - 1; i >= 0; i--) {
+      long chatId = pendingAvatarChats.get(i);
+      if (tdlib.chat(chatId) == null) continue;
+      AvatarView avatar = new AvatarView(context());
+      avatar.setChat(tdlib, tdlib.chat(chatId));
+      FrameLayout.LayoutParams ap = new FrameLayout.LayoutParams(size, size, Gravity.LEFT | Gravity.CENTER_VERTICAL);
+      ap.leftMargin = i * (size - overlap);
+      newMessagesAvatar.addView(avatar, ap);
+      previewAvatars.add(avatar);
+    }
+    if (personalMessageDot != null) personalMessageDot.setVisibility(pendingPersonalMessage ? View.VISIBLE : View.GONE);
+  }
+
   private GradientDrawable createFloatingControlBackground(boolean expanded) {
     GradientDrawable background = new GradientDrawable();
     background.setColor(0xff202020);
@@ -589,9 +612,9 @@ public final class DotTimelineController extends ViewController<Void> {
     scrollToTopButton.animate().cancel();
     // The arrow travels from the centered collapsed position to the capsule's
     // right edge as the avatar and message count fade into view.
-    scrollToTopButton.setTranslationX(dp(-64));
-    scrollToTopButton.animate().translationX(0f).rotation(0f)
-        .setDuration(220L).start();
+    scrollToTopButton.setScaleX(0.75f);
+    scrollToTopButton.setScaleY(0.75f);
+    scrollToTopButton.animate().scaleX(1f).scaleY(1f).setDuration(240L).start();
   }
 
   private void collapseNewMessagesControl() {
@@ -606,7 +629,7 @@ public final class DotTimelineController extends ViewController<Void> {
     control.animate().cancel();
     newMessagesAvatar.animate().alpha(0f).translationX(dp(-5)).setDuration(130L).start();
     newMessagesIndicator.animate().alpha(0f).translationX(dp(-5)).setDuration(130L).start();
-    scrollToTopButton.animate().translationX(dp(-64)).setDuration(170L).start();
+    scrollToTopButton.animate().scaleX(0.85f).scaleY(0.85f).setDuration(170L).start();
     control.animate().scaleX(0.96f).setDuration(170L).withEndAction(() -> {
       if (newMessagesAvatar == null || newMessagesIndicator == null
           || newMessagesIndicatorContainer == null) return;
@@ -625,6 +648,9 @@ public final class DotTimelineController extends ViewController<Void> {
 
   private void clearNewMessagesIndicator() {
     pendingNewMessageCount = 0;
+    pendingPersonalMessage = false;
+    pendingAvatarChats.clear();
+    if (personalMessageDot != null) personalMessageDot.setVisibility(View.GONE);
     collapseNewMessagesControl();
   }
 
