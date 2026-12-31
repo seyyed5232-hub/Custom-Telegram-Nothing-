@@ -22,6 +22,12 @@ ASSETS = {
     "tick_single.xml": "deproko_baseline_check_single_24.xml",
     "tick_double.xml": "deproko_baseline_check_double_24.xml",
     "dot_mark_monochrome.xml": "dot_mark_monochrome.xml",
+    "reply.xml": "dot_baseline_reply_24.xml",
+    "forward.xml": "dot_baseline_forward_24.xml",
+    "pin.xml": "dot_baseline_pin_24.xml",
+    "pin_undo.xml": "dot_baseline_pin_undo_24.xml",
+    "edit.xml": "dot_baseline_edit_24.xml",
+    "delete.xml": "dot_baseline_delete_24.xml",
 }
 
 destination = TGX / "app/src/main/res/drawable"
