@@ -643,16 +643,39 @@ check("/raw/dot_mech_notify" in patch_source,
 for resource_name in ("dot_mech_reaction", "dot_mech_voice_start", "dot_mech_voice_stop"):
     check(resource_name in patch_source, f"Dot interaction sound routing patch missing: {resource_name}")
 check("playDotUiSound" in patch_source, "Shared Dot in-app sound playback entry point missing")
-match = re.search(r"patches = \[(.*?)\n\]\n\npatched_sources = \{\}\nfor patch_index, \(filename, old, new\) in enumerate\(patches, 1\):", patch_source, re.S)
-check(match is not None, "Could not locate patch table in scripts/apply_patches.py")
+# Read the patch declarations as Python AST literals. The patch table may
+# grow through patches.extend([...]) and patches.append((...)); a single
+# regex over the initial list would silently miss those later declarations.
 patches = []
-if match:
-    try:
-        patches = ast.literal_eval("[" + match.group(1) + "]")
-        check(isinstance(patches, list) and len(patches) >= 28,
-              f"Unexpected workflow patch count: {len(patches)}")
-    except (SyntaxError, ValueError) as exc:
-        errors.append(f"Could not parse patch table: {exc}")
+try:
+    patch_tree = ast.parse(patch_source)
+    for node in patch_tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "patches"
+            for target in node.targets
+        ):
+            initial = ast.literal_eval(node.value)
+            if not isinstance(initial, list):
+                raise ValueError("initial patches declaration is not a list")
+            patches.extend(initial)
+        elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+            call = node.value
+            if (isinstance(call.func, ast.Attribute)
+                    and isinstance(call.func.value, ast.Name)
+                    and call.func.value.id == "patches"
+                    and call.func.attr in ("extend", "append")
+                    and len(call.args) == 1):
+                declared = ast.literal_eval(call.args[0])
+                if call.func.attr == "extend":
+                    if not isinstance(declared, list):
+                        raise ValueError("patches.extend argument is not a list")
+                    patches.extend(declared)
+                else:
+                    patches.append(declared)
+    check(isinstance(patches, list) and len(patches) >= 28,
+          f"Unexpected workflow patch count: {len(patches)}")
+except (SyntaxError, ValueError) as exc:
+    errors.append(f"Could not parse patch declarations: {exc}")
 
 # Verify the icon installer copies every declared source asset into a unique resource.
 installer = ROOT / "scripts/install_assets.py"
