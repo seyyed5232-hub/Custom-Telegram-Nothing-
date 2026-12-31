@@ -659,3 +659,5 @@ jobs:
             --title "Telegram Dot Timeline build ${{ github.run_number }}" \
             --notes "Private personal debug build. Signed with the pinned Telegram Dot debug certificate." \
             --prerelease --target "$GITHUB_SHA"
+
+# Consolidated retry after successful preflight.
