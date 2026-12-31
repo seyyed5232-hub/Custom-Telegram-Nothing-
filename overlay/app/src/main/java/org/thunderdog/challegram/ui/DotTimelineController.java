@@ -56,7 +56,7 @@ import java.util.Set;
  * or automatic read tracking; only an explicit left swipe can invoke Swipe-Read.
  */
 public final class DotTimelineController extends ViewController<Void> {
-fields remove  private LinearLayout rootView;
+  private LinearLayout rootView;
   private LinearLayout timelineHeaderView;
   private TextView titleView;
   private TextView subtitleView;
