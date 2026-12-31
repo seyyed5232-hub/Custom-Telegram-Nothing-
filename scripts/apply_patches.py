@@ -191,8 +191,8 @@ patches = [
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
-        "  public void onFocus () {\n    super.onFocus();\n    ensureDotTimelineCurrentPageFocused();\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setHomeVisible(true);\n    // FIXME check tdlib.isUnauthorized()",
-        "  public void onFocus () {\n    super.onFocus();\n    ensureDotTimelineCurrentPageFocused();\n    // FIXME check tdlib.isUnauthorized()"
+        "  public void onFocus () {\n    super.onFocus();\n    // FIXME check tdlib.isUnauthorized()",
+        "  public void onFocus () {\n    super.onFocus();\n    ensureDotTimelineCurrentPageFocused();\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setHomeVisible(true);\n    // FIXME check tdlib.isUnauthorized()"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
