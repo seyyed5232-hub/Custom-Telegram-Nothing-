@@ -389,6 +389,27 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java",
         "R.drawable.baseline_forward_24",
         "R.drawable.dot_baseline_forward_24"
+    ),,
+
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MediaLayout.java",
+        "new MediaBottomBar.BarItem(R.drawable.baseline_location_on_24, R.string.Location, ColorId.attachLocation, Screen.dp(1f)),\\n      new MediaBottomBar.BarItem(R.drawable.baseline_image_24, R.string.Gallery, ColorId.attachPhoto),",
+        "new MediaBottomBar.BarItem(R.drawable.baseline_location_on_24, R.string.Location, ColorId.attachLocation, Screen.dp(1f)),\\n      new MediaBottomBar.BarItem(R.drawable.dot_baseline_gallery_24, R.string.Gallery, ColorId.attachPhoto),"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MediaLayout.java",
+        "new MediaBottomBar.BarItem(R.drawable.baseline_insert_drive_file_24, R.string.File, ColorId.attachFile),\\n      new MediaBottomBar.BarItem(R.drawable.baseline_image_24, R.string.Gallery, ColorId.attachPhoto),",
+        "new MediaBottomBar.BarItem(R.drawable.baseline_insert_drive_file_24, R.string.File, ColorId.attachFile),\\n      new MediaBottomBar.BarItem(R.drawable.dot_baseline_gallery_24, R.string.Gallery, ColorId.attachPhoto),"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+        "TD.findFolderIcon(chatFolderInfo.icon, R.drawable.baseline_folder_24)",
+        "TD.findFolderIcon(chatFolderInfo.icon, R.drawable.dot_baseline_folder_24)"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/DrawerController.java",
+        "new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_settings, R.drawable.baseline_settings_24, R.string.Settings)",
+        "new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_settings, R.drawable.dot_baseline_settings_24, R.string.Settings)"
     ),
 ]
 
