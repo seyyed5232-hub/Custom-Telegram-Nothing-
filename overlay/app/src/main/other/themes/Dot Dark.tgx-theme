@@ -34,7 +34,7 @@ unreadText: #000000
 placeholder, headerPlaceholder: #FFFFFF10
 inlineOutline, messageSwipeBackground: #303030
 iv_textMarkedLinkPressHighlight: #B8B8B844
-bubbleOut_inlineOutline, bubbleOut_fillingPositive_overlay: #FFFFFF28
+bubbleOut_inlineOutline: #FFFFFF28
 bubbleOut_messageAuthor, bubbleOut_inlineText, bubbleOut_inlineIcon, bubbleOut_file: #F5F5F5
 bubbleOut_chatVerticalLine, bubbleOut_chatCorrectFilling, bubbleOut_chatCorrectChosenFilling: #F5F5F5
 bubbleOut_chatCorrectFillingContent, bubbleOut_chatCorrectChosenFillingContent: #000000
