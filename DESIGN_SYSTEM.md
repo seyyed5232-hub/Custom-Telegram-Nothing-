@@ -21,7 +21,7 @@ Red is reserved for meaningful error or danger states. Read status uses neutral 
 
 - The native theme registry contains two first-class profiles: **Dot Dark** (id 12, Night Black parent) and **Dot Light** (id 13, Classic parent).
 - New installations default to Dot Dark; the native day/night system uses Dot Light for the light profile. Existing users' saved theme choices are not overwritten.
-- Dot Light explicitly overrides the inherited Telegram blue palette with neutral white/gray surfaces and typography; semantic avatar/file colors remain where useful.
+- Dot Light explicitly overrides inherited Telegram blue accents with neutral white/gray surfaces and typography; non-accent semantic colors are preserved only where useful, while vivid green/lime variants are neutralized.
 - DotLine's header, subtitle, empty state, message rows, section divider, floating controls and home Dock read active ColorId values and refresh when Telegram X changes themes.
 - Chat style, wallpaper and text-size/list-density choices remain in Telegram X's native settings rather than being duplicated with scattered Dot controls.
 - Notification sound selection and preview remain in the native ringtone picker. The In-App Chat Sounds toggle continues to control in-chat cues.
