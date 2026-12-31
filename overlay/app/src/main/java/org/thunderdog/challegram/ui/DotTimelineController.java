@@ -470,7 +470,7 @@ public final class DotTimelineController extends ViewController<Void> {
     if (firstSnapshot && complete && nextEntries.isEmpty()) {
       startAtTopOnNextSnapshot = false;
     }
-    if (savedAnchorPosition != RecyclerView.NO_POSITION) {
+    if (savedAnchorPosition != RecyclerView.NO_POSITION && !returnRestoreRequested) {
       recyclerView.post(() -> {
         if (recyclerView == null || adapter == null || adapter.getItemCount() == 0) return;
         int targetPosition = RecyclerView.NO_POSITION;
