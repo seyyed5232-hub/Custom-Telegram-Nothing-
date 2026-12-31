@@ -156,33 +156,33 @@ patches = [
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
-        "  private void playOutgoingSound () {\\n    if (areInAppChatSoundsEnabled()) {",
-        "  public void playDotUiSound (String resourceName, @RawRes int fallback) {\\n    if (areInAppChatSoundsEnabled()) {\\n      playSound(getDotSoundOrFallback(resourceName, fallback), 100);\\n    }\\n  }\\n\\n  private void playOutgoingSound () {\\n    if (areInAppChatSoundsEnabled()) {"
+        "  private void playOutgoingSound () {\n    if (areInAppChatSoundsEnabled()) {",
+        "  public void playDotUiSound (String resourceName, @RawRes int fallback) {\n    if (areInAppChatSoundsEnabled()) {\n      playSound(getDotSoundOrFallback(resourceName, fallback), 100);\n    }\n  }\n\n  private void playOutgoingSound () {\n    if (areInAppChatSoundsEnabled()) {"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
         "if (audioManager() == null || Recorder.instance().isRecording()) {",
-        "if (audioManager() == null || (Recorder.instance().isRecording() && soundResource != getDotSoundOrFallback(\\"dot_mech_voice_start\\", R.raw.sound_out))) {"
+        "if (audioManager() == null || (Recorder.instance().isRecording() && soundResource != getDotSoundOrFallback(\"dot_mech_voice_start\", R.raw.sound_out))) {"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
-        "          if (needAnimation) {\\n            scheduleSetReactionAnimation(new NextReactionAnimation(entry.getTGReaction(), NextReactionAnimation.TYPE_CLICK));",
-        "          if (needAnimation) {\\n            tdlib.notifications().playDotUiSound(\\"dot_mech_reaction\\", R.raw.sound_out);\\n            scheduleSetReactionAnimation(new NextReactionAnimation(entry.getTGReaction(), NextReactionAnimation.TYPE_CLICK));"
+        "          if (needAnimation) {\n            scheduleSetReactionAnimation(new NextReactionAnimation(entry.getTGReaction(), NextReactionAnimation.TYPE_CLICK));",
+        "          if (needAnimation) {\n            tdlib.notifications().playDotUiSound(\"dot_mech_reaction\", R.raw.sound_out);\n            scheduleSetReactionAnimation(new NextReactionAnimation(entry.getTGReaction(), NextReactionAnimation.TYPE_CLICK));"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/player/RecordAudioVideoController.java",
-        "  private int currentRecording;\\n  private int roundCloseMode;",
-        "  private int currentRecording;\\n  private boolean dotVoiceSoundStarted;\\n  private int roundCloseMode;"
+        "  private int currentRecording;\n  private int roundCloseMode;",
+        "  private int currentRecording;\n  private boolean dotVoiceSoundStarted;\n  private int roundCloseMode;"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/player/RecordAudioVideoController.java",
-        "        } else {\\n          startTimers(SystemClock.uptimeMillis());\\n        }",
-        "        } else {\\n          if (currentRecording == RECORD_MODE_AUDIO && !dotVoiceSoundStarted && tdlib != null) {\\n            dotVoiceSoundStarted = true;\\n            tdlib.notifications().playDotUiSound(\\"dot_mech_voice_start\\", R.raw.sound_out);\\n          }\\n          startTimers(SystemClock.uptimeMillis());\\n        }"
+        "        } else {\n          startTimers(SystemClock.uptimeMillis());\n        }",
+        "        } else {\n          if (currentRecording == RECORD_MODE_AUDIO && !dotVoiceSoundStarted && tdlib != null) {\n            dotVoiceSoundStarted = true;\n            tdlib.notifications().playDotUiSound(\"dot_mech_voice_start\", R.raw.sound_out);\n          }\n          startTimers(SystemClock.uptimeMillis());\n        }"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/player/RecordAudioVideoController.java",
-        "    this.currentRecording = RECORD_MODE_NONE;\\n    stopTimers();",
-        "    if (currentRecording == RECORD_MODE_AUDIO && dotVoiceSoundStarted && tdlib != null) {\\n      tdlib.notifications().playDotUiSound(\\"dot_mech_voice_stop\\", R.raw.sound_in);\\n      dotVoiceSoundStarted = false;\\n    }\\n    this.currentRecording = RECORD_MODE_NONE;\\n    stopTimers();"
+        "    this.currentRecording = RECORD_MODE_NONE;\n    stopTimers();",
+        "    if (currentRecording == RECORD_MODE_AUDIO && dotVoiceSoundStarted && tdlib != null) {\n      tdlib.notifications().playDotUiSound(\"dot_mech_voice_stop\", R.raw.sound_in);\n      dotVoiceSoundStarted = false;\n    }\n    this.currentRecording = RECORD_MODE_NONE;\n    stopTimers();"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
