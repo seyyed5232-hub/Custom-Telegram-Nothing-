@@ -22,6 +22,7 @@ ASSETS = {
     "tick_single.xml": "deproko_baseline_check_single_24.xml",
     "tick_double.xml": "deproko_baseline_check_double_24.xml",
     "dot_mark_monochrome.xml": "dot_mark_monochrome.xml",
+    "dot_notification_small.xml": "dot_notification_small.xml",
     "reply.xml": "dot_baseline_reply_24.xml",
     "forward.xml": "dot_baseline_forward_24.xml",
     "pin.xml": "dot_baseline_pin_24.xml",
