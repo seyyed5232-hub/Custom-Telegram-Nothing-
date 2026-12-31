@@ -12,6 +12,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.thunderdog.challegram.navigation.ViewController;
+import org.thunderdog.challegram.theme.ColorId;
+import org.thunderdog.challegram.theme.Theme;
 import org.thunderdog.challegram.tool.Screen;
 import me.vkryl.android.widget.FrameLayoutFix;
 
@@ -21,11 +23,6 @@ import me.vkryl.android.widget.FrameLayoutFix;
  */
 public final class DotTimelineHomeOverlay extends FrameLayout {
   private static final int DOCK_HEIGHT_DP = 52;
-  private static final int COLOR_BACKGROUND = Color.BLACK;
-  private static final int COLOR_DOCK = 0xff151515;
-  private static final int COLOR_DOCK_STROKE = 0xff393939;
-  private static final int COLOR_TEXT = 0xff888888;
-  private static final int COLOR_ACTIVE = 0xffffffff;
   private static DotTimelineHomeOverlay activeInstance;
 
   private final MainController host;
@@ -35,7 +32,11 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
   private final DotTimelineController timelineController;
   private final View timelineView;
   private final FrameLayout dock;
+  private final GradientDrawable dockBackground;
   private final View activeIndicator;
+  private final GradientDrawable activeBackground;
+  private final View lightDot;
+  private final GradientDrawable lightDotBackground;
   private final TextView timelineTab;
   private final TextView chatsTab;
   private boolean timelineSelected;
@@ -118,6 +119,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     timelineController.setParentWrapper(host);
     timelineController.bindThemeListeners(host);
     timelineView = timelineController.getValue();
+    timelineController.setThemeRefreshListener(this::refreshThemeColors);
     FrameLayout.LayoutParams timelineParams = new FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     addView(timelineView, timelineParams);
@@ -129,30 +131,30 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     dock.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
     dock.setClipChildren(false);
     dock.setClipToPadding(false);
-    GradientDrawable dockBackground = new GradientDrawable();
-    dockBackground.setColor(COLOR_DOCK);
+    dockBackground = new GradientDrawable();
+    dockBackground.setColor(Theme.getColor(ColorId.filling));
     // Squared-off outer silhouette, matching the chat-list unread counter.
     dockBackground.setCornerRadius(Screen.dp(26));
-    dockBackground.setStroke(Screen.dp(1), COLOR_DOCK_STROKE);
+    dockBackground.setStroke(Screen.dp(1), Theme.getColor(ColorId.separator));
     dock.setBackground(dockBackground);
     dock.setElevation(Screen.dp(12));
 
     activeIndicator = new View(host.context());
-    GradientDrawable activeBackground = new GradientDrawable();
-    activeBackground.setColor(0xff454545);
+    activeBackground = new GradientDrawable();
+    activeBackground.setColor(Theme.getColor(ColorId.fillingPressed));
     activeBackground.setCornerRadius(Screen.dp(22));
-    activeBackground.setStroke(Screen.dp(1), 0xff666666);
+    activeBackground.setStroke(Screen.dp(1), Theme.getColor(ColorId.separator));
     activeIndicator.setBackground(activeBackground);
     FrameLayout.LayoutParams activeParams = new FrameLayout.LayoutParams(
         Screen.dp(120), Screen.dp(44), Gravity.LEFT | Gravity.CENTER_VERTICAL);
     activeParams.leftMargin = Screen.dp(4);
     dock.addView(activeIndicator, activeParams);
 
-    View lightDot = new View(host.context());
-    GradientDrawable dotBackground = new GradientDrawable();
-    dotBackground.setShape(GradientDrawable.OVAL);
-    dotBackground.setColor(Color.WHITE);
-    lightDot.setBackground(dotBackground);
+    lightDot = new View(host.context());
+    lightDotBackground = new GradientDrawable();
+    lightDotBackground.setShape(GradientDrawable.OVAL);
+    lightDotBackground.setColor(Theme.getColor(ColorId.text));
+    lightDot.setBackground(lightDotBackground);
     lightDot.setElevation(Screen.dp(2));
     FrameLayout.LayoutParams dotParams = new FrameLayout.LayoutParams(
         Screen.dp(5), Screen.dp(5), Gravity.LEFT | Gravity.CENTER_VERTICAL);
@@ -183,6 +185,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
 
     // Dot opens directly on DotLine on every fresh app launch.
     selectTimeline(true);
+    refreshThemeColors();
   }
 
   private TextView createTab(String label) {
@@ -191,7 +194,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     tab.setTextSize(13f);
     tab.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     tab.setGravity(Gravity.CENTER);
-    tab.setTextColor(COLOR_ACTIVE);
+    tab.setTextColor(Theme.getColor(ColorId.text));
     tab.setFocusable(true);
     tab.setClickable(true);
     tab.setIncludeFontPadding(false);
@@ -218,8 +221,10 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
       View dot = dock.getChildAt(1);
       if (dot != null) dot.setTranslationX(targetX);
     }
-    timelineTab.setTextColor(timelineSelected ? COLOR_ACTIVE : COLOR_TEXT);
-    chatsTab.setTextColor(timelineSelected ? COLOR_TEXT : COLOR_ACTIVE);
+    int activeText = Theme.getColor(ColorId.text);
+    int inactiveText = Theme.getColor(ColorId.textLight);
+    timelineTab.setTextColor(timelineSelected ? activeText : inactiveText);
+    chatsTab.setTextColor(timelineSelected ? inactiveText : activeText);
   }
 
   private void selectTimeline(boolean selected) {
@@ -241,7 +246,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     if (composeWrap != null) composeWrap.setVisibility(selected ? GONE : VISIBLE);
     if (nativeHeader != null) nativeHeader.setVisibility(selected ? GONE : VISIBLE);
 
-    setBackgroundColor(selected ? COLOR_BACKGROUND : Color.TRANSPARENT);
+    setBackgroundColor(selected ? Theme.getColor(ColorId.background) : Color.TRANSPARENT);
     if (changed) {
       if (selected) {
         timelineView.setVisibility(VISIBLE);
@@ -270,6 +275,20 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
       timelineView.setVisibility(selected ? VISIBLE : GONE);
     }
     updateDockSelection(changed);
+  }
+
+  private void refreshThemeColors() {
+    int filling = Theme.getColor(ColorId.filling);
+    int separator = Theme.getColor(ColorId.separator);
+    int primary = Theme.getColor(ColorId.text);
+    dockBackground.setColor(filling);
+    dockBackground.setStroke(Screen.dp(1), separator);
+    activeBackground.setColor(Theme.getColor(ColorId.fillingPressed));
+    activeBackground.setStroke(Screen.dp(1), separator);
+    lightDotBackground.setColor(primary);
+    timelineTab.setTextColor(timelineSelected ? primary : Theme.getColor(ColorId.textLight));
+    chatsTab.setTextColor(timelineSelected ? Theme.getColor(ColorId.textLight) : primary);
+    if (timelineSelected) setBackgroundColor(Theme.getColor(ColorId.background));
   }
 
   public void destroy() {
