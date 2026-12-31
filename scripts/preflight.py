@@ -98,7 +98,7 @@ for theme_path in list(upstream_theme_dir.glob("*.tgx-theme")) + [dot_dark_theme
     if not theme_path.is_file():
         continue
     theme_text_for_ids = theme_path.read_text(encoding="utf-8")
-    id_match = re.search(r"(?m)^id:\\s*(\\d+)\\s*$", theme_text_for_ids)
+    id_match = re.search(r"(?m)^id:\s*(\d+)\s*$", theme_text_for_ids)
     if id_match:
         theme_ids.setdefault(int(id_match.group(1)), []).append(theme_path.name)
 check(sorted(theme_ids) == list(range(1, 14)),
