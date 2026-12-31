@@ -883,7 +883,8 @@
 - [ ] Check asset packaging and notification routing; do not silently substitute default sounds. Obtain missing original WAV files from the user if needed.
 
 ### Current correction — unread badges
-- [ ] Device QA: unread counters throughout the app use rounded-square backgrounds, with corner proportions consistent with Dock switch, New Message and standalone down arrow. Verify single and multiple digits, muted and active states.
+- [x] Source-level renderer: all native unread-counter backgrounds rendered through TGX `DrawAlgorithms.drawCounter` now use rounded rectangles, including square/single-digit counters; fill and outline branches share a corner-radius cap proportional to badge height.
+- [ ] Device QA: verify single and multiple digits, muted and active states, and visual consistency with Dock, New Message and the standalone down arrow in both Dot themes.
 
 ### ادامه زیرفاز 1.3 — آیکون بی‌صدا
 - [x] اتصال محدود glyph اختصاصی Mute به نشان بی‌صدا در فهرست گفتگوها (ChatView)، بدون تغییر آیکون اعلان سیستم.
@@ -897,3 +898,18 @@
 - فلش منفرد رو به پایین DotLine اکنون به آخر فهرست (جدیدترین پیام‌ها) حرکت می‌کند؛ لمس کنترل شناور نیز همین جهت را دارد. توضیح دسترس‌پذیری با عملکرد واقعی هماهنگ شد.
 - Preflight برای قرارداد شعاع سراسری آواتارها و عملکرد رو به پایین فلش بررسی اضافه کرد.
 - این اصلاحات source-level هستند؛ هنوز Preflight، کامپایل Android، تست دستگاه یا APK build اجرا نشده است.
+
+
+### تاریخ شمسی در DotLine — 2026-12-31
+
+- `DotTimelineNativeMessageRow` اکنون date header مستقل دارد و `DotTimelineController` آن را فقط در مرز تغییر روز محلی نمایش می‌دهد.
+- قالب با `DotJalaliDate` تولید می‌شود: نام ماه و اعداد لاتین، مستقل از زبان رابط؛ منطقه زمانی دستگاه برای مرز روز رعایت می‌شود و در APIهای قدیمی‌تر fallback انگلیسی میلادی دارد.
+- این قابلیت فقط لایه نمایش است؛ timestampهای TDLib، ترتیب پیام‌ها، ذخیره‌سازی، sync و منطق خواندن تغییر نکرده‌اند.
+- وضعیت: source-level پیاده‌سازی شده؛ compile و تست واقعی دستگاه هنوز انجام نشده است.
+
+### اصلاح سراسری Badge Counterها — 2026-12-31
+
+- ریشه تفاوت ظاهری پیدا شد: renderer بومی Telegram X برای شمارنده‌های مربعِ تک‌رقمی از `drawCircle` استفاده می‌کرد، درحالی‌که شمارنده‌های چندرقمی rounded rectangle بودند.
+- شرط تفکیک شکل حذف شد؛ تمام شاخه‌های fill/outline اکنون از `drawRoundRect` استفاده می‌کنند و شعاع گوشه حداکثر 60٪ نیم‌ارتفاع badge است. بنابراین تک‌رقمی و چندرقمی، با حفظ اندازه متن، عرض، رنگ، alpha و منطق outline، یک خانواده شکل دارند.
+- `scripts/preflight.py` کنترل ایستا اضافه دارد تا وجود مسیر دایره‌ای یا شاخه‌ی بدون rounded rectangle را رد کند.
+- وضعیت: source و کنترل Preflight ثبت شده‌اند. اجرای No-Build Preflight پس از آخرین commit در جریان است؛ Android compile، تست دستگاه و APK build انجام نشده‌اند. بیلد همچنان فقط با اجازه صریح کاربر مجاز است.
