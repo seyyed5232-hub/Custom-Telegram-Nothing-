@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the approved Telegram Dot WAV family when all three files are present."""
+"""Install the Telegram Dot mechanical sound family."""
 from pathlib import Path
 import shutil
 import math
@@ -13,10 +13,13 @@ ASSETS = {
     "dot-mech-send.wav": "dot_mech_send.wav",
     "dot-mech-receive.wav": "dot_mech_receive.wav",
     "dot-mech-notify.wav": "dot_mech_notify.wav",
+    "dot-mech-reaction.wav": "dot_mech_reaction.wav",
+    "dot-mech-voice-start.wav": "dot_mech_voice_start.wav",
+    "dot-mech-voice-stop.wav": "dot_mech_voice_stop.wav",
 }
 
-# Generate the approved temporary mechanical family when binary assets are absent.
-# Short, deterministic, band-limited clicks; no external samples or network.
+# The new cues use the same short, band-limited sine-click timbre and envelope
+# as the established send/receive/notify family, with distinct two-pulse shapes.
 source_dir = ROOT / "assets/sounds"
 temporary = None
 if not all((source_dir / name).is_file() for name in ASSETS):
@@ -27,6 +30,9 @@ if not all((source_dir / name).is_file() for name in ASSETS):
         "dot-mech-send.wav": [(0.000, 820, 0.045), (0.035, 1180, 0.055)],
         "dot-mech-receive.wav": [(0.000, 1080, 0.045), (0.045, 760, 0.065)],
         "dot-mech-notify.wav": [(0.000, 720, 0.055), (0.075, 980, 0.060), (0.150, 1240, 0.075)],
+        "dot-mech-reaction.wav": [(0.000, 1320, 0.035), (0.028, 1580, 0.042)],
+        "dot-mech-voice-start.wav": [(0.000, 620, 0.045), (0.040, 920, 0.055)],
+        "dot-mech-voice-stop.wav": [(0.000, 920, 0.045), (0.040, 620, 0.055)],
     }
     for name, pulses in patterns.items():
         duration = max(start + length for start, _, length in pulses) + 0.025
@@ -45,7 +51,8 @@ if not all((source_dir / name).is_file() for name in ASSETS):
             out.setsampwidth(2)
             out.setframerate(rate)
             out.writeframes(frames)
-    print("Generated temporary mechanical Dot WAV family.")
+    print("Generated temporary six-cue mechanical Dot WAV family.")
+
 destination = TGX / "app/src/main/res/raw"
 destination.mkdir(parents=True, exist_ok=True)
 for source_name, target_name in ASSETS.items():
@@ -53,12 +60,16 @@ for source_name, target_name in ASSETS.items():
     data = source.read_bytes()
     if len(data) < 44 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         raise SystemExit(f"Invalid WAV file: {source}")
+    with wave.open(str(source), "rb") as wav:
+        if wav.getnchannels() != 1 or wav.getsampwidth() != 2 or wav.getframerate() != 44100:
+            raise SystemExit(f"Unexpected WAV format: {source}")
     shutil.copyfile(source, destination / target_name)
 
 keep = destination / "keep.xml"
 keep.write_text(
     '<resources xmlns:tools="http://schemas.android.com/tools" '
-    'tools:keep="@raw/dot_mech_send,@raw/dot_mech_receive,@raw/dot_mech_notify" />\n',
+    'tools:keep="@raw/dot_mech_send,@raw/dot_mech_receive,@raw/dot_mech_notify,'
+    '@raw/dot_mech_reaction,@raw/dot_mech_voice_start,@raw/dot_mech_voice_stop" />\n',
     encoding="utf-8",
 )
-print(f"Installed all {len(ASSETS)} approved Telegram Dot WAV files.")
+print(f"Installed all {len(ASSETS)} Telegram Dot WAV cues.")
