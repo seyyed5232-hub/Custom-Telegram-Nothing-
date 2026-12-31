@@ -511,6 +511,12 @@ patches.extend([
     )
 ])
 
+patches.append((
+    "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+    "    return Lang.getDate(getComparingDate(), TimeUnit.SECONDS);",
+    "    return org.thunderdog.challegram.util.DotJalaliDate.format(getComparingDate(), Lang.getDate(getComparingDate(), TimeUnit.SECONDS));"
+))
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
@@ -565,4 +571,16 @@ renderer_destination = Path(
 renderer_destination.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(overlay_renderer, renderer_destination)
 
-print(f"Applied {len(patches)} scoped Telegram Dot patches across {len(patched_sources)} files and installed the native Timeline renderer.")
+overlay_jalali_formatter = (
+    Path(__file__).resolve().parents[1]
+    / "overlay/app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java"
+)
+if not overlay_jalali_formatter.is_file():
+    raise SystemExit(f"ERROR: Persian date formatter is missing: {overlay_jalali_formatter}")
+jalali_destination = Path(
+    "app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java"
+)
+jalali_destination.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(overlay_jalali_formatter, jalali_destination)
+
+print(f"Applied {len(patches)} scoped Telegram Dot patches across {len(patched_sources)} files and installed the native Timeline renderer and Persian date formatter.")
