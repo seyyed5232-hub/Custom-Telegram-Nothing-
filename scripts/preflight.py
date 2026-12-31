@@ -264,6 +264,13 @@ check("find app/build/outputs -name '*.apk' | head -n 1" not in build,
 check("scripts/install_assets.py" in build, "Dot icon installer is not called by build workflow")
 check("scripts/apply_patches.py" in build, "Scoped TGX patch script is not called by build workflow")
 check("scripts/install_sounds.py" in build, "Dot sound installer is not called by build workflow")
+motion_spec = ROOT / "assets/motion/MOTION_LANGUAGE.md"
+check(motion_spec.is_file(), "Dot Motion Language specification is missing")
+motion_text = motion_spec.read_text(encoding="utf-8") if motion_spec.is_file() else ""
+for token in ("## Timing tokens", "## Easing and movement", "## Interaction rules",
+              "## Accessibility and performance", "## Haptics", "Pinned-source audit",
+              "SendButton", "No Dot-specific haptic was added"):
+    check(token in motion_text, f"Dot Motion Language is missing required motion/haptic rule: {token}")
 check("DotTimelineReadPlan.java" in build, "Dot Timeline read planner is not installed by build workflow")
 check("DotTimelineSnapshot.java" in build, "Dot Timeline snapshot model is not installed by build workflow")
 check("DotTimelineChatListSource.java" in build, "Dot Timeline chat-list source is not installed by build workflow")
