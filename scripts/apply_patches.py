@@ -7,7 +7,12 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
         "    final float editFactor = inEditModeAnimator.getFloatValue();\n\n    if (sendScale > 0f) {",
-        "    final float editFactor = inEditModeAnimator.getFloatValue();\n\n    if (sendScale > 0f) {\n      final float halfButtonSize = Screen.dpf(20f);\n      final float buttonRadius = Screen.dpf(11f);\n      final float pressScale = isPressed() ? 0.96f : 1f;\n      final int backgroundColor = ColorUtils.color((int) (255f * sendScale), Theme.getColor(ColorId.fillingPressed));\n      c.save();\n      c.scale(pressScale, pressScale, cx, cy);\n      c.drawRoundRect(cx - halfButtonSize, cy - halfButtonSize, cx + halfButtonSize, cy + halfButtonSize, buttonRadius, buttonRadius, Paints.fillingPaint(backgroundColor));\n      c.restore();\n    }\n\n    if (sendScale > 0f) {"
+        "    final float editFactor = inEditModeAnimator.getFloatValue();\n\n    if (sendScale > 0f) {\n      final float halfButtonSize = Screen.dpf(20f);\n      final float buttonRadius = Screen.dpf(11f);\n      final int backgroundColor = ColorUtils.color((int) (255f * sendScale), Theme.getColor(ColorId.fillingPressed));\n      c.drawRoundRect(cx - halfButtonSize, cy - halfButtonSize, cx + halfButtonSize, cy + halfButtonSize, buttonRadius, buttonRadius, Paints.fillingPaint(backgroundColor));\n    }\n\n    if (sendScale > 0f) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
+        "  public boolean onTouchEvent (MotionEvent event) {\n    return Views.onTouchEvent(this, event) && super.onTouchEvent(event);\n  }",
+        "  public boolean onTouchEvent (MotionEvent event) {\n    int action = event.getActionMasked();\n    if (action == MotionEvent.ACTION_DOWN) {\n      animate().cancel();\n      animate().scaleX(0.96f).scaleY(0.96f).setDuration(100L).setInterpolator(new android.view.animation.DecelerateInterpolator());\n    } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {\n      animate().cancel();\n      animate().scaleX(1f).scaleY(1f).setDuration(120L).setInterpolator(new android.view.animation.DecelerateInterpolator());\n    }\n    return Views.onTouchEvent(this, event) && super.onTouchEvent(event);\n  }"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java",
