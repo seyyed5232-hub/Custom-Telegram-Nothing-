@@ -1106,6 +1106,14 @@ if not errors and patches:
                   "Dot mute icon must be scoped to the native muted-chat indicator with RTL-aware drawing")
             check("Icons.getChatMuteDrawable(ColorId.chatListMute)" not in chat_view,
                   "Native Telegram mute icon must not remain alongside the Dot mute replacement")
+            check("(unreadCount > 0 || unreadCount == Tdlib.CHAT_MARKED_AS_UNREAD)" in chat_view,
+                  "Dot unread marker must cover counted and manually marked unread chats without treating failures as unread")
+            check("viewWidth - getAvatarLeft(chatListMode) - getAvatarSize(chatListMode) + Screen.dp(5f)" in chat_view,
+                  "Dot unread marker must mirror its avatar position correctly in RTL")
+            check("float dotAlpha = 1f - isSelected.getFloatValue();" in chat_view,
+                  "Dot unread marker must fade out cleanly as a chat enters selection mode")
+            check("dotRadius + Screen.dpf(1.5f)" in chat_view,
+                  "Dot unread marker must retain a contrasting outline over avatar imagery")
             chat_list_decorator = chats_controller.split("public void onDraw (@NonNull Canvas c, RecyclerView parent", 1)[-1].split("@Override", 1)[0]
             check("Dot uses spacing and contrast instead of per-row divider lines." in chat_list_decorator,
                   "Chat List must replace per-row divider lines with Dot spacing")
