@@ -609,16 +609,13 @@ for patch_index, (filename, old, new) in enumerate(patches, 1):
         )
     patched_sources[filename] = current.replace(old, new, 1)
 
-# Dot counters must never use Telegram X's circular single-digit badge branch.
-# Keep the existing rounded-rectangle implementation and remove the obsolete
-# square-counter circle branch entirely rather than leaving dead drawCircle code.
+# The earlier counter patch already replaces the native circle/rectangle
+# body with rounded rectangles. Unwrap its obsolete square-only condition.
 draw_algorithms_path = "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java"
-draw_algorithms_text = patched_sources.get(draw_algorithms_path)
-if draw_algorithms_text is None:
-    draw_algorithms_text = Path(draw_algorithms_path).read_text(encoding="utf-8")
+draw_algorithms_text = patched_sources[draw_algorithms_path]
 circle_condition = "      if (rectF.width() == rectF.height()) {"
 if draw_algorithms_text.count(circle_condition) != 1:
-    raise SystemExit("ERROR: expected exactly one native square-counter circle branch in DrawAlgorithms.java")
+    raise SystemExit("ERROR: expected exactly one square-counter branch")
 branch_start = draw_algorithms_text.index(circle_condition)
 first_open = draw_algorithms_text.index("{", branch_start)
 def matching_brace_end(text, open_index):
@@ -632,17 +629,12 @@ def matching_brace_end(text, open_index):
                 return index
     raise SystemExit("ERROR: unbalanced DrawAlgorithms counter branch")
 first_close = matching_brace_end(draw_algorithms_text, first_open)
-else_match = re.match(r"\s*else\s*\{", draw_algorithms_text[first_close + 1:])
-if else_match is None:
-    raise SystemExit("ERROR: rounded-rectangle fallback branch is missing in DrawAlgorithms.java")
-else_open = first_close + 1 + else_match.end() - 1
-else_close = matching_brace_end(draw_algorithms_text, else_open)
-rounded_rectangle_branch = draw_algorithms_text[else_open + 1:else_close]
-draw_algorithms_text = (
-    draw_algorithms_text[:branch_start]
-    + rounded_rectangle_branch
-    + draw_algorithms_text[else_close + 1:]
-)
+body = draw_algorithms_text[first_open + 1:first_close]
+if "drawCircle(" in body or "drawRoundRect(" not in body:
+    raise SystemExit("ERROR: counter patch did not produce rounded rectangles")
+if re.match(r"\s*else\s*\{", draw_algorithms_text[first_close + 1:]):
+    raise SystemExit("ERROR: unexpected remaining counter else branch")
+draw_algorithms_text = draw_algorithms_text[:branch_start] + body + draw_algorithms_text[first_close + 1:]
 patched_sources[draw_algorithms_path] = draw_algorithms_text
 
 # Validate every anchor before writing any file, then commit each changed file once.
