@@ -20,5 +20,6 @@ The reaction cue is played after a successful reaction toggle. Voice-start plays
 Notification channel behavior remains non-destructive:
 - A non-empty saved sound URI is preserved.
 - An explicitly empty sound remains silent.
-- The Dot notification sound is assigned only when no sound preference is stored and the approved resource is installed.\n- The channel URI uses the stable resource-name form `android.resource://package/raw/dot_mech_notify`, not a generated numeric resource ID.
+- The Dot notification sound is assigned only when no sound preference is stored and the approved resource is installed.
+- The channel URI uses the stable resource-name form `android.resource://package/raw/dot_mech_notify`, not a generated numeric resource ID.
 - Existing Android channels are not version-bumped or forcibly reset; Android retains their user-controlled sound settings.
