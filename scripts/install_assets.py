@@ -28,6 +28,10 @@ ASSETS = {
     "pin_undo.xml": "dot_baseline_pin_undo_24.xml",
     "edit.xml": "dot_baseline_edit_24.xml",
     "delete.xml": "dot_baseline_delete_24.xml",
+    "gallery.xml": "dot_baseline_gallery_24.xml",
+    "mute.xml": "dot_baseline_mute_24.xml",
+    "folder.xml": "dot_baseline_folder_24.xml",
+    "settings.xml": "dot_baseline_settings_24.xml",
 }
 
 destination = TGX / "app/src/main/res/drawable"
