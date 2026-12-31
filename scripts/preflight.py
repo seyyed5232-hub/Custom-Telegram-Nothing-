@@ -206,7 +206,7 @@ if timeline_controller.is_file() and timeline_home_overlay.is_file():
         (home_theme_source, "DotTimelineHomeOverlay"),
         (native_row_copy if timeline_native_row.is_file() else "", "DotTimelineNativeMessageRow"),
     ):
-        check(not re.search(r"0x[0-9a-fA-F]{6,8}|Color\\.(BLACK|WHITE)", source_text),
+        check(not re.search(r"0x[0-9a-fA-F]{6,8}|Color\.(BLACK|WHITE)", source_text),
               f"{label} still contains fixed appearance colors")
 
 # Timeline message rows must use Telegram X's native TGMessage/MessageView renderer,
