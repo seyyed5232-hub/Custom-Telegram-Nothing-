@@ -338,12 +338,12 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationStyle.java",
         '      .setSmallIcon(R.mipmap.app_notification)\n      .setContentText(textContent)',
-        '      .setSmallIcon(R.drawable.dot_mark_monochrome)\n      .setContentText(textContent)'
+        '      .setSmallIcon(R.drawable.dot_notification_small)\n      .setContentText(textContent)'
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationStyle.java",
         '    b.setSmallIcon(R.mipmap.app_notification);\n    b.setWhen(timeMs);',
-        '    b.setSmallIcon(R.drawable.dot_mark_monochrome);\n    b.setWhen(timeMs);'
+        '    b.setSmallIcon(R.drawable.dot_notification_small);\n    b.setWhen(timeMs);'
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
