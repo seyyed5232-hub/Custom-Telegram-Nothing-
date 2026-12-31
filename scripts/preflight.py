@@ -622,6 +622,9 @@ check("for patch_index, (filename, old, new) in enumerate(patches, 1)" in patch_
       and "for filename, content in patched_sources.items()" in patch_source,
       "Scoped patches must validate all anchors in memory, accept exact already-applied replacements, then write TGX files")
 check("dot_mech_notify" in patch_source, "Dot notification sound routing patch missing")
+for resource_name in ("dot_mech_reaction", "dot_mech_voice_start", "dot_mech_voice_stop"):
+    check(resource_name in patch_source, f"Dot interaction sound routing patch missing: {resource_name}")
+check("playDotUiSound" in patch_source, "Shared Dot in-app sound playback entry point missing")
 match = re.search(r"patches = \[(.*?)\n\]\n\npatched_sources = \{\}\nfor patch_index, \(filename, old, new\) in enumerate\(patches, 1\):", patch_source, re.S)
 check(match is not None, "Could not locate patch table in scripts/apply_patches.py")
 patches = []
@@ -794,11 +797,14 @@ check(sound_installer.is_file(), "Approved WAV installer script missing")
 check("tools:keep" in sound_installer.read_text(encoding="utf-8") if sound_installer.is_file() else False,
       "Dynamic Dot WAV resources are not protected from resource shrinking")
 sound_installer_source = sound_installer.read_text(encoding="utf-8") if sound_installer.is_file() else ""
-for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav"):
+for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav",
+                   "dot-mech-reaction.wav", "dot-mech-voice-start.wav", "dot-mech-voice-stop.wav"):
     check(sound_name in sound_installer_source, f"Sound installer mapping missing: {sound_name}")
-for resource_name in ("dot_mech_send", "dot_mech_receive", "dot_mech_notify"):
+for resource_name in ("dot_mech_send", "dot_mech_receive", "dot_mech_notify",
+                      "dot_mech_reaction", "dot_mech_voice_start", "dot_mech_voice_stop"):
     check(resource_name in patch_source, f"Sound routing patch missing: {resource_name}")
-for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav"):
+for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav",
+                   "dot-mech-reaction.wav", "dot-mech-voice-start.wav", "dot-mech-voice-stop.wav"):
     if not (ROOT / "assets/sounds" / sound_name).is_file():
         warnings.append(f"Approved temporary sound asset is not in repo yet: {sound_name}")
 
