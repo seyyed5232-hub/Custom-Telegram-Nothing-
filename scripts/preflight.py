@@ -650,7 +650,9 @@ check(asset_match is not None, "Could not locate ASSETS mapping in scripts/insta
 if asset_match:
     try:
         assets = ast.literal_eval("{" + asset_match.group(1) + "}")
-        check(len(assets) >= 14, f"Unexpected icon asset count: {len(assets)}")
+        check(len(assets) >= 15, f"Unexpected icon asset count: {len(assets)}")
+        check("dot_mark_monochrome.xml" in assets,
+              "Nova monochrome mark is not installed as a shared notification/adaptive icon resource")
         check(len(set(assets.values())) == len(assets), "Duplicate drawable target names")
         for source_name in assets:
             check((ROOT / "assets/icons" / source_name).is_file(),
@@ -780,6 +782,31 @@ try:
               f"Nova launcher source must remain 1536x1536, got {width}x{height}")
 except OSError as exc:
     check(False, f"Nova launcher source missing: {exc}")
+else:
+    nova_blob_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    check(nova_blob_sha == "1403c3bba54f19e3d04ebdb49258646612d57016",
+          "Nova reference image changed; preserve the original 1536x1536 source byte-for-byte")
+
+
+# Validate the shared monochrome Nova mark used by notifications and themed launcher icons.
+mono_mark = ROOT / "assets/icons/dot_mark_monochrome.xml"
+try:
+    mono_root = ET.parse(mono_mark).getroot()
+    check(mono_root.tag == "vector", "Nova monochrome mark must be an Android vector")
+    mono_paths = mono_root.findall("path")
+    check(len(mono_paths) == 2, "Nova monochrome mark must contain a compact two-part glyph")
+    check(all(p.get("{http://schemas.android.com/apk/res/android}fillColor") == "#FFFFFFFF"
+              for p in mono_paths),
+          "Nova monochrome mark must use solid white paths for Android system surfaces")
+    check(not any(p.get("{http://schemas.android.com/apk/res/android}strokeColor") for p in mono_paths),
+          "Nova monochrome mark must remain a simple filled silhouette")
+except (ET.ParseError, OSError) as exc:
+    errors.append(f"Nova monochrome mark is invalid: {exc}")
+
+check('dot_mark_monochrome' in build and '/<monochrome/d' not in build,
+      "Adaptive launcher must retain Android themed-icon support using the Dot monochrome mark")
+check('dot_mark_monochrome' in patch_source,
+      "Notification small-icon routing must use the Dot monochrome mark")
 
 # Verify the fixed keystore certificate before a build can be approved.
 pin = re.search(r'PINNED_CERT_SHA256="([A-Fa-f0-9]{64})"', build)
