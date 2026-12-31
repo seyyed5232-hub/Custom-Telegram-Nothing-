@@ -33,7 +33,7 @@ bubbleIn_fillingPositive, bubbleOut_fillingPositive, bubbleIn_fillingPositive_ov
 unreadText: #FAFAF8
 placeholder, headerPlaceholder: #17171710
 inlineOutline, messageSwipeBackground: #D9D9D5
-bubbleOut_inlineOutline, bubbleOut_fillingPositive_overlay: #17171720
+bubbleOut_inlineOutline: #17171720
 bubbleOut_messageAuthor, bubbleOut_inlineText, bubbleOut_inlineIcon, bubbleOut_file: #353535
 bubbleOut_chatVerticalLine, bubbleOut_chatCorrectFilling, bubbleOut_chatCorrectChosenFilling: #353535
 bubbleOut_chatCorrectFillingContent, bubbleOut_chatCorrectChosenFillingContent: #FAFAF8
