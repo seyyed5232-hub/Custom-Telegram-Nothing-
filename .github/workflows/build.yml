@@ -99,7 +99,7 @@ jobs:
           done
 
           find app/src -iname 'app_launcher*.xml' | while read -r f; do
-            sed -i '/<monochrome/d' "$f"
+            sed -i 's#<monochrome android:drawable="@drawable/app_adaptive_fg_monochrome" />#<monochrome android:drawable="@drawable/dot_mark_monochrome" />#' "$f"
             echo "Removed monochrome line from $f"
           done
 
