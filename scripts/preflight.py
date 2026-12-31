@@ -1182,8 +1182,8 @@ if not errors and patches:
                 check(file.is_file() and token in file.read_text(encoding="utf-8"),
                       f"Patched scratch clone missing expected result: {rel} :: {token}")
             notification_style = (test_tgx / "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationStyle.java").read_text(encoding="utf-8")
-            check(notification_style.count("setSmallIcon(R.drawable.dot_mark_monochrome)") == 2,
-                  "Both notification small-icon call sites must use the Dot monochrome mark")
+            check(notification_style.count("setSmallIcon(R.drawable.dot_notification_small)") == 2,
+                  "Both notification small-icon call sites must use the dedicated 24dp Dot mark")
 
             main_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/ui/MainController.java").read_text(encoding="utf-8")
             check(main_controller.count("private DotTimelineHomeOverlay dotTimelineHomeOverlay;") == 1,
@@ -1228,7 +1228,9 @@ if not errors and patches:
             check((drawable_dir / "deproko_baseline_check_double_24.xml").is_file(),
                   "Dot read receipt drawable was not installed into isolated clone")
             check((drawable_dir / "dot_mark_monochrome.xml").is_file(),
-                  "Nova monochrome notification/adaptive icon was not installed into isolated clone")
+                  "Nova adaptive monochrome icon was not installed into isolated clone")
+            check((drawable_dir / "dot_notification_small.xml").is_file(),
+                  "Dedicated 24dp notification icon was not installed into isolated clone")
             for icon_name in ("reply", "forward", "pin", "pin_undo", "edit", "delete", "gallery", "mute", "folder", "settings"):
                 check((drawable_dir / f"dot_baseline_{icon_name}_24.xml").is_file(),
                       f"Dot message action drawable was not installed: {icon_name}")
