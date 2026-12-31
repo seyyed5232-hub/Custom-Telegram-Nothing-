@@ -1,5 +1,7 @@
 package org.thunderdog.challegram.component.timeline;
 
+import org.drinkless.tdlib.TdApi;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -50,6 +52,10 @@ public final class DotTimelineSnapshot {
     public final boolean groupSummary;
     /** Priority section: 0 personal, 1 group, 2 channel. */
     public final int priority;
+    /** All Telegram media-album members, newest first; singleton for ordinary messages. */
+    public final List<Object> albumMessages;
+    /** Oldest member id is used for chronological placement; messageId remains newest for read actions. */
+    public final long sortMessageId;
 
     public Entry(long chatId, long messageId, int date, Object message) {
       this(chatId, messageId, date, message, false);
@@ -67,12 +73,27 @@ public final class DotTimelineSnapshot {
       if (priority < 0 || priority > 2) {
         throw new IllegalArgumentException("Invalid Timeline priority");
       }
+      this(chatId, messageId, date, message, groupSummary, priority,
+          Collections.<Object>singletonList(message), messageId);
+    }
+
+    public Entry(long chatId, long messageId, int date, Object message,
+                 boolean groupSummary, int priority, List<Object> albumMessages,
+                 long sortMessageId) {
+      if (chatId == 0L || messageId <= 0L) {
+        throw new IllegalArgumentException("Invalid Timeline entry");
+      }
+      if (priority < 0 || priority > 2) {
+        throw new IllegalArgumentException("Invalid Timeline priority");
+      }
       this.chatId = chatId;
       this.messageId = messageId;
       this.date = date;
       this.message = message;
       this.groupSummary = groupSummary;
       this.priority = priority;
+      this.albumMessages = Collections.unmodifiableList(new ArrayList<>(albumMessages));
+      this.sortMessageId = sortMessageId;
     }
 
     public Key key() {
@@ -88,7 +109,7 @@ public final class DotTimelineSnapshot {
     if (left.priority == 2) {
       int byDate = Integer.compare(left.date, right.date);
       if (byDate != 0) return byDate;
-      int byMessageId = Long.compare(left.messageId, right.messageId);
+      int byMessageId = Long.compare(left.sortMessageId, right.sortMessageId);
       if (byMessageId != 0) return byMessageId;
       return Long.compare(left.chatId, right.chatId);
     }
@@ -117,12 +138,40 @@ public final class DotTimelineSnapshot {
     Set<Key> hidden = dismissed == null ? Collections.<Key>emptySet() : dismissed;
     ArrayList<Entry> ordered = new ArrayList<>(source.size());
     HashSet<Key> seen = new HashSet<>();
+    java.util.Map<String, ArrayList<Entry>> albums = new java.util.LinkedHashMap<>();
     for (Entry entry : source) {
       if (entry == null) continue;
       Key key = entry.key();
-      if (!hidden.contains(key) && seen.add(key)) {
-        ordered.add(entry);
+      if (!seen.add(key)) continue;
+      long albumId = mediaAlbumId(entry.message);
+      if (albumId == 0L) {
+        if (!hidden.contains(key)) ordered.add(entry);
+      } else {
+        String albumKey = entry.chatId + ":" + albumId;
+        ArrayList<Entry> members = albums.get(albumKey);
+        if (members == null) {
+          members = new ArrayList<>();
+          albums.put(albumKey, members);
+        }
+        members.add(entry);
       }
+    }
+    for (ArrayList<Entry> members : albums.values()) {
+      boolean albumDismissed = false;
+      for (Entry member : members) {
+        if (hidden.contains(member.key())) {
+          albumDismissed = true;
+          break;
+        }
+      }
+      if (albumDismissed || members.isEmpty()) continue;
+      Collections.sort(members, (a, b) -> Long.compare(b.messageId, a.messageId));
+      Entry newest = members.get(0);
+      long oldestId = members.get(members.size() - 1).messageId;
+      ArrayList<Object> albumMessages = new ArrayList<>(members.size());
+      for (Entry member : members) albumMessages.add(member.message);
+      ordered.add(new Entry(newest.chatId, newest.messageId, newest.date, newest.message,
+          newest.groupSummary, newest.priority, albumMessages, oldestId));
     }
     // Keep every unread channel post, but collapse each group to its latest
     // non-dismissed unread message.
@@ -143,6 +192,10 @@ public final class DotTimelineSnapshot {
     Collections.sort(visible, TIMELINE_ORDER);
     ordered = visible;
     return new DotTimelineSnapshot(ordered);
+  }
+
+  private static long mediaAlbumId(Object message) {
+    return message instanceof TdApi.Message ? ((TdApi.Message) message).mediaAlbumId : 0L;
   }
 
   public List<Entry> entries() {
