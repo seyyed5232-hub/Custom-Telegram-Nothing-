@@ -975,7 +975,10 @@ if not errors and patches:
             check((drawable_dir / "deproko_baseline_check_double_24.xml").is_file(),
                   "Dot read receipt drawable was not installed into isolated clone")
     except (OSError, subprocess.CalledProcessError) as exc:
-        errors.append(f"Isolated patch execution failed: {exc}")
+        detail = f"Isolated patch execution failed: {exc}"
+        if isinstance(exc, subprocess.CalledProcessError):
+            detail += f"; command={exc.cmd!r}; stdout={exc.stdout!r}; stderr={exc.stderr!r}"
+        errors.append(detail)
 
 # Parse every inline Python heredoc in build.yml before any future workflow run.
 inline_scripts = re.findall(
