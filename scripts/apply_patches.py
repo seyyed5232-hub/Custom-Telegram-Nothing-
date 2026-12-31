@@ -465,6 +465,11 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
+        "      final int separatorLeft = Screen.dp(72f);\n",
+        "      // Dot has no per-row divider inset.\n"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
         "          boolean needSeparator = true;\n",
         "          // Dot intentionally omits per-row separators.\n"
 
