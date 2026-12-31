@@ -25,6 +25,7 @@ import org.thunderdog.challegram.navigation.ViewController;
 import org.thunderdog.challegram.theme.ColorId;
 import org.thunderdog.challegram.theme.Theme;
 import org.thunderdog.challegram.core.Lang;
+import org.thunderdog.challegram.util.DotJalaliDate;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.widget.AvatarView;
 import org.thunderdog.challegram.tool.UI;
@@ -43,6 +44,8 @@ import tgx.td.MessageId;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Calendar;
+import java.util.TimeZone;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -922,9 +925,29 @@ fields remove  private LinearLayout rootView;
       DotTimelineSnapshot.Entry previous = position > 0 ? entries.get(position - 1) : null;
       holder.row.setSectionDividerBefore(previous != null
           && previous.groupSummary && !entry.groupSummary);
+      boolean newLocalDay = previous == null || !isSameLocalDay(previous.date, entry.date);
+      holder.row.setDateHeader(newLocalDay
+          ? DotJalaliDate.format(entry.date, formatTimelineFallbackDate(entry.date)) : null);
       holder.itemView.setTranslationX(0f);
       holder.itemView.setAlpha(1f);
     }
+  }
+
+  private static boolean isSameLocalDay(int firstUnixSeconds, int secondUnixSeconds) {
+    Calendar first = Calendar.getInstance(TimeZone.getDefault());
+    Calendar second = Calendar.getInstance(TimeZone.getDefault());
+    first.setTimeInMillis(firstUnixSeconds * 1000L);
+    second.setTimeInMillis(secondUnixSeconds * 1000L);
+    return first.get(Calendar.ERA) == second.get(Calendar.ERA)
+        && first.get(Calendar.YEAR) == second.get(Calendar.YEAR)
+        && first.get(Calendar.DAY_OF_YEAR) == second.get(Calendar.DAY_OF_YEAR);
+  }
+
+  private static String formatTimelineFallbackDate(int unixSeconds) {
+    java.text.SimpleDateFormat formatter = new java.text.SimpleDateFormat("d MMM yyyy",
+        java.util.Locale.US);
+    formatter.setTimeZone(TimeZone.getDefault());
+    return formatter.format(new Date(unixSeconds * 1000L));
   }
 
   private static final class TimelineHolder extends RecyclerView.ViewHolder {
