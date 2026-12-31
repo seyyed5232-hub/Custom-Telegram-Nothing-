@@ -807,6 +807,8 @@ check("TemporaryDirectory" not in sound_installer_source,
       "Sound installer must not synthesize temporary replacement audio")
 check("native Telegram X fallback remains active" in sound_installer_source,
       "Missing approved WAV files must preserve native Telegram X fallback")
+check("CORE_SOUND_FAMILY" in sound_installer_source and "core_family_ready" in sound_installer_source,
+      "Send/receive/notify WAV installation must remain all-or-none until the approved trio exists")
 for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav",
                    "dot-mech-reaction.wav", "dot-mech-voice-start.wav", "dot-mech-voice-stop.wav"):
     check(sound_name in sound_installer_source, f"Sound installer mapping missing: {sound_name}")
