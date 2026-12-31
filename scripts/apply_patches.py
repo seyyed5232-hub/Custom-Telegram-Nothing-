@@ -473,6 +473,41 @@ patches.extend([
         "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
         "          if (needSeparator) {\n            int separatorTop = view.getBottom() + offsetTop;\n            if (Lang.rtl()) {\n              c.drawRect(0, separatorTop, right - separatorLeft, separatorTop + separatorHeight, Paints.fillingPaint(separatorColor));\n            } else {\n              c.drawRect(separatorLeft, separatorTop, right, separatorTop + separatorHeight, Paints.fillingPaint(separatorColor));\n            }\n          }",
         "          // Dot uses spacing and contrast instead of per-row divider lines."
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
+        "  public static final int DEFAULT_DARK_THEME = ThemeId.NIGHT_BLUE;\n  public static final int DEFAULT_LIGHT_THEME = ThemeId.CLASSIC;",
+        "  public static final int DEFAULT_DARK_THEME = ThemeId.DOT_DARK;\n  public static final int DEFAULT_LIGHT_THEME = ThemeId.DOT_LIGHT;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
+        "      case ThemeId.WHITE_BLACK:\n        return R.string.ThemeWhiteBlack;",
+        "      case ThemeId.WHITE_BLACK:\n        return R.string.ThemeWhiteBlack;\n      case ThemeId.DOT_DARK:\n        return R.string.ThemeDotDark;\n      case ThemeId.DOT_LIGHT:\n        return R.string.ThemeDotLight;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
+        "      ThemeId.BLACK_WHITE,\n      ThemeId.WHITE_BLACK,\n    } : new int[] {",
+        "      ThemeId.BLACK_WHITE,\n      ThemeId.WHITE_BLACK,\n      ThemeId.DOT_DARK,\n      ThemeId.DOT_LIGHT,\n    } : new int[] {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
+        "      ThemeId.NIGHT_BLUE,\n      ThemeId.NIGHT_BLACK\n    };",
+        "      ThemeId.NIGHT_BLUE,\n      ThemeId.NIGHT_BLACK,\n      ThemeId.DOT_DARK,\n      ThemeId.DOT_LIGHT\n    };"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/theme/ThemeSet.java",
+        "import org.thunderdog.challegram.theme.builtin.ThemeDefault;",
+        "import org.thunderdog.challegram.theme.builtin.ThemeDefault;\nimport org.thunderdog.challegram.theme.builtin.ThemeDotDark;\nimport org.thunderdog.challegram.theme.builtin.ThemeDotLight;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/theme/ThemeSet.java",
+        "      case ThemeId.BLACK_WHITE:\n        return new ThemeBlackWhite();",
+        "      case ThemeId.BLACK_WHITE:\n        return new ThemeBlackWhite();\n      case ThemeId.DOT_DARK:\n        return new ThemeDotDark();\n      case ThemeId.DOT_LIGHT:\n        return new ThemeDotLight();"
+    ),
+    (
+        "app/src/main/res/values/strings.xml",
+        "</resources>",
+        "  <string name=\"ThemeDotDark\">Dot Dark</string>\n  <string name=\"ThemeDotLight\">Dot Light</string>\n</resources>"
     )
 ])
 
