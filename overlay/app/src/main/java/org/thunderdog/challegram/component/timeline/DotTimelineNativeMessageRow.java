@@ -41,6 +41,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
 
   private final Tdlib tdlib;
   private final ViewController<?> themeProvider;
+  private boolean themeListenersRegistered;
   private final LinearLayout content;
   private final View sectionDivider;
   private final TextView groupTitle;
@@ -63,7 +64,6 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     this.tdlib = tdlib;
     this.themeProvider = themeProvider;
     setBackgroundColor(Theme.getColor(ColorId.background));
-    themeProvider.addThemeBackgroundColorListener(this, ColorId.background);
     setClipChildren(false);
     setClipToPadding(false);
 
@@ -80,7 +80,6 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
 
     sectionDivider = new View(context);
     sectionDivider.setBackgroundColor(Theme.getColor(ColorId.separator));
-    themeProvider.addThemeBackgroundColorListener(sectionDivider, ColorId.separator);
     LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, 1);
     dividerParams.bottomMargin = dp(6);
@@ -89,7 +88,6 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
 
     groupTitle = new TextView(context);
     groupTitle.setTextColor(Theme.getColor(ColorId.textLight));
-    themeProvider.addThemeTextColorListener(groupTitle, ColorId.textLight);
     groupTitle.setTextSize(12f);
     groupTitle.setGravity(Gravity.CENTER_VERTICAL);
     groupTitle.setPadding(dp(16), dp(7), dp(16), dp(3));
@@ -109,6 +107,35 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
 
     setLayoutParams(new ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+  }
+
+  @Override
+  protected void onAttachedToWindow() {
+    super.onAttachedToWindow();
+    applyThemeColors();
+    if (!themeListenersRegistered) {
+      themeProvider.addThemeBackgroundColorListener(this, ColorId.background);
+      themeProvider.addThemeBackgroundColorListener(sectionDivider, ColorId.separator);
+      themeProvider.addThemeTextColorListener(groupTitle, ColorId.textLight);
+      themeListenersRegistered = true;
+    }
+  }
+
+  @Override
+  protected void onDetachedFromWindow() {
+    if (themeListenersRegistered) {
+      themeProvider.removeThemeListenerByTarget(this);
+      themeProvider.removeThemeListenerByTarget(sectionDivider);
+      themeProvider.removeThemeListenerByTarget(groupTitle);
+      themeListenersRegistered = false;
+    }
+    super.onDetachedFromWindow();
+  }
+
+  private void applyThemeColors() {
+    setBackgroundColor(Theme.getColor(ColorId.background));
+    sectionDivider.setBackgroundColor(Theme.getColor(ColorId.separator));
+    groupTitle.setTextColor(Theme.getColor(ColorId.textLight));
   }
 
   public void bind(@NonNull DotTimelineSnapshot.Entry entry, @NonNull TdApi.Chat chat,
