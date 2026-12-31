@@ -19,10 +19,23 @@ source_dir = ROOT / "assets/sounds"
 destination = TGX / "app/src/main/res/raw"
 destination.mkdir(parents=True, exist_ok=True)
 
+# Send, receive, and notification cues form one approved base family. Do not
+# partially replace Telegram X's native set while any member is still missing.
+CORE_SOUND_FAMILY = (
+    "dot-mech-send.wav",
+    "dot-mech-receive.wav",
+    "dot-mech-notify.wav",
+)
+core_family_ready = all((source_dir / name).is_file() for name in CORE_SOUND_FAMILY)
+
 installed = []
 missing = []
 for source_name, target_name in ASSETS.items():
     source = source_dir / source_name
+    if source_name in CORE_SOUND_FAMILY and not core_family_ready:
+        if not source.is_file():
+            missing.append(source_name)
+        continue
     if not source.is_file():
         missing.append(source_name)
         continue
@@ -45,6 +58,11 @@ if installed:
         encoding="utf-8",
     )
 
+if not core_family_ready:
+    print(
+        "WARNING: The approved send/receive/notify family is incomplete; all three native "
+        "Telegram X fallbacks remain active."
+    )
 if missing:
     print(
         "WARNING: Approved WAV sources are missing; native Telegram X fallback remains active: "
