@@ -604,7 +604,12 @@ public final class DotTimelineController extends ViewController<Void> {
     if (newMessagesIndicator == null || newMessagesIndicatorContainer == null
         || scrollToTopButton == null) return;
     if (pendingNewMessageCount <= 0 || isAtTimelineBottom()) {
-      if (isAtTimelineBottom()) pendingNewMessageCount = 0;
+      if (isAtTimelineBottom()) {
+        pendingNewMessageCount = 0;
+        pendingPersonalMessage = false;
+        pendingAvatarChats.clear();
+        if (personalMessageDot != null) personalMessageDot.setVisibility(View.GONE);
+      }
       collapseNewMessagesControl();
       return;
     }
@@ -617,6 +622,7 @@ public final class DotTimelineController extends ViewController<Void> {
     if (newMessagesIndicatorContainer == null || scrollToTopButton == null) return;
     LinearLayout control = (LinearLayout) newMessagesIndicatorContainer;
     if (newMessagesAvatar.getVisibility() == View.VISIBLE) return;
+    android.transition.TransitionManager.beginDelayedTransition(control, new android.transition.ChangeBounds().setDuration(220L));
     newMessagesAvatar.setVisibility(View.VISIBLE);
     newMessagesIndicator.setVisibility(View.VISIBLE);
     newMessagesAvatar.setAlpha(0f);
