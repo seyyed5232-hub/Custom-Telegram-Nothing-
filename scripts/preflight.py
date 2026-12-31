@@ -254,6 +254,8 @@ if timeline_controller.is_file() and timeline_home_overlay.is_file():
 if timeline_controller.is_file() and timeline_native_row.is_file():
     controller_source = timeline_controller.read_text(encoding="utf-8")
     native_row_source = timeline_native_row.read_text(encoding="utf-8")
+    check('newMessagesIndicator.setText("[" + pendingNewMessageCount + "] new message"' in controller_source,
+          "DotLine floating new-message count must use bracket typography")
     for token in (
         "new DotTimelineNativeMessageRow(",
         "holder.row.bind(entry, chat, message, availableWidth",
