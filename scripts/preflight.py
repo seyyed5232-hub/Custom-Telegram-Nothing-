@@ -229,16 +229,10 @@ if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline
                 check(expected in result.stdout, f"{test_class} scenarios did not all pass")
     except (OSError, subprocess.CalledProcessError) as exc:
         errors.append(f"Dot Timeline core test failed: {exc}; stdout={getattr(exc, 'stdout', '')}; stderr={getattr(exc, 'stderr', '')}")
-push_match = re.search(r"(?ms)^  push:\s*\n(.*?)(?=^  [A-Za-z_][A-Za-z0-9_-]*:\s*$|\Z)", build)
-push_block = push_match.group(1) if push_match else ""
-check("if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[telegram-dot-build]'))" in build
+check("if: github.event_name == 'workflow_dispatch'" in build
       and re.search(r"(?m)^  workflow_dispatch:\s*$", build) is not None
-      and push_match is not None
-      and "feat/telegram-dot-rebrand" in push_block
-      and "paths:" in push_block
-      and ".github/workflows/build.yml" in push_block
-      and not re.search(r"(?m)^  (pull_request|schedule):\s*$", build),
-      "APK build must require manual dispatch or the explicit approved marker on the restricted feature-branch workflow path")
+      and not re.search(r"(?m)^  (push|pull_request|schedule):\s*$", build),
+      "APK build workflow must be manual-only; repository pushes must never start a build")
 check("Run Timeline source and core preflight before build" in build
       and "python3 -m py_compile scripts/apply_patches.py scripts/preflight.py" in build
       and "Scoped patch engine syntax verified" in build
