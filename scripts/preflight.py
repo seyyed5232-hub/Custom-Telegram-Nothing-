@@ -1045,7 +1045,7 @@ if not errors and patches:
                   "Dot read receipt drawable was not installed into isolated clone")
             check((drawable_dir / "dot_mark_monochrome.xml").is_file(),
                   "Nova monochrome notification/adaptive icon was not installed into isolated clone")
-            for icon_name in ("reply", "forward", "pin", "pin_undo", "edit", "delete"):
+            for icon_name in ("reply", "forward", "pin", "pin_undo", "edit", "delete", "gallery", "mute", "folder", "settings"):
                 check((drawable_dir / f"dot_baseline_{icon_name}_24.xml").is_file(),
                       f"Dot message action drawable was not installed: {icon_name}")
     except (OSError, subprocess.CalledProcessError) as exc:
