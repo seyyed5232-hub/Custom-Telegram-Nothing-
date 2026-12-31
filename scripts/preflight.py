@@ -67,6 +67,63 @@ if push_match:
 check(not re.search(r"(?m)^  (pull_request|schedule):\s*$", build),
       "Build workflow contains an unintended automatic trigger")
 
+# Dot's two independent appearance profiles must be valid TGX theme inputs and
+# must be copied into the pinned Android source tree by the build workflow.
+dot_theme_dir = ROOT / "overlay/app/src/main/other/themes"
+dot_dark_theme = dot_theme_dir / "Dot Dark.tgx-theme"
+dot_light_theme = dot_theme_dir / "Dot Light.tgx-theme"
+check(dot_dark_theme.is_file(), "Dot Dark theme profile is missing")
+check(dot_light_theme.is_file(), "Dot Light theme profile is missing")
+check("Dot Dark.tgx-theme" in build and "Dot Light.tgx-theme" in build
+      and "overlay/app/src/main/other/themes/*.tgx-theme" in build,
+      "Build workflow must install both Dot theme profiles into Telegram X")
+theme_schema = TGX / "app/src/main/other/themes/colors-and-properties.xml"
+if theme_schema.is_file():
+    try:
+        theme_root = ET.parse(theme_schema).getroot()
+        valid_theme_colors = {
+            item.attrib["name"]
+            for item in theme_root.findall(".//colors/item")
+            if "name" in item.attrib
+        }
+    except ET.ParseError as exc:
+        valid_theme_colors = set()
+        check(False, f"Telegram X theme color schema is invalid: {exc}")
+else:
+    valid_theme_colors = set()
+    check(False, "Pinned Telegram X theme color schema is missing")
+for theme_path, expected_id, expected_parent, should_be_dark in (
+    (dot_dark_theme, 12, 2, True),
+    (dot_light_theme, 13, 11, False),
+):
+    if not theme_path.is_file():
+        continue
+    theme_text = theme_path.read_text(encoding="utf-8")
+    check(bool(re.search(rf"(?m)^id:\s*{expected_id}\s*$", theme_text)),
+          f"{theme_path.name}: expected unique theme id {expected_id}")
+    check(bool(re.search(rf"(?m)^parentTheme:\s*{expected_parent}\s*$", theme_text)),
+          f"{theme_path.name}: expected parent theme {expected_parent}")
+    dark_property = bool(re.search(r"(?m)^dark(?:,|:)\s*1", theme_text))
+    check(dark_property == should_be_dark,
+          f"{theme_path.name}: dark/light mode metadata is incorrect")
+    check("#E7FF50" not in theme_text.upper(),
+          f"{theme_path.name}: prohibited lime accent was reintroduced")
+    color_section = theme_text.split("#", 1)[-1]
+    seen_theme_keys = set()
+    for line in color_section.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or ":" not in line:
+            continue
+        key_group = line.split(":", 1)[0]
+        for key in (part.strip() for part in key_group.split(",")):
+            if not key:
+                continue
+            check(key not in seen_theme_keys,
+                  f"{theme_path.name}: duplicate theme color key {key}")
+            seen_theme_keys.add(key)
+            check(key in valid_theme_colors,
+                  f"{theme_path.name}: unknown Telegram X theme color {key}")
+
 # Compile and execute isolated Timeline core tests. These are Java unit-level
 # checks only; they do not compile Telegram X or produce an APK.
 timeline_dir = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/component/timeline"
@@ -117,9 +174,10 @@ if timeline_native_row.is_file():
           "Group section label must be English")
     check('setContentDescription("Open message; hold to preview");' in native_row_copy,
           "Timeline message accessibility text must be English")
-    check("sectionDivider.setBackgroundColor(0xff1a1a1a);" in native_row_copy
+    check("sectionDivider.setBackgroundColor(Theme.getColor(ColorId.separator));" in native_row_copy
+          and "themeProvider.addThemeBackgroundColorListener(sectionDivider, ColorId.separator);" in native_row_copy
           and "ViewGroup.LayoutParams.MATCH_PARENT, 1);" in native_row_copy,
-          "Timeline section divider must remain a one-pixel, low-contrast hairline")
+          "Timeline section divider must remain a one-pixel, theme-aware hairline")
 
 # Timeline message rows must use Telegram X's native TGMessage/MessageView renderer,
 # while the Timeline host remains outside chat open/read tracking.
