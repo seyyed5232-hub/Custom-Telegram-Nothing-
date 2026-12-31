@@ -340,6 +340,56 @@ patches = [
         '    b.setSmallIcon(R.mipmap.app_notification);\n    b.setWhen(timeMs);',
         '    b.setSmallIcon(R.drawable.dot_mark_monochrome);\n    b.setWhen(timeMs);'
     ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
+        "icons.append(R.drawable.baseline_reply_24);",
+        "icons.append(R.drawable.dot_baseline_reply_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
+        "icons.append(R.drawable.baseline_forward_24);",
+        "icons.append(R.drawable.dot_baseline_forward_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
+        "icons.append(R.drawable.deproko_baseline_pin_24);",
+        "icons.append(R.drawable.dot_baseline_pin_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
+        "icons.append(R.drawable.deproko_baseline_pin_undo_24);",
+        "icons.append(R.drawable.dot_baseline_pin_undo_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
+        "icons.append(R.drawable.baseline_edit_24);",
+        "icons.append(R.drawable.dot_baseline_edit_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
+        "icons.append(R.drawable.baseline_delete_24);",
+        "icons.append(R.drawable.dot_baseline_delete_24);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java",
+        "R.drawable.baseline_reply_24",
+        "R.drawable.dot_baseline_reply_24"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java",
+        "R.drawable.baseline_edit_24",
+        "R.drawable.dot_baseline_edit_24"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java",
+        "R.drawable.baseline_delete_24",
+        "R.drawable.dot_baseline_delete_24"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java",
+        "R.drawable.baseline_forward_24",
+        "R.drawable.dot_baseline_forward_24"
+    ),
 ]
 
 patched_sources = {}
