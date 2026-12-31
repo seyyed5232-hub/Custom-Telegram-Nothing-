@@ -632,6 +632,8 @@ check("for patch_index, (filename, old, new) in enumerate(patches, 1)" in patch_
       and "for filename, content in patched_sources.items()" in patch_source,
       "Scoped patches must validate all anchors in memory, accept exact already-applied replacements, then write TGX files")
 check("dot_mech_notify" in patch_source, "Dot notification sound routing patch missing")
+check("/raw/dot_mech_notify" in patch_source,
+      "Dot notification sound must use a stable resource-name URI, not a numeric resource ID")
 for resource_name in ("dot_mech_reaction", "dot_mech_voice_start", "dot_mech_voice_stop"):
     check(resource_name in patch_source, f"Dot interaction sound routing patch missing: {resource_name}")
 check("playDotUiSound" in patch_source, "Shared Dot in-app sound playback entry point missing")
