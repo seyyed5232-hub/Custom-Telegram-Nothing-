@@ -123,7 +123,7 @@ for theme_path, expected_id, expected_parent, should_be_dark in (
     check("#E7FF50" not in theme_text.upper(),
           f"{theme_path.name}: prohibited lime accent was reintroduced")
     color_section = theme_text.split("#", 1)[-1]
-    for color_match in re.finditer(r":\\s*#([0-9A-Fa-f]{6})(?:\\s|$)", color_section):
+    for color_match in re.finditer(r":\s*#([0-9A-Fa-f]{6})(?:\s|$)", color_section):
         rgb = tuple(int(color_match.group(1)[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
         hue, saturation, brightness = colorsys.rgb_to_hsv(*rgb)
         check(not (0.18 <= hue <= 0.43 and saturation >= 0.50 and brightness >= 0.65),
