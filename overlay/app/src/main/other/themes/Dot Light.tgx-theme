@@ -9,7 +9,7 @@ wallpaperUsageId: 1
 attachContact: #E37475
 attachFile, fileYellow: #F1AE53
 attachInlineBot: #7A87C9
-attachLocation, fileGreen: #69BA6D
+attachLocation, fileGreen, badgeMuted, confettiGreen, ledGreen, photoHighlightTint4: #929292
 attachPhoto: #68B6F3
 attachText, avatar_content, badgeMutedText, bubble_buttonText, bubble_buttonText_noWallpaper, bubble_dateText, bubble_dateText_noWallpaper, bubble_mediaOverlayText, bubble_mediaReplyText, bubble_mediaReplyText_noWallpaper, bubble_mediaTimeText, bubble_mediaTimeText_noWallpaper, bubble_messageCheckOutline, bubble_overlayText, bubble_overlayText_noWallpaper, bubble_unreadText, bubble_unreadText_noWallpaper, bubbleOut_chatNegativeFillingContent, bubbleOut_chatNeutralFillingContent, checkContent, circleButtonChat, circleButtonNegativeIcon, circleButtonNewChannelIcon, circleButtonNewChatIcon, circleButtonNewGroupIcon, circleButtonNewSecretIcon, circleButtonPositiveIcon, circleButtonRegularIcon, circleButtonThemeIcon, controlContent, headerButton, headerTabActive, headerTabActiveText, inlineContentActive, messageCorrectChosenFillingContent, messageCorrectFillingContent, messageNegativeLineContent, messageNeutralFillingContent, messageSwipeContent, passcodeIcon, passcodeText, promoContent, snackbarUpdateAction, snackbarUpdateText, statusBarContent, statusBarLegacyContent, togglerNegativeContent, togglerPositiveContent, tooltip_text, videoSliderActive, white, bubbleOut_fileContent, fileContent: #FFF
 badgeFailedText, badgeFailed, fileRed, textNegative: #D9212B
@@ -18,11 +18,12 @@ bubbleIn_background: #FFFFFF
 chatBackground, background: #F1F1EF
 circleButtonOverlay, overlayFilling, bubbleOut_background, circleButtonRegular, fillingPressed, seekEmpty: #E7E7E4
 headerIcon, bubbleOut_chatCorrectChosenFilling, bubbleOut_chatCorrectFilling, bubbleOut_chatVerticalLine, bubbleOut_inlineIcon, bubbleOut_file, bubbleOut_inlineText, bubbleOut_messageAuthor, bubbleOut_waveformActive, waveformActive, circleButtonChatIcon, circleButtonOverlayIcon, icon, iv_icon, headerButtonIcon: #353535
-headerText, avatarReplies, avatarReplies_big, avatarSavedMessages, avatarSavedMessages_big, badge, bubbleIn_text, bubbleOut_text, iv_pageTitle, iv_text, iv_textMarked, text, bubbleIn_progress, chatSendButton, progress, messageCorrectChosenFilling, messageCorrectFilling, messageVerticalLine, bubbleOut_fillingPositive, bubbleOut_fillingPositive_overlay, bubbleIn_fillingPositive, bubbleIn_fillingPositive_overlay, chatListAction, chatListVerify, sliderActive, checkActive, circleButtonActive, circleButtonTheme, snackbarUpdate, controlActive, themeBlue, themeClassic, fillingPositive, headerBadge, headerBarCallActive, headerLightText, iconActive, inputActive, online, playerButtonActive, profileSectionActive, profileSectionActiveContent, promo, togglerActive, togglerPositive, seekReady, unread: #171717
+headerText, avatarReplies, avatarReplies_big, avatarSavedMessages, avatarSavedMessages_big, badge, bubbleIn_text, bubbleOut_text, iv_pageTitle, iv_text, iv_textMarked, text, bubbleIn_progress, chatSendButton, progress, messageCorrectChosenFilling, messageCorrectFilling, messageVerticalLine, bubbleOut_fillingPositive, bubbleOut_fillingPositive_overlay, bubbleIn_fillingPositive, bubbleIn_fillingPositive_overlay, chatListAction, chatListVerify, sliderActive, checkActive, circleButtonActive, circleButtonTheme, snackbarUpdate, controlActive, themeBlue, themeClassic, fillingPositive, headerBadge, headerBarCallActive, headerLightText, iconActive, inputActive, online, playerButtonActive, profileSectionActive, profileSectionActiveContent, promo, togglerActive, togglerPositive, seekReady, unread, circleButtonNewSecret, circleButtonPositive, headerBarCallIncoming, iconPositive: #171717
 avatarArchive: #61A9E1
 tooltip_textLink, bubbleIn_textLink, bubbleOut_textLink, iv_textLink, iv_textMarkedLink, textLink, inlineIcon, file, inlineText, messageAuthor, notificationLink, textNeutral, themeCyan, themeNightBlue: #555555
 avatarArchivePinned, avatarInactive, avatarInactive_big: #ADB1B6
-bubbleOut_messageAuthorPsa, messageAuthorPsa, avatarGreen, avatarGreen_big, nameGreen, lineGreen: #7ABB58
+bubbleOut_messageAuthorPsa, messageAuthorPsa, nameGreen, background_text, background_textLight, bubbleOut_progress, bubbleOut_ticks, bubbleOut_ticksRead, chatListIcon, chatListMute, headerLightIcon, ticks, ticksRead, iconLight, textLight, inputPositive, notificationSecure, textSecure, themeGreen: #666666
+avatarGreen, avatarGreen_big, lineGreen, bubbleIn_time, bubbleOut_time, seekDone, photoShadowTint4: #777777
 avatarBlue, avatarBlue_big, nameBlue: #5E9CD4
 lineBlue: #50AADF
 nameInactive, lineInactive: #787878
@@ -34,23 +35,19 @@ avatarViolet, avatarViolet_big, nameViolet, lineViolet: #9388E1
 avatarYellow, avatarYellow_big, nameYellow, lineYellow: #F5AD3D
 iv_chatLinkBackground, iv_textReferenceBackground: #F2F2F2
 background_icon: #9DA1A5
-background_text, background_textLight, bubbleOut_progress, bubbleOut_ticks, bubbleOut_ticksRead, chatListIcon, chatListMute, headerLightIcon, ticks, ticksRead, iconLight, textLight: #666666
-badgeMuted: #929292
 black, iv_blockQuoteLine, iv_header, iv_textReference, ivHeader, playerButton, themeBlackWhite, bubbleIn_fillingActiveContent, fillingActiveContent, bubbleOut_fillingActiveContent: #000
 bubble_button, bubble_button_noWallpaper, bubble_buttonRipple, bubble_buttonRipple_noWallpaper, bubble_date, bubble_date_noWallpaper, bubble_mediaOverlay, bubble_mediaReply, bubble_mediaReply_noWallpaper, bubble_mediaTime, bubble_mediaTime_noWallpaper, bubble_overlay, bubble_overlay_noWallpaper, bubble_unread, bubble_unread_noWallpaper, spoilerMediaOverlay: #00000040
 bubble_chatBackground, drawer, drawerText, headerPickerBackground, headerPickerText, sectionedScrollBarActive, sectionedScrollBarActiveContent, tooltip_outline: #0000
 bubble_chatSeparator, shareSeparator, bubbleIn_outline, bubbleOut_outline, chatSeparator, inputInactive, iv_separator, separator, inlineOutline, fileAttach, messageSwipeBackground, textSearchQueryHighlight, togglerActiveBackground, togglerPositiveBackground: #D9D9D5
 bubble_messageCheckOutlineNoWallpaper: #66737C
-bubble_messageSelection, bubble_messageSelectionNoWallpaper, bubbleIn_separator, bubbleOut_separator, messageSelection: #17171718
+bubble_messageSelection, bubble_messageSelectionNoWallpaper, bubbleIn_separator, bubbleOut_separator, messageSelection, bubbleOut_fillingActive: #17171718
 bubbleIn_pressed, bubbleOut_pressed, headerPlaceholder, placeholder: #17171710
 bubbleIn_textLinkPressHighlight, bubbleOut_textLinkPressHighlight, iv_textLinkPressHighlight, textLinkPressHighlight, tooltip_textLinkPressHighlight: #55555530
-bubbleIn_time, bubbleOut_time, seekDone: #777777
 textPlaceholder: #A1AAB3
 bubbleIn_fillingActive: #A1AAB326
 bubbleOut_chatNegativeFilling, fillingNegative, messageNegativeLine: #EC5454
 fillingActive: #838C9626
 bubbleOut_inlineOutline: #17171720
-bubbleOut_fillingActive: #4198D81A
 bubbleOut_waveformInactive, waveformInactive: #BDBDB8
 caption_textLink: #DADADA
 caption_textLinkPressHighlight: #FFFFFF1A
@@ -61,24 +58,18 @@ circleButtonNegative: #D93644
 circleButtonNewChannel: #FDB22B
 circleButtonNewChat, inputNegative: #ED5454
 circleButtonNewGroup: #FD8E25
-circleButtonNewSecret: #50AE55
-circleButtonPositive: #64BA57
 confettiBlue: #468CF7
 confettiCyan: #5DBAE4
-confettiGreen: #72B574
 confettiPurple: #9025C9
 confettiRed: #E93E5B
 confettiYellow: #F6CB46
 headerBadgeFailed: #D32F2F
 headerBadgeMuted: #FFFFFF7F
-headerBarCallIncoming: #0BC35B
 headerBarCallMuted: #8E969E
 headerRemoveBackground: #AF6464
 headerRemoveBackgroundHighlight: #DB7D7E
 headerTabInactiveText: #FFFC
 iconNegative: #E23D37
-iconPositive: #4FB358
-inputPositive, notificationSecure, textSecure: #18A81F
 introSection: #DEDEDE
 introSectionActive: #8A8A8F
 iv_blockQuote: #333
@@ -97,7 +88,6 @@ iv_textReferenceOutlinePressed: #0009
 ivHeaderIcon: #808080
 ledBlue: #46BEFF
 ledCyan: #40EDF6
-ledGreen: #79D660
 ledOrange: #FF8E01
 ledPink: #FF4F96
 ledPurple: #D274F9
@@ -107,14 +97,12 @@ ledYellow: #FFCE1F
 photoHighlightTint1: #EF9286
 photoHighlightTint2: #EACEA2
 photoHighlightTint3: #F2E17C
-photoHighlightTint4: #A4EDAE
 photoHighlightTint5: #89DCE5
 photoHighlightTint6: #2E8BC8
 photoHighlightTint7: #CD98E5
 photoShadowTint1: #FF4D4D
 photoShadowTint2: #F48022
 photoShadowTint3: #FFCD00
-photoShadowTint4: #81D281
 photoShadowTint5: #71C5D6
 photoShadowTint6: #0072BC
 photoShadowTint7: #662D91
@@ -125,7 +113,6 @@ sectionedScrollBar: #0004
 sliderInactive: #B1B5BA
 statusBar, statusBarLegacy: #0000002C
 textSelectionHighlight: #17171722
-themeGreen: #43A047
 themeOrange: #FB8C00
 themePink: #F06292
 themeRed: #E52929
