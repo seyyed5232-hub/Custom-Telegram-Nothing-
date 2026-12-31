@@ -119,8 +119,29 @@ public final class DotTimelineController extends ViewController<Void> {
     title.setGravity(Gravity.LEFT);
     title.setIncludeFontPadding(false);
     title.setLetterSpacing(0.015f);
-    timelineHeader.addView(title, new LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    FrameLayout titleRow = new FrameLayout(context);
+    LinearLayout titleGroup = new LinearLayout(context);
+    titleGroup.setGravity(Gravity.CENTER_VERTICAL);
+    titleGroup.addView(title);
+    View brandDot = new View(context);
+    GradientDrawable brandDotBg = new GradientDrawable();
+    brandDotBg.setShape(GradientDrawable.OVAL);
+    brandDotBg.setColor(0xffe5202a);
+    brandDot.setBackground(brandDotBg);
+    LinearLayout.LayoutParams brandDotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
+    brandDotParams.leftMargin = dp(7);
+    titleGroup.addView(brandDot, brandDotParams);
+    titleRow.addView(titleGroup, new FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
+    android.widget.ImageButton search = new android.widget.ImageButton(context);
+    search.setImageResource(android.R.drawable.ic_menu_search);
+    search.setColorFilter(COLOR_PRIMARY);
+    search.setBackgroundColor(Color.TRANSPARENT);
+    search.setContentDescription("Search");
+    search.setOnClickListener(v -> DotTimelineHomeOverlay.openNativeSearch());
+    titleRow.addView(search, new FrameLayout.LayoutParams(dp(40), dp(36), Gravity.RIGHT | Gravity.CENTER_VERTICAL));
+    timelineHeader.addView(titleRow, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
     TextView subtitle = new TextView(context);
     subtitle.setText("YOUR MESSAGE FLOW");
