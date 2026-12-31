@@ -455,12 +455,14 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
         "          boolean needSeparator = true;\n",
-        ""
+        "          // Dot intentionally omits per-row separators."
+
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
         "                needSeparator = false;\n",
-        ""
+        "                // Native section gap remains; divider drawing is omitted."
+
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
