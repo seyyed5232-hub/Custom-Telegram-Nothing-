@@ -310,7 +310,7 @@ check("DotTimelineHomeOverlay.install(this" in patch_source
       and "dotTimelineNavigationAttached" not in patch_source,
       "Pinned TGX MainController patch must use supported focus hooks without overriding final attach-state API")
 check("ensureDotTimelineCurrentPageFocused ()" in patch_source
-      and "ensureDotTimelineCurrentPageFocused();\\n    // FIXME check tdlib.isUnauthorized()" in patch_source,
+      and "ensureDotTimelineCurrentPageFocused();\\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setHomeVisible(true);" in patch_source,
       "Native All Chats page focus must be restored after returning from Timeline")
 
 check("if (dotTimelineSelected)" in patch_source
