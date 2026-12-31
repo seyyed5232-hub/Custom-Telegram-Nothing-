@@ -65,7 +65,11 @@ public final class DotTimelineController extends ViewController<Void> {
   private TimelineAdapter adapter;
   private TextView emptyView;
   private TextView newMessagesIndicator;
-  private AvatarView newMessagesAvatar;
+  private FrameLayout newMessagesAvatar;
+  private final ArrayList<AvatarView> previewAvatars = new ArrayList<>();
+  private final ArrayList<Long> pendingAvatarChats = new ArrayList<>();
+  private View personalMessageDot;
+  private boolean pendingPersonalMessage;
   private View newMessagesIndicatorContainer;
   private TextView scrollToTopButton;
   private View allReadButton;
@@ -171,7 +175,7 @@ public final class DotTimelineController extends ViewController<Void> {
     indicatorContent.setBackground(createFloatingControlBackground(false));
     indicatorContent.setElevation(dp(8));
 
-    newMessagesAvatar = new AvatarView(context);
+    newMessagesAvatar = new FrameLayout(context);
     newMessagesAvatar.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
     indicatorContent.addView(newMessagesAvatar);
     newMessagesAvatar.setVisibility(View.GONE);
@@ -196,6 +200,15 @@ public final class DotTimelineController extends ViewController<Void> {
     scrollToTopButton.setContentDescription("Back to top of Timeline");
     indicatorContent.addView(scrollToTopButton, new LinearLayout.LayoutParams(dp(30), dp(30)));
 
+    personalMessageDot = new View(context);
+    GradientDrawable personalDot = new GradientDrawable();
+    personalDot.setShape(GradientDrawable.OVAL);
+    personalDot.setColor(0xffe5202a);
+    personalMessageDot.setBackground(personalDot);
+    LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
+    dotParams.leftMargin = dp(3);
+    indicatorContent.addView(personalMessageDot, dotParams);
+    personalMessageDot.setVisibility(View.GONE);
     newMessagesIndicatorContainer = indicatorContent;
     FrameLayout.LayoutParams indicatorParams = new FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -330,7 +343,10 @@ public final class DotTimelineController extends ViewController<Void> {
     adapter = null;
     emptyView = null;
     newMessagesIndicator = null;
-    if (newMessagesAvatar != null) newMessagesAvatar.performDestroy();
+    for (AvatarView avatar : previewAvatars) avatar.performDestroy();
+    previewAvatars.clear();
+    pendingAvatarChats.clear();
+    personalMessageDot = null;
     newMessagesAvatar = null;
     newMessagesIndicatorContainer = null;
     scrollToTopButton = null;
@@ -368,16 +384,13 @@ public final class DotTimelineController extends ViewController<Void> {
       }
     }
     int addedCount = 0;
-    long newestAddedChatId = 0L;
-    int newestAddedDate = Integer.MIN_VALUE;
+    ArrayList<DotTimelineSnapshot.Entry> arrivals = new ArrayList<>();
     for (DotTimelineSnapshot.Entry entry : nextEntries) {
       String key = entry.chatId + ":" + entry.messageId;
       if (knownEntryKeys.add(key) && !firstSnapshot) {
         addedCount++;
-        if (entry.date >= newestAddedDate) {
-          newestAddedDate = entry.date;
-          newestAddedChatId = entry.chatId;
-        }
+        arrivals.add(entry);
+        if (entry.priority == 0) pendingPersonalMessage = true;
       }
     }
     if (firstSnapshot && complete) initialSnapshotReceived = true;
@@ -436,9 +449,14 @@ public final class DotTimelineController extends ViewController<Void> {
     updateAllReadButton();
     if (addedCount > 0) {
       pendingNewMessageCount += addedCount;
-      if (newestAddedChatId != 0L && newMessagesAvatar != null) {
-        newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));
+      Collections.sort(arrivals, (a, b) -> Integer.compare(b.date, a.date));
+      for (int i = arrivals.size() - 1; i >= 0; i--) {
+        Long id = arrivals.get(i).chatId;
+        pendingAvatarChats.remove(id);
+        pendingAvatarChats.add(0, id);
       }
+      while (pendingAvatarChats.size() > 3) pendingAvatarChats.remove(pendingAvatarChats.size() - 1);
+      updatePreviewAvatars();
       updateNewMessagesIndicator();
     }
   }
