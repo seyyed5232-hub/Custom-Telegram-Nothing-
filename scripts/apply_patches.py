@@ -632,7 +632,7 @@ def matching_brace_end(text, open_index):
                 return index
     raise SystemExit("ERROR: unbalanced DrawAlgorithms counter branch")
 first_close = matching_brace_end(draw_algorithms_text, first_open)
-else_match = re.match(r"\\s*else\\s*\\{", draw_algorithms_text[first_close + 1:])
+else_match = re.match(r"\s*else\s*\{", draw_algorithms_text[first_close + 1:])
 if else_match is None:
     raise SystemExit("ERROR: rounded-rectangle fallback branch is missing in DrawAlgorithms.java")
 else_open = first_close + 1 + else_match.end() - 1
