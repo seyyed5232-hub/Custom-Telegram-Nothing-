@@ -405,7 +405,7 @@ check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, b
       and "newMessagesAvatar = new FrameLayout(context);" in timeline_controller_source
       and "AvatarView avatar = new AvatarView(context());" in timeline_controller_source
       and "avatar.setChat(tdlib, tdlib.chat(chatId));" in timeline_controller_source
-      and "background.setStroke(dp(1), 0x66777777);" in timeline_controller_source
+      and "background.setStroke(dp(1), Theme.getColor(ColorId.separator));" in timeline_controller_source
       and "0xffd9ff43" not in timeline_controller_source
       and "0x99d9ff43" not in timeline_controller_source,
       "Timeline must start at the oldest item and show a monochrome new-message jump indicator with the source channel avatar")
