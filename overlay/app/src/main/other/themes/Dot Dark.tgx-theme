@@ -3,7 +3,8 @@ id: 12
 name: "Dot Dark"
 time: 1798675200
 @
-dark, parentTheme, wallpaperUsageId: 1
+dark, wallpaperUsageId: 1
+parentTheme: 2
 #
 background, chatBackground: #000000
 filling, headerBackground, headerLightBackground, notification, notificationPlayer, passcode: #080808
