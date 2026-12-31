@@ -1303,6 +1303,19 @@ if not errors and patches:
                   and "Math.min(fillingRadius, drawRectHeight * .60f)" in counter_draw
                   and "Math.min(outlineRadius, drawRectHeight * .60f)" in counter_draw,
                   "Unread-counter corner radii must stay proportionate for square and multi-digit badges")
+
+            counter_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java").read_text(encoding="utf-8")
+            check("private int flags = 0;" in counter_source,
+                  "Dot counters must be text-only with no background or bold badge styling")
+            check('counter.setCounter(count, "[" + displayText + "]", animateChanges);' in counter_source,
+                  "All native counters must render bracketed values while preserving native count animation")
+            check("private int textColorId = ColorId.textLight;" in counter_source
+                  and "private int mutedTextColorId = ColorId.textLight;" in counter_source,
+                  "Default and muted counters must use the same neutral theme color")
+            check("Theme.getColor(dotSoundEnabled ? ColorId.textNegative : ColorId.textLight)" in counter_source,
+                  "Per-chat counters must use Dot red only when chat notifications are enabled")
+            check(chat_view.count("setDotSoundEnabled(chat.notificationsEnabled());") == 3,
+                  "Unread, mention and reaction counters must follow the owning chat's sound state")
             chat_list_decorator = chats_controller.split("public void onDraw (@NonNull Canvas c, RecyclerView parent", 1)[-1].split("@Override", 1)[0]
             check("Dot uses spacing and contrast instead of per-row divider lines." in chat_list_decorator,
                   "Chat List must replace per-row divider lines with Dot spacing")
