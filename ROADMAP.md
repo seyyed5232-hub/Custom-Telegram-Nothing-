@@ -156,7 +156,7 @@
 ### 1.4 — حرکت و بازخورد
 - [x] تعریف Motion Language در `assets/motion/MOTION_LANGUAGE.md`: زمان‌بندی، easing، فاصله حرکت، ورود/خروج، لغو انیمیشن و احترام به تنظیم کاهش حرکت اندروید.
 - [x] طراحی اولیه Micro-interactionهای ارسال، کپی، انتخاب، موفقیت و خطا در سطح قرارداد رفتاری؛ اتصال به runtime هنوز انجام نشده است.
-- [ ] ممیزی کامل مسیرهای بازخورد لمسی و حذف لرزش تکراری؛ فعلاً فقط مسیر long-press موجود در `MessageView` شناسایی شده و هیچ haptic جدیدی اضافه نشده است.
+- [x] ممیزی call-siteهای مستقیم haptic در سورس pinned: `MessageView`، `CustomTouchHelper`، `Text`، `ColorPickerView`، `PieChartView` و `UI.forceVibrate` ثبت شدند؛ `SendButton` فراخوانی مستقیم ندارد. مسیرهای غیرمستقیم هنوز باید هنگام بررسی callerها کنترل شوند. هیچ haptic جدیدی اضافه نشده است.
 - [x] تعریف قواعد هماهنگی صدا، لرزش و حرکت برای تعامل‌های منتخب؛ اجرای واقعی وابسته به وجود فایل‌های صوتی تأییدشده و بررسی مسیر موفقیت native است.
 
 ## فاز دو — صفحه اصلی و فهرست گفتگوها
@@ -816,3 +816,13 @@
 - مسیر haptic long-press در `MessageView` بررسی شد. هنوز مسیرهای دیگر کامل ممیزی نشده‌اند؛ haptic تازه یا لرزش سفارشی اضافه نشد.
 - قواعد جلوگیری از انباشته‌شدن صدا، لرزش و انیمیشن تعریف شد. تا زمان حضور فایل‌های صوتی تأییدشده، fallback native حفظ می‌شود.
 - این مرحله فعلاً طراحی و ممیزی محدود source-level است؛ هیچ runtime animation patch، compile، APK build یا device test اجرا نشده است.
+
+
+### ممیزی تکمیلی بازخورد لمسی — 2026-12-31
+
+- call-siteهای مستقیم haptic در نسخه pinned بررسی و در `assets/motion/MOTION_LANGUAGE.md` ثبت شدند.
+- مسیرهای موجود long-press، انتخاب/drag، انتخاب متن، color picker و نمودار نباید با بازخورد دوم Dot تکرار شوند.
+- `UI.forceVibrate` از `ViewUtils.hapticVibrate` و تنظیمات لرزش کاربر پیروی می‌کند؛ هر استفاده‌ی آتی باید همین مسیر native را حفظ کند.
+- `SendButton` فراخوانی مستقیم haptic ندارد؛ پیش از افزودن هر بازخورد باید caller و مسیر click بررسی شود.
+- Preflight اکنون وجود سند Motion Language و قواعد کلیدی آن را کنترل می‌کند.
+- این ممیزی صرفاً source-level است؛ هیچ haptic، animation runtime، compile یا APK build اضافه/اجرا نشده است.
