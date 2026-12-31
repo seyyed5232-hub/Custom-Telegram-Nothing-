@@ -24,19 +24,17 @@ bubbleIn_time, bubbleOut_time: #929292
 bubbleIn_separator, bubbleOut_separator: #FFFFFF20
 bubbleOut_waveformActive, waveformActive: #F5F5F5
 bubbleOut_waveformInactive, waveformInactive: #666666
-waveformInactive: #666666
 badge, chatListAction, chatListVerify, iconActive, checkActive, inputActive, circleButtonActive, circleButtonTheme, seekReady, playerButtonActive, online, promo, profileSectionActiveContent, avatarSavedMessages, avatarSavedMessages_big, avatarReplies, avatarReplies_big, headerBarCallActive, fillingPositive, unread, messageVerticalLine: #F5F5F5
 badgeText, circleButtonActiveIcon, fillingPositiveContent, bubbleIn_fillingPositiveContent, bubbleOut_fillingPositiveContent, bubbleIn_fillingPositiveContent_overlay, bubbleOut_fillingPositiveContent_overlay: #000000
-badgeMuted, chatListMute, iconMuted: #666666
+badgeMuted: #666666
 messageSelection, bubble_messageSelection, bubble_messageSelectionNoWallpaper: #FFFFFF18
 bubbleIn_pressed, bubbleOut_pressed: #FFFFFF14
 bubbleIn_fillingPositive, bubbleOut_fillingPositive, bubbleIn_fillingPositive_overlay, bubbleOut_fillingPositive_overlay: #F5F5F5
 unreadText: #000000
 placeholder, headerPlaceholder: #FFFFFF10
-inlineOutline, circleButtonRegular, messageSwipeBackground: #303030
-tooltip_textLinkPressHighlight, iv_textMarkedLinkPressHighlight: #B8B8B844
-bubbleOut_time: #929292
-bubbleOut_separator, bubbleOut_inlineOutline, bubbleOut_fillingPositive_overlay: #FFFFFF28
+inlineOutline, messageSwipeBackground: #303030
+iv_textMarkedLinkPressHighlight: #B8B8B844
+bubbleOut_inlineOutline, bubbleOut_fillingPositive_overlay: #FFFFFF28
 bubbleOut_messageAuthor, bubbleOut_inlineText, bubbleOut_inlineIcon, bubbleOut_file: #F5F5F5
 bubbleOut_chatVerticalLine, bubbleOut_chatCorrectFilling, bubbleOut_chatCorrectChosenFilling: #F5F5F5
 bubbleOut_chatCorrectFillingContent, bubbleOut_chatCorrectChosenFillingContent: #000000
