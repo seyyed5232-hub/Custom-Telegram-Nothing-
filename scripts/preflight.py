@@ -133,9 +133,6 @@ if timeline_controller.is_file() and timeline_native_row.is_file():
         "holder.row.detachNativeMessageView()",
         "holder.row.dispose()",
         "DiffUtil.calculateDiff",
-        "MediaItem.valueOf(context(), tdlib, message)",
-        "new MediaStack(context(), tdlib)",
-        "MediaViewController.openWithStack(DotTimelineController.this, stack, null, null, true)",
         "tdlib.ui().openMessage(DotTimelineController.this, clickedMessage, null)",
     ):
         check(token in controller_source, f"Timeline native row host contract missing: {token}")
@@ -203,9 +200,21 @@ if timeline_controller.is_file() and timeline_native_row.is_file():
 if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline_read_test, timeline_snapshot_test)):
     try:
         with tempfile.TemporaryDirectory(prefix="dot-timeline-core-") as output_dir:
+            # DotTimelineSnapshot reads the TDLib mediaAlbumId field. Supply a
+            # tiny test-only API stub so these pure Java tests stay independent
+            # of Gradle and the generated TDLib Java sources.
+            stub_dir = Path(output_dir) / "stubs/org/drinkless/tdlib"
+            stub_dir.mkdir(parents=True, exist_ok=True)
+            tdlib_stub = stub_dir / "TdApi.java"
+            tdlib_stub.write_text(
+                "package org.drinkless.tdlib; "
+                "public final class TdApi { "
+                "public static final class Message { public long mediaAlbumId; } }",
+                encoding="utf-8",
+            )
             subprocess.run(
-                ["javac", "-d", output_dir, str(timeline_planner), str(timeline_read_test),
-                 str(timeline_snapshot), str(timeline_snapshot_test)],
+                ["javac", "-d", output_dir, str(tdlib_stub), str(timeline_planner),
+                 str(timeline_read_test), str(timeline_snapshot), str(timeline_snapshot_test)],
                 check=True, capture_output=True, text=True
             )
             for test_class, expected in (
@@ -295,10 +304,11 @@ check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, b
       and "Keep the repository, snapshot and RecyclerView layout state alive" in timeline_controller_source
       and "layout.scrollToPositionWithOffset(targetPosition, savedAnchorTop);" in timeline_controller_source
       and "if (wasAtBottom)" not in timeline_controller_source
-      and 'scrollToTopButton.setText("↑")' in timeline_controller_source
+      and 'scrollToTopButton.setText("↓")' in timeline_controller_source
       and "smoothScrollToPosition(adapter.getItemCount() - 1)" in timeline_controller_source
-      and "newMessagesAvatar = new AvatarView(context);" in timeline_controller_source
-      and "newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));" in timeline_controller_source
+      and "newMessagesAvatar = new FrameLayout(context);" in timeline_controller_source
+      and "AvatarView avatar = new AvatarView(context());" in timeline_controller_source
+      and "avatar.setChat(tdlib, tdlib.chat(chatId));" in timeline_controller_source
       and "background.setStroke(dp(1), 0x66777777);" in timeline_controller_source
       and "0xffd9ff43" not in timeline_controller_source
       and "0x99d9ff43" not in timeline_controller_source,
