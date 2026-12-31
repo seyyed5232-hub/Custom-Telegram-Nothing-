@@ -423,6 +423,25 @@ patches = [
   ),
 ]
 
+# Rounded-square avatars in the share/forward destination grid only.
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/loader/AvatarReceiver.java",
+        "  public final float getDisplayRadius () {",
+        "  private float dotShareRadiusFactor = -1f;\n\n  public void setDotShareRadiusFactor (float factor) {\n    dotShareRadiusFactor = factor;\n  }\n\n  public final float getDisplayRadius () {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/loader/AvatarReceiver.java",
+        "      return maxRadius * radiusFactor * (1f - fullScreen);",
+        "      return maxRadius * (dotShareRadiusFactor >= 0f ? dotShareRadiusFactor : radiusFactor) * (1f - fullScreen);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/widget/VerticalChatView.java",
+        "    avatarReceiver = new AvatarReceiver(this);",
+        "    avatarReceiver = new AvatarReceiver(this);\n    avatarReceiver.setDotShareRadiusFactor(0.5f);"
+    ),
+])
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
