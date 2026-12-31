@@ -442,6 +442,12 @@ patches.extend([
     ),
 ])
 
+patches.append((
+    "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+    "    if (chat.showMute()) {\n      Icons.drawBitmapRtl(\n        c,\n        R.drawable.deproko_baseline_notifications_off_24,\n        chat.getMuteLeft(),\n        getMuteTop(chatListMode),\n        Paints.getChatsMutePaint(),\n        viewWidth,\n        rtl\n      );\n    }",
+    "    if (chat.showMute()) {\n      org.thunderdog.challegram.tool.Drawables.draw(\n        c, getSparseDrawable(R.drawable.dot_ic_mute, ColorId.NONE),\n        rtl ? viewWidth - chat.getMuteLeft() - Screen.dp(24) : chat.getMuteLeft(),\n        getMuteTop(chatListMode), Paints.getChatsMutePaint()\n      );\n    }"
+))
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
