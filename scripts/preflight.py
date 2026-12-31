@@ -103,7 +103,7 @@ for theme_path, expected_id, expected_parent, should_be_dark in (
           f"{theme_path.name}: expected unique theme id {expected_id}")
     check(bool(re.search(rf"(?m)^parentTheme:\s*{expected_parent}\s*$", theme_text)),
           f"{theme_path.name}: expected parent theme {expected_parent}")
-    dark_property = bool(re.search(r"(?m)^dark(?:,|:)\s*1", theme_text))
+    dark_property = bool(re.search(r"(?m)^dark,\s*wallpaperUsageId:\s*1$", theme_text))
     check(dark_property == should_be_dark,
           f"{theme_path.name}: dark/light mode metadata is incorrect")
     check("#E7FF50" not in theme_text.upper(),
