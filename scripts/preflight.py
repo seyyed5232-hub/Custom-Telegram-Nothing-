@@ -806,6 +806,10 @@ sound_installer = ROOT / "scripts/install_sounds.py"
 check(sound_installer.is_file(), "Approved WAV installer script missing")
 check("tools:keep" in sound_installer.read_text(encoding="utf-8") if sound_installer.is_file() else False,
       "Dynamic Dot WAV resources are not protected from resource shrinking")
+check("TemporaryDirectory" not in sound_installer_source if sound_installer.is_file() else False,
+      "Sound installer must not synthesize temporary replacement audio")
+check("native Telegram X fallback remains active" in sound_installer_source if sound_installer.is_file() else False,
+      "Missing approved WAV files must preserve native Telegram X fallback")
 sound_installer_source = sound_installer.read_text(encoding="utf-8") if sound_installer.is_file() else ""
 for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav",
                    "dot-mech-reaction.wav", "dot-mech-voice-start.wav", "dot-mech-voice-stop.wav"):
@@ -816,7 +820,7 @@ for resource_name in ("dot_mech_send", "dot_mech_receive", "dot_mech_notify",
 for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav",
                    "dot-mech-reaction.wav", "dot-mech-voice-start.wav", "dot-mech-voice-stop.wav"):
     if not (ROOT / "assets/sounds" / sound_name).is_file():
-        warnings.append(f"Approved temporary sound asset is not in repo yet: {sound_name}")
+        warnings.append(f"Approved WAV source is missing; native Telegram X fallback remains active: {sound_name}")
 
 for stale in (
     "scripts/apply_dot_navigation.py",
