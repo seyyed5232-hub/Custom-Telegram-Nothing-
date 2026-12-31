@@ -20,7 +20,7 @@ import me.vkryl.android.widget.FrameLayoutFix;
  * The native folder pager remains untouched and keeps its original implementation.
  */
 public final class DotTimelineHomeOverlay extends FrameLayout {
-  private static final int DOCK_HEIGHT_DP = 56;
+  private static final int DOCK_HEIGHT_DP = 52;
   private static final int COLOR_BACKGROUND = Color.BLACK;
   private static final int COLOR_DOCK = 0xff151515;
   private static final int COLOR_DOCK_STROKE = 0xff393939;
@@ -125,19 +125,19 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     GradientDrawable dockBackground = new GradientDrawable();
     dockBackground.setColor(COLOR_DOCK);
     // Squared-off outer silhouette, matching the chat-list unread counter.
-    dockBackground.setCornerRadius(Screen.dp(14));
+    dockBackground.setCornerRadius(Screen.dp(17));
     dockBackground.setStroke(Screen.dp(1), COLOR_DOCK_STROKE);
     dock.setBackground(dockBackground);
     dock.setElevation(Screen.dp(12));
 
     activeIndicator = new View(host.context());
     GradientDrawable activeBackground = new GradientDrawable();
-    activeBackground.setColor(0xff303030);
-    activeBackground.setCornerRadius(Screen.dp(10));
-    activeBackground.setStroke(Screen.dp(1), 0xff505050);
+    activeBackground.setColor(0xff454545);
+    activeBackground.setCornerRadius(Screen.dp(13));
+    activeBackground.setStroke(Screen.dp(1), 0xff666666);
     activeIndicator.setBackground(activeBackground);
     FrameLayout.LayoutParams activeParams = new FrameLayout.LayoutParams(
-        Screen.dp(128), Screen.dp(48), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        Screen.dp(128), Screen.dp(44), Gravity.LEFT | Gravity.CENTER_VERTICAL);
     activeParams.leftMargin = Screen.dp(4);
     dock.addView(activeIndicator, activeParams);
 
