@@ -1048,6 +1048,15 @@ if not errors and patches:
             for icon_name in ("reply", "forward", "pin", "pin_undo", "edit", "delete", "gallery", "mute", "folder", "settings"):
                 check((drawable_dir / f"dot_baseline_{icon_name}_24.xml").is_file(),
                       f"Dot message action drawable was not installed: {icon_name}")
+            media_layout = (test_tgx / "app/src/main/java/org/thunderdog/challegram/component/attach/MediaLayout.java").read_text(encoding="utf-8")
+            main_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/ui/MainController.java").read_text(encoding="utf-8")
+            drawer_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/navigation/DrawerController.java").read_text(encoding="utf-8")
+            check("R.drawable.dot_baseline_gallery_24, R.string.Gallery" in media_layout,
+                  "Dot gallery icon is not scoped to the attachment gallery action")
+            check("TD.findFolderIcon(chatFolderInfo.icon, R.drawable.dot_baseline_folder_24)" in main_controller,
+                  "Dot folder fallback is not scoped to native chat-folder section items")
+            check("R.id.btn_settings, R.drawable.dot_baseline_settings_24" in drawer_controller,
+                  "Dot settings icon is not scoped to the drawer Settings item")
     except (OSError, subprocess.CalledProcessError) as exc:
         detail = f"Isolated patch execution failed: {exc}"
         if isinstance(exc, subprocess.CalledProcessError):
