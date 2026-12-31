@@ -8,8 +8,9 @@
 
 ## Interface icon rules
 
-- Standard outline controls use a 24×24 viewport and 1.75dp stroke.
+- Standard outline controls use a 24×24 viewport and 1.75dp stroke with round caps and joins.
 - Stroke icons use transparent fills; their tint is supplied by the consuming Telegram X view/theme.
+- The send action uses a clean upward arrow; scheduled send adds a compact clock mark. Both follow the shared outline geometry.
 - Message delivery/read receipts are intentionally filled square marks, not outline controls.
 - Dot resources use unique names and are applied only to verified high-frequency Dot surfaces. Shared Telegram X resources remain unchanged unless a scoped replacement is explicitly reviewed.
 - Keep hit targets, listeners, state transitions, RTL mirroring, and business logic native.
