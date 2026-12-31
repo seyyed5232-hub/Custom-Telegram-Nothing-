@@ -1095,6 +1095,7 @@ if not errors and patches:
             main_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/ui/MainController.java").read_text(encoding="utf-8")
             drawer_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/navigation/DrawerController.java").read_text(encoding="utf-8")
             chat_view = (test_tgx / "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java").read_text(encoding="utf-8")
+            chats_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java").read_text(encoding="utf-8")
             check("R.drawable.dot_baseline_gallery_24, R.string.Gallery" in media_layout,
                   "Dot gallery icon is not scoped to the attachment gallery action")
             check("TD.findFolderIcon(chatFolderInfo.icon, R.drawable.dot_baseline_folder_24)" in main_controller,
@@ -1105,6 +1106,13 @@ if not errors and patches:
                   "Dot mute icon must be scoped to the native muted-chat indicator with RTL-aware drawing")
             check("Icons.getChatMuteDrawable(ColorId.chatListMute)" not in chat_view,
                   "Native Telegram mute icon must not remain alongside the Dot mute replacement")
+            chat_list_decorator = chats_controller.split("public void onDraw (@NonNull Canvas c, RecyclerView parent", 1)[-1].split("@Override", 1)[0]
+            check("Dot uses spacing and contrast instead of per-row divider lines." in chat_list_decorator,
+                  "Chat List must replace per-row divider lines with Dot spacing")
+            check("if (needSeparator)" not in chat_list_decorator and "separatorLeft" not in chat_list_decorator,
+                  "Chat List per-row divider drawing must be removed")
+            check("Dot keeps native pinned/archive spacing and shadows without divider lines." in chat_list_decorator,
+                  "Pinned/archive section separation must retain native spacing and shadows without divider lines")
     except (OSError, subprocess.CalledProcessError) as exc:
         detail = f"Isolated patch execution failed: {exc}"
         if isinstance(exc, subprocess.CalledProcessError):
