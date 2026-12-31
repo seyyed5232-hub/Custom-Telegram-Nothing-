@@ -1,0 +1,42 @@
+!
+id: 12
+name: "Dot Dark"
+time: 1798675200
+@
+dark, parentTheme, wallpaperUsageId: 1
+#
+background, chatBackground: #000000
+filling, headerBackground, headerLightBackground, notification, notificationPlayer, passcode: #080808
+fillingPressed, circleButtonRegular, circleButtonOverlay, overlayFilling, seekEmpty: #101010
+separator, bubble_chatSeparator, chatSeparator, inputInactive, shareSeparator: #1D1D21
+text, bubbleIn_text, bubbleOut_text, iv_text, iv_textMarked, iv_pageTitle, headerText, headerLightText: #F5F5F5
+textLight, background_text, background_textLight, iconLight, chatListIcon, chatListMute, headerLightIcon, inputPositive: #A6A6A6
+icon, headerIcon, headerButtonIcon, circleButtonChatIcon, circleButtonOverlayIcon, iv_icon: #D8D8D8
+textNeutral, inlineIcon, inlineText: #B8B8B8
+textNegative, badgeFailed, badgeFailedText, fileRed: #E1262F
+textLink, bubbleIn_textLink, bubbleOut_textLink, iv_textLink, iv_textMarkedLink, tooltip_textLink, notificationLink: #B8B8B8
+bubbleIn_textLinkPressHighlight, bubbleOut_textLinkPressHighlight, iv_textLinkPressHighlight, textLinkPressHighlight, tooltip_textLinkPressHighlight: #B8B8B844
+ticks, ticksRead, bubbleOut_ticks, bubbleOut_ticksRead: #A6A6A6
+bubbleIn_background: #0D0D0D
+bubbleOut_background: #191919
+bubbleIn_outline, bubbleOut_outline: #242424
+bubbleIn_time, bubbleOut_time: #929292
+bubbleIn_separator, bubbleOut_separator: #FFFFFF20
+bubbleOut_waveformActive, waveformActive: #F5F5F5
+bubbleOut_waveformInactive, waveformInactive: #666666
+waveformInactive: #666666
+badge, chatListAction, chatListVerify, iconActive, checkActive, inputActive, circleButtonActive, circleButtonTheme, seekReady, playerButtonActive, online, promo, profileSectionActiveContent, avatarSavedMessages, avatarSavedMessages_big, avatarReplies, avatarReplies_big, headerBarCallActive, fillingPositive, unread, messageVerticalLine: #F5F5F5
+badgeText, circleButtonActiveIcon, fillingPositiveContent, bubbleIn_fillingPositiveContent, bubbleOut_fillingPositiveContent, bubbleIn_fillingPositiveContent_overlay, bubbleOut_fillingPositiveContent_overlay: #000000
+badgeMuted, chatListMute, iconMuted: #666666
+messageSelection, bubble_messageSelection, bubble_messageSelectionNoWallpaper: #FFFFFF18
+bubbleIn_pressed, bubbleOut_pressed: #FFFFFF14
+bubbleIn_fillingPositive, bubbleOut_fillingPositive, bubbleIn_fillingPositive_overlay, bubbleOut_fillingPositive_overlay: #F5F5F5
+unreadText: #000000
+placeholder, headerPlaceholder: #FFFFFF10
+inlineOutline, circleButtonRegular, messageSwipeBackground: #303030
+tooltip_textLinkPressHighlight, iv_textMarkedLinkPressHighlight: #B8B8B844
+bubbleOut_time: #929292
+bubbleOut_separator, bubbleOut_inlineOutline, bubbleOut_fillingPositive_overlay: #FFFFFF28
+bubbleOut_messageAuthor, bubbleOut_inlineText, bubbleOut_inlineIcon, bubbleOut_file: #F5F5F5
+bubbleOut_chatVerticalLine, bubbleOut_chatCorrectFilling, bubbleOut_chatCorrectChosenFilling: #F5F5F5
+bubbleOut_chatCorrectFillingContent, bubbleOut_chatCorrectChosenFillingContent: #000000
