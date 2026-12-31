@@ -170,11 +170,14 @@ jalali_formatter_source = (ROOT / "overlay/app/src/main/java/org/thunderdog/chal
 check("DotJalaliDate.format(getComparingDate()" in patch_engine_source,
       "Persian date conversion must be attached only to the native message date-label path")
 check("Build.VERSION.SDK_INT < Build.VERSION_CODES.N" in jalali_formatter_source
-      and '"fa".equals(Lang.locale().getLanguage())' in jalali_formatter_source
+      and 'new ULocale("en_US@calendar=persian")' in jalali_formatter_source
+      and 'new SimpleDateFormat("d MMMM yyyy", locale)' in jalali_formatter_source
+      and "Lang.locale()" not in jalali_formatter_source
+      and "fa_IR" not in jalali_formatter_source
       and "new PersianCalendar(timeZone, locale)" in jalali_formatter_source
       and "return fallback;" in jalali_formatter_source
       and "TimeZone.getDefault()" in jalali_formatter_source,
-      "Persian date formatter must be Persian-language-only, API 24+ guarded, timezone-aware, and fail back safely")
+      "Persian date formatter must always use English month names and Latin digits, independent of app/device language, API 24+ guarded, timezone-aware, and fail back safely")
 check("TimeUnit.SECONDS.toMillis(unixSeconds)" in jalali_formatter_source
       and "msg.date" not in jalali_formatter_source,
       "Persian date formatter must convert a display timestamp without mutating TDLib message data")
