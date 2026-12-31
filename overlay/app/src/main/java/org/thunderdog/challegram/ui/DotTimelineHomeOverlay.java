@@ -132,7 +132,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     GradientDrawable dockBackground = new GradientDrawable();
     dockBackground.setColor(COLOR_DOCK);
     // Squared-off outer silhouette, matching the chat-list unread counter.
-    dockBackground.setCornerRadius(Screen.dp(17));
+    dockBackground.setCornerRadius(Screen.dp(26));
     dockBackground.setStroke(Screen.dp(1), COLOR_DOCK_STROKE);
     dock.setBackground(dockBackground);
     dock.setElevation(Screen.dp(12));
@@ -140,11 +140,11 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     activeIndicator = new View(host.context());
     GradientDrawable activeBackground = new GradientDrawable();
     activeBackground.setColor(0xff454545);
-    activeBackground.setCornerRadius(Screen.dp(13));
+    activeBackground.setCornerRadius(Screen.dp(22));
     activeBackground.setStroke(Screen.dp(1), 0xff666666);
     activeIndicator.setBackground(activeBackground);
     FrameLayout.LayoutParams activeParams = new FrameLayout.LayoutParams(
-        Screen.dp(128), Screen.dp(44), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        Screen.dp(120), Screen.dp(44), Gravity.LEFT | Gravity.CENTER_VERTICAL);
     activeParams.leftMargin = Screen.dp(4);
     dock.addView(activeIndicator, activeParams);
 
@@ -162,16 +162,16 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     timelineTab = createTab("DotLine");
     chatsTab = createTab("All Chats");
     FrameLayout.LayoutParams leftTabParams = new FrameLayout.LayoutParams(
-        Screen.dp(132), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        Screen.dp(122), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL);
     FrameLayout.LayoutParams rightTabParams = new FrameLayout.LayoutParams(
-        Screen.dp(132), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        Screen.dp(122), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
     dock.addView(timelineTab, leftTabParams);
     dock.addView(chatsTab, rightTabParams);
     timelineTab.setOnClickListener(v -> selectTimeline(true));
     chatsTab.setOnClickListener(v -> selectTimeline(false));
 
     FrameLayout.LayoutParams dockParams = new FrameLayout.LayoutParams(
-        Screen.dp(268), Screen.dp(DOCK_HEIGHT_DP), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        Screen.dp(248), Screen.dp(DOCK_HEIGHT_DP), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
     dockParams.bottomMargin = Screen.dp(24);
     addView(dock, dockParams);
 
