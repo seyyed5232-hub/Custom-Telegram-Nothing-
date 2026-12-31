@@ -1326,9 +1326,9 @@ if not errors and patches:
             chat_list_decorator = chats_controller.split("public void onDraw (@NonNull Canvas c, RecyclerView parent", 1)[-1].split("@Override", 1)[0]
             check("Dot uses spacing and contrast instead of per-row divider lines." in chat_list_decorator,
                   "Chat List must replace per-row divider lines with Dot spacing")
-            chat_list_code = re.sub(r"//[^\\n]*|/\\*.*?\\*/", "", chat_list_decorator, flags=re.S)
-            check(not re.search(r"\\bif\\s*\\(\\s*needSeparator\\s*\\)", chat_list_code)
-                  and "separatorLeft" not in chat_list_code,
+            chat_list_code = re.sub(r"//[^\n]*|/\*.*?\*/", "", chat_list_decorator, flags=re.S)
+            check(not re.search(r"\bif\s*\(\s*needSeparator\s*\)", chat_list_code)
+                  and not re.search(r"\b(?:drawRect|drawLine)\s*\([^;]*\bseparator(?:Top|Left|Height|Color)\b", chat_list_code),
                   "Chat List per-row divider drawing must be removed")
             check("Dot keeps native pinned/archive spacing and shadows without divider lines." in chat_list_decorator,
                   "Pinned/archive section separation must retain native spacing and shadows without divider lines")
