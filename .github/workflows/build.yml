@@ -9,10 +9,15 @@ concurrency:
 
 'on':
   workflow_dispatch:
+  push:
+    branches:
+      - feat/telegram-dot-rebrand
+    paths:
+      - overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineController.java
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     permissions:
       contents: write
     runs-on: ubuntu-22.04
