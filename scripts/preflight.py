@@ -311,6 +311,8 @@ check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, b
       and "layout.scrollToPositionWithOffset(targetPosition, savedAnchorTop);" in timeline_controller_source
       and "if (wasAtBottom)" not in timeline_controller_source
       and 'scrollToTopButton.setText("↓")' in timeline_controller_source
+      and 'scrollToTopButton.setContentDescription("Scroll down to the newest messages in DotLine")' in timeline_controller_source
+      and "scrollToTopButton.setOnClickListener" in timeline_controller_source
       and "smoothScrollToPosition(adapter.getItemCount() - 1)" in timeline_controller_source
       and "newMessagesAvatar = new FrameLayout(context);" in timeline_controller_source
       and "AvatarView avatar = new AvatarView(context());" in timeline_controller_source
@@ -319,6 +321,8 @@ check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, b
       and "0xffd9ff43" not in timeline_controller_source
       and "0x99d9ff43" not in timeline_controller_source,
       "Timeline must start at the oldest item and show a monochrome new-message jump indicator with the source channel avatar")
+check("return maxRadius * 0.5f * (1f - fullScreen);" in patch_source,
+      "All Telegram X avatars must share the same rounded-square display radius")
 check("DotTimelineHomeOverlay.install(this" in patch_source
       and "setDotTimelineSelected (boolean selected)" in patch_source
       and "if (!selected)" in patch_source
