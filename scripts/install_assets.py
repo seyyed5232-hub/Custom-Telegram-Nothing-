@@ -21,6 +21,7 @@ ASSETS = {
     "arrow_left.xml": "dot_baseline_arrow_back_24.xml",
     "tick_single.xml": "deproko_baseline_check_single_24.xml",
     "tick_double.xml": "deproko_baseline_check_double_24.xml",
+    "dot_mark_monochrome.xml": "dot_mark_monochrome.xml",
 }
 
 destination = TGX / "app/src/main/res/drawable"
