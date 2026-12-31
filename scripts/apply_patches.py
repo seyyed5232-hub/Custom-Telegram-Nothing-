@@ -176,8 +176,8 @@ patches = [
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/player/RecordAudioVideoController.java",
-        "        } else {\n          startTimers(SystemClock.uptimeMillis());\n        }",
-        "        } else {\n          if (currentRecording == RECORD_MODE_AUDIO && !dotVoiceSoundStarted && tdlib != null) {\n            dotVoiceSoundStarted = true;\n            tdlib.notifications().playDotUiSound(\"dot_mech_voice_start\", R.raw.sound_out);\n          }\n          startTimers(SystemClock.uptimeMillis());\n        }"
+        "      } else {\n        startTimers(SystemClock.uptimeMillis());\n      }",
+        "      } else {\n        if (currentRecording == RECORD_MODE_AUDIO && !dotVoiceSoundStarted && tdlib != null) {\n          dotVoiceSoundStarted = true;\n          tdlib.notifications().playDotUiSound(\"dot_mech_voice_start\", R.raw.sound_out);\n        }\n        startTimers(SystemClock.uptimeMillis());\n      }"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/player/RecordAudioVideoController.java",
