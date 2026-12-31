@@ -119,7 +119,6 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     timelineController.setParentWrapper(host);
     timelineController.bindThemeListeners(host);
     timelineView = timelineController.getValue();
-    timelineController.setThemeRefreshListener(this::refreshThemeColors);
     FrameLayout.LayoutParams timelineParams = new FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     addView(timelineView, timelineParams);
@@ -185,6 +184,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
 
     // Dot opens directly on DotLine on every fresh app launch.
     selectTimeline(true);
+    timelineController.setThemeRefreshListener(this::refreshThemeColors);
     refreshThemeColors();
   }
 
