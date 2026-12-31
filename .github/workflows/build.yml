@@ -100,7 +100,7 @@ jobs:
 
           find app/src -iname 'app_launcher*.xml' | while read -r f; do
             sed -i 's#<monochrome android:drawable="@drawable/app_adaptive_fg_monochrome" />#<monochrome android:drawable="@drawable/dot_mark_monochrome" />#' "$f"
-            echo "Removed monochrome line from $f"
+            echo "Applied Dot monochrome mark to themed launcher $f"
           done
 
       - name: Install Telegram Dot typography assets
