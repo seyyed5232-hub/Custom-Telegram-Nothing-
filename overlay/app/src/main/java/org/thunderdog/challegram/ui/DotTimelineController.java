@@ -213,7 +213,13 @@ public final class DotTimelineController extends ViewController<Void> {
     scrollToTopButton.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
     scrollToTopButton.setGravity(Gravity.CENTER);
     scrollToTopButton.setIncludeFontPadding(false);
-    scrollToTopButton.setContentDescription("Back to top of Timeline");
+    scrollToTopButton.setContentDescription("Scroll down to the newest messages in DotLine");
+    scrollToTopButton.setOnClickListener(v -> {
+      if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
+        recyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
+      }
+      if (pendingNewMessageCount > 0) clearNewMessagesIndicator();
+    });
     indicatorContent.addView(scrollToTopButton, new LinearLayout.LayoutParams(dp(26), dp(26)));
 
     personalMessageDot = new View(context);
@@ -270,9 +276,8 @@ public final class DotTimelineController extends ViewController<Void> {
           recyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
         }
         clearNewMessagesIndicator();
-      } else if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
-        recyclerView.smoothScrollToPosition(0);
       }
+
     });
 
     recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
