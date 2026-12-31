@@ -165,9 +165,14 @@ patches = [
         "if (audioManager() == null || (Recorder.instance().isRecording() && soundResource != getDotSoundOrFallback(\"dot_mech_voice_start\", R.raw.sound_out))) {"
     ),
     (
-        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
-        "          if (needAnimation) {\n            scheduleSetReactionAnimation(new NextReactionAnimation(entry.getTGReaction(), NextReactionAnimation.TYPE_CLICK));",
-        "          if (needAnimation) {\n            tdlib.notifications().playDotUiSound(\"dot_mech_reaction\", R.raw.sound_out);\n            scheduleSetReactionAnimation(new NextReactionAnimation(entry.getTGReaction(), NextReactionAnimation.TYPE_CLICK));"
+        "app/src/main/java/org/thunderdog/challegram/data/TGReactions.java",
+        "import org.thunderdog.challegram.telegram.Tdlib;",
+        "import org.thunderdog.challegram.telegram.Tdlib;\nimport org.thunderdog.challegram.R;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGReactions.java",
+        "    boolean hasReaction = !hasReaction(reactionType);\n    if (hasReaction) {",
+        "    boolean hasReaction = !hasReaction(reactionType);\n    tdlib.notifications().playDotUiSound(\"dot_mech_reaction\", R.raw.sound_out);\n    if (hasReaction) {"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/player/RecordAudioVideoController.java",
