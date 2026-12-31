@@ -16,6 +16,6 @@
 
 ## Current resource inventory
 
-The active set includes send, scheduled send, microphone, attachment, camera, video, search, emoji, GIF, sticker, keyboard, chevron-down, back, single/double message receipts, and the Nova monochrome system mark.
+The active set includes send, scheduled send, microphone, attachment, camera, video, search, emoji, GIF, sticker, keyboard, chevron-down, back, reply, forward, pin/unpin, edit, delete, single/double message receipts, and the Nova monochrome system mark. The six message-action glyphs are scoped to the message context menu and selected-message header actions; they do not globally replace unrelated Telegram X surfaces.
 
 Before adding more icons, inventory the actual pinned-source consumers and prioritize frequently used Dot-facing controls. Do not replace every similarly named Telegram X drawable globally.
