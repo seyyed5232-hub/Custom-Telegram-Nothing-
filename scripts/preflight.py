@@ -1268,6 +1268,7 @@ if not errors and patches:
             main_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/ui/MainController.java").read_text(encoding="utf-8")
             drawer_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/navigation/DrawerController.java").read_text(encoding="utf-8")
             chat_view = (test_tgx / "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java").read_text(encoding="utf-8")
+            draw_algorithms = (test_tgx / "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java").read_text(encoding="utf-8")
             chats_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java").read_text(encoding="utf-8")
             check("R.drawable.dot_baseline_gallery_24, R.string.Gallery" in media_layout,
                   "Dot gallery icon is not scoped to the attachment gallery action")
@@ -1289,6 +1290,19 @@ if not errors and patches:
                   "Dot unread marker must fade out cleanly as a chat enters selection mode")
             check("dotRadius + Screen.dpf(1.5f)" in chat_view,
                   "Dot unread marker must retain a contrasting outline over avatar imagery")
+
+            counter_draw = draw_algorithms.split(
+                "if (needBackground && backgroundAlpha > 0f) {", 1
+            )[-1].split("float startX = rectF.centerX() - contentWidth / 2f;", 1)[0]
+            check("rectF.width() == rectF.height()" not in counter_draw
+                  and "drawCircle(" not in counter_draw,
+                  "Unread counters must not switch single-digit badges back to circular shapes")
+            check(counter_draw.count("c.drawRoundRect(") >= 6,
+                  "All unread-counter fill and outline branches must use rounded rectangles")
+            check("drawRectHeight * .60f" in counter_draw
+                  and "Math.min(fillingRadius, drawRectHeight * .60f)" in counter_draw
+                  and "Math.min(outlineRadius, drawRectHeight * .60f)" in counter_draw,
+                  "Unread-counter corner radii must stay proportionate for square and multi-digit badges")
             chat_list_decorator = chats_controller.split("public void onDraw (@NonNull Canvas c, RecyclerView parent", 1)[-1].split("@Override", 1)[0]
             check("Dot uses spacing and contrast instead of per-row divider lines." in chat_list_decorator,
                   "Chat List must replace per-row divider lines with Dot spacing")
