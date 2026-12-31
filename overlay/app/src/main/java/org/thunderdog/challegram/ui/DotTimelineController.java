@@ -135,13 +135,6 @@ public final class DotTimelineController extends ViewController<Void> {
     titleGroup.addView(brandDot, brandDotParams);
     titleRow.addView(titleGroup, new FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
-    android.widget.ImageButton search = new android.widget.ImageButton(context);
-    search.setImageResource(android.R.drawable.ic_menu_search);
-    search.setColorFilter(COLOR_PRIMARY);
-    search.setBackgroundColor(Color.TRANSPARENT);
-    search.setContentDescription("Search");
-    search.setOnClickListener(v -> DotTimelineHomeOverlay.openNativeSearch());
-    titleRow.addView(search, new FrameLayout.LayoutParams(dp(40), dp(36), Gravity.RIGHT | Gravity.CENTER_VERTICAL));
     timelineHeader.addView(titleRow, new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -194,12 +187,12 @@ public final class DotTimelineController extends ViewController<Void> {
     LinearLayout indicatorContent = new LinearLayout(context);
     indicatorContent.setOrientation(LinearLayout.HORIZONTAL);
     indicatorContent.setGravity(Gravity.CENTER_VERTICAL);
-    indicatorContent.setPadding(dp(9), dp(6), dp(9), dp(6));
+    indicatorContent.setPadding(dp(6), dp(3), dp(6), dp(3));
     indicatorContent.setBackground(createFloatingControlBackground(false));
     indicatorContent.setElevation(dp(8));
 
     newMessagesAvatar = new FrameLayout(context);
-    newMessagesAvatar.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
+    newMessagesAvatar.setLayoutParams(new LinearLayout.LayoutParams(dp(26), dp(26)));
     indicatorContent.addView(newMessagesAvatar);
     newMessagesAvatar.setVisibility(View.GONE);
 
@@ -221,7 +214,7 @@ public final class DotTimelineController extends ViewController<Void> {
     scrollToTopButton.setGravity(Gravity.CENTER);
     scrollToTopButton.setIncludeFontPadding(false);
     scrollToTopButton.setContentDescription("Back to top of Timeline");
-    indicatorContent.addView(scrollToTopButton, new LinearLayout.LayoutParams(dp(30), dp(30)));
+    indicatorContent.addView(scrollToTopButton, new LinearLayout.LayoutParams(dp(26), dp(26)));
 
     personalMessageDot = new View(context);
     GradientDrawable personalDot = new GradientDrawable();
@@ -242,7 +235,7 @@ public final class DotTimelineController extends ViewController<Void> {
     LinearLayout allReadControl = new LinearLayout(context);
     allReadControl.setOrientation(LinearLayout.HORIZONTAL);
     allReadControl.setGravity(Gravity.CENTER);
-    allReadControl.setPadding(dp(18), dp(10), dp(18), dp(10));
+    allReadControl.setPadding(dp(14), dp(6), dp(14), dp(6));
     allReadControl.setBackground(createFloatingControlBackground(true));
     allReadControl.setElevation(dp(8));
     View allReadDot = new View(context);
@@ -301,6 +294,7 @@ public final class DotTimelineController extends ViewController<Void> {
     if (isDestroyed() || adapter == null || emptyView == null) {
       return;
     }
+    if (!active && !returnAnchorPending) captureTimelineReturnAnchor();
     adapter.setActive(active);
     if (!active) {
       // Keep the repository, snapshot and RecyclerView layout state alive while
@@ -497,7 +491,7 @@ public final class DotTimelineController extends ViewController<Void> {
     if (firstSnapshot && complete && nextEntries.isEmpty()) {
       startAtTopOnNextSnapshot = false;
     }
-    if (savedAnchorPosition != RecyclerView.NO_POSITION && !returnRestoreRequested) {
+    if (savedAnchorPosition != RecyclerView.NO_POSITION && !returnRestoreRequested && !returnAnchorPending) {
       recyclerView.post(() -> {
         if (recyclerView == null || adapter == null || adapter.getItemCount() == 0) return;
         int targetPosition = RecyclerView.NO_POSITION;
@@ -562,7 +556,7 @@ public final class DotTimelineController extends ViewController<Void> {
     GradientDrawable background = new GradientDrawable();
     background.setColor(0xff202020);
     // Match Telegram's compact unread-counter badge: a crisp, softly squared shape.
-    background.setCornerRadius(dp(expanded ? 15 : 14));
+    background.setCornerRadius(dp(expanded ? 24 : 22));
     background.setStroke(dp(1), 0x66777777);
     return background;
   }
