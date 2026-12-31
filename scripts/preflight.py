@@ -951,8 +951,8 @@ except (ET.ParseError, OSError) as exc:
 
 check('dot_mark_monochrome' in build and '/<monochrome/d' not in build,
       "Adaptive launcher must retain Android themed-icon support using the Dot monochrome mark")
-check('dot_mark_monochrome' in patch_source,
-      "Notification small-icon routing must use the Dot monochrome mark")
+check('dot_notification_small' in patch_source,
+      "Notification small-icon routing must use the dedicated 24dp Dot mark")
 
 # Both pinned adaptive launcher variants must expose the monochrome layer and
 # the workflow must replace its upstream asset rather than deleting the layer.
