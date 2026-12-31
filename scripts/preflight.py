@@ -271,6 +271,12 @@ for token in ("## Timing tokens", "## Easing and movement", "## Interaction rule
               "## Accessibility and performance", "## Haptics", "Pinned-source audit",
               "SendButton", "No Dot-specific haptic was added"):
     check(token in motion_text, f"Dot Motion Language is missing required motion/haptic rule: {token}")
+motion_patches = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
+for token in ("MotionEvent.ACTION_DOWN", "MotionEvent.ACTION_UP", "MotionEvent.ACTION_CANCEL",
+              "scaleX(0.96f)", "scaleY(0.96f)", "scaleX(1f)", "scaleY(1f)",
+              "setDuration(100L)", "setDuration(120L)", "animate().cancel()",
+              "DecelerateInterpolator"):
+    check(token in motion_patches, f"SendButton Dot press motion patch is missing: {token}")
 check("DotTimelineReadPlan.java" in build, "Dot Timeline read planner is not installed by build workflow")
 check("DotTimelineSnapshot.java" in build, "Dot Timeline snapshot model is not installed by build workflow")
 check("DotTimelineChatListSource.java" in build, "Dot Timeline chat-list source is not installed by build workflow")
