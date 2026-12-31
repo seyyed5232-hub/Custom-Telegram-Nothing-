@@ -167,7 +167,7 @@ public final class DotTimelineController extends ViewController<Void> {
     LinearLayout indicatorContent = new LinearLayout(context);
     indicatorContent.setOrientation(LinearLayout.HORIZONTAL);
     indicatorContent.setGravity(Gravity.CENTER_VERTICAL);
-    indicatorContent.setPadding(dp(12), dp(8), dp(12), dp(8));
+    indicatorContent.setPadding(dp(9), dp(6), dp(9), dp(6));
     indicatorContent.setBackground(createFloatingControlBackground(false));
     indicatorContent.setElevation(dp(8));
 
@@ -187,9 +187,9 @@ public final class DotTimelineController extends ViewController<Void> {
     newMessagesIndicator.setVisibility(View.GONE);
 
     scrollToTopButton = new TextView(context);
-    scrollToTopButton.setText("↑");
+    scrollToTopButton.setText("↓");
     scrollToTopButton.setTextColor(COLOR_PRIMARY);
-    scrollToTopButton.setTextSize(25f);
+    scrollToTopButton.setTextSize(22f);
     scrollToTopButton.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
     scrollToTopButton.setGravity(Gravity.CENTER);
     scrollToTopButton.setIncludeFontPadding(false);
@@ -447,7 +447,7 @@ public final class DotTimelineController extends ViewController<Void> {
     GradientDrawable background = new GradientDrawable();
     background.setColor(0xff202020);
     // Match Telegram's compact unread-counter badge: a crisp, softly squared shape.
-    background.setCornerRadius(dp(expanded ? 10 : 9));
+    background.setCornerRadius(dp(expanded ? 15 : 14));
     background.setStroke(dp(1), 0x66777777);
     return background;
   }
