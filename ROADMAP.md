@@ -763,3 +763,13 @@
 - README و Preflight با رفتار جدید هماهنگ شدند تا تولید صدای جایگزین ناخواسته در آینده دوباره وارد مسیر ساخت نشود.
 - اجرای No-Build Preflight شمارهٔ ۸۹ روی clone تمیز موفق بود؛ اصلاحات جدید installer هنوز منتظر اجرای Preflight بعدی هستند.
 - هیچ compile، تست دستگاه یا build اجرا نشده است.
+
+
+### ممیزی انتخاب صدا و سازگاری Notification Channel — 2026-12-31
+
+- در TGX pinned، انتخاب صدای اعلان از مسیر `SettingsNotificationController` انجام می‌شود. فهرست فعلی از `RingtoneManager` ساخته می‌شود، پیش‌نمایش با `RingtoneManager.getRingtone(...).play()` انجام می‌شود و انتخاب نهایی از `TdlibNotificationManager.setDefaultSound/setCustomSound` عبور می‌کند.
+- در Android 8 به بالا، TGX برای تغییر انتخاب کاربر نسخه‌ی Channel را افزایش می‌دهد و Channel جدید می‌سازد؛ این مسیر native باید حفظ شود. کانال موجود را نمی‌توان با `setSound` دوباره تغییر داد و نباید برای اعمال صدای پیش‌فرض Dot آن را بی‌اجازه reset کرد.
+- گزینه‌ی Dot از فهرست معمول system picker قابل انتخاب نیست، چون فایل `res/raw` در فهرست ringtoneهای MediaStore ظاهر نمی‌شود. مسیر کم‌ریسک برای پشتیبانی انتخاب/پیش‌نمایش، افزودن یک `RingtoneItem` اختصاصی به فهرست داخلی TGX در صورت وجود asset و استفاده از همان preview/ذخیره‌سازی native است؛ این UI باید فقط وقتی فایل واقعی حاضر است فعال شود.
+- بررسی Android API نشان داد `NotificationChannel.setSound` فقط پیش از ثبت Channel قابل تنظیم است و مستندات Android درباره‌ی ناپایداری URI عددی resource هشدار می‌دهند. patch اعلان به URI مبتنی بر نام resource تغییر کرد: `android.resource://package/raw/dot_mech_notify`؛ شناسه‌ی عددی تولیدشده دیگر در URI ذخیره نمی‌شود. مستندات: <https://developer.android.com/reference/android/app/NotificationChannel#setSound(android.net.Uri,android.media.AudioAttributes)> و <https://developer.android.com/reference/android/media/RingtoneManager#getRingtone(android.content.Context,android.net.Uri)>.
+- رفتار دقیق preview با URI از نوع `android.resource` و upgrade/restore کانال هنوز باید روی دستگاه واقعی آزمایش شود؛ این مرحله source-level است، نه runtime verification.
+- برای انتخاب و پیش‌نمایش اختصاصی، منتظر حضور WAVهای واقعی در `assets/sounds/` می‌مانیم؛ تا آن زمان native fallback و انتخاب‌های فعلی کاربر حفظ می‌شوند.
