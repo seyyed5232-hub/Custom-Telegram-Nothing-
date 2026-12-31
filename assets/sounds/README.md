@@ -1,16 +1,21 @@
-# Approved Telegram Dot sound family
+# Telegram Dot mechanical sound family
 
-Place the three already-approved WAV files in this directory with these exact names. Do not regenerate or substitute them.
+The sound family uses one restrained mechanical timbre: short band-limited sine clicks, fast attacks, and compact decays. The reaction and voice-recording cues are designed as variations of the established send/receive sound shapes, not as a separate sound style.
 
-| File | Role | Native path |
+| File | Role | Native resource |
 |---|---|---|
-| `dot-mech-send.wav` | In-app outgoing message sound | SoundPool, replacing `sound_out` when installed |
-| `dot-mech-receive.wav` | In-app incoming message sound | SoundPool, replacing `sound_in` when installed |
-| `dot-mech-notify.wav` | Default notification sound for newly created channels | `android.resource://…/raw/dot_mech_notify` |
+| `dot-mech-send.wav` | In-app outgoing message | `raw/dot_mech_send` |
+| `dot-mech-receive.wav` | In-app incoming message | `raw/dot_mech_receive` |
+| `dot-mech-notify.wav` | Default sound for newly created notification channels | `raw/dot_mech_notify` |
+| `dot-mech-reaction.wav` | Reacting to a message | `raw/dot_mech_reaction` |
+| `dot-mech-voice-start.wav` | Starting a voice recording | `raw/dot_mech_voice_start` |
+| `dot-mech-voice-stop.wav` | Ending a voice recording | `raw/dot_mech_voice_stop` |
 
-`scripts/install_sounds.py` installs the family only when all three files are present and validates the WAV headers. Until then, Telegram X's original in-app sounds and Android's default notification sound remain as fallbacks.
+`scripts/install_sounds.py` installs all six WAV resources and validates their headers and audio format. If the approved WAV source files are not present in `assets/sounds`, it creates the deterministic temporary mechanical family during installation; it does not start an Android build.
 
-Notification channel behavior is deliberately non-destructive:
+The new cues are sound assets only at this stage. Their playback hooks still need to be connected to the reaction and voice-recording actions.
+
+Notification channel behavior remains non-destructive:
 - A non-empty saved sound URI is preserved.
 - An explicitly empty sound remains silent.
 - The Dot notification sound is used only when no sound preference is stored and the resource exists.
