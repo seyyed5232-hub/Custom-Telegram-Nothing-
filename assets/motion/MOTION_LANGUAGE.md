@@ -1,6 +1,6 @@
 # Telegram Dot — Motion Language
 
-Status: design specification for Phase 1.4. This file defines the motion contract; it does not claim runtime integration or device verification.
+Status: Phase 1.4 motion contract and scoped runtime integration. Static source integration is recorded below; compilation and device verification remain a separate build-authorized gate.
 
 ## Character
 
@@ -80,6 +80,27 @@ These are target ranges, not permission to replace Telegram X timings globally. 
 | Select message | restrained check-state transition | existing native selection behavior only | none |
 | Success | compact confirmation, no toast duplication | none by default | none by default |
 | Error/restriction | native error presentation; no success animation | none added | native behavior |
+
+## Runtime integration (Phase 1.4)
+
+The motion contract is now connected to a small, verified interaction surface. It deliberately reuses Telegram X behavior elsewhere instead of layering duplicate feedback over it.
+
+| Interaction | Runtime behavior | Dot change |
+|---|---|---|
+| Send control press | `SendButton` animates the whole control to 0.96 scale over 100 ms on down, then returns to 1.00 over 120 ms on up/cancel. | Scoped patch; decelerate easing; any in-flight press animation is cancelled before the next target state. |
+| Copy | Telegram X `UI.copyText` routes through `UIHandler.COPY_TEXT` and its existing confirmation toast. | No duplicate toast, sound, or vibration. |
+| Select | Native Telegram X selection-state transition and existing selection feedback remain authoritative. | No extra haptic or row animation. |
+| Send success/failure | Telegram X exposes distinct send-success and send-failure callbacks, but the composer button is not the authoritative message lifecycle owner. | No speculative success animation; native message-state presentation remains authoritative. |
+| Error/restriction | Existing native error/restriction presentation. | No success-shaped motion and no extra sound/haptic. |
+
+`ViewPropertyAnimator` follows Android's animator duration scale. Down/up/cancel transitions replace any in-flight animation, and the underlying touch/action path is not delayed. The send control's press motion is the only new runtime animation in this phase; larger navigation, message-row and waveform motion belong to their owning phases.
+
+### Feedback coordination in the shipped source path
+
+- Haptics remain native and preference-aware. No custom vibrator call or duplicate haptic was introduced.
+- Copy remains visual/native-toast only.
+- Send/receive sounds remain on the existing TGX sound path until approved WAV assets are actually present. No placeholder sound is generated or installed.
+- Android notification-channel sound remains owned by the channel and existing user choices.
 
 ## Implementation gate
 
