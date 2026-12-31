@@ -394,7 +394,7 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java",
         "R.drawable.baseline_forward_24",
         "R.drawable.dot_baseline_forward_24"
-    ),,
+    ),
 
     (
         "app/src/main/java/org/thunderdog/challegram/component/attach/MediaLayout.java",
