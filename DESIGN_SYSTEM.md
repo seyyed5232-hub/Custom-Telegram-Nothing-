@@ -89,5 +89,5 @@ Red is reserved for meaningful error or danger states. Read status uses neutral 
 - Native count indicators are text-only bracket labels: `[6]`, `[12]`, `[99+]`; no filled badge, circle, outline or container.
 - Counter typography follows the app's configured Latin typeface, medium visual weight and stable digit widths; preserve native count animation and measured width.
 - Default and muted chat counters use the same neutral theme color (`ColorId.textLight`).
-- A chat with notifications/sound enabled uses the theme's dedicated Dot red for its unread, mention and reaction counters (`ColorId.textNegative`: Dark `#E1262F`, Light `#D9212B`).
+- A chat whose actual notification sound is enabled uses the theme's dedicated Dot red for its unread, mention and reaction counters (`ColorId.textNegative`: Dark `#E1262F`, Light `#D9212B`).
 - Aggregate counters that do not belong to one chat remain neutral. Do not recolor Dock/folder totals based on an individual chat's notification state.
