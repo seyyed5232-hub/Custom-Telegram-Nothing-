@@ -136,6 +136,15 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
 
     TGMessage parsed = TGMessage.valueOf(renderManager, message, chat, null,
         (androidx.collection.LongSparseArray<TdApi.ChatAdministrator>) null);
+    // Telegram X builds an album by starting from its newest message and
+    // combining each older member into the same TGMessage, exactly as the
+    // native channel history loader does.
+    for (int i = 1; i < entry.albumMessages.size(); i++) {
+      Object member = entry.albumMessages.get(i);
+      if (member instanceof TdApi.Message) {
+        parsed.combineWith((TdApi.Message) member, true);
+      }
+    }
     int width = availableWidth > 0 ? availableWidth
         : getResources().getDisplayMetrics().widthPixels;
     parsed.mergeWith(null, true);
