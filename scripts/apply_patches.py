@@ -517,6 +517,57 @@ patches.append((
     "    return org.thunderdog.challegram.util.DotJalaliDate.format(getComparingDate(), Lang.getDate(getComparingDate(), TimeUnit.SECONDS));"
 ))
 
+
+# Dot bracket counters: keep the native count animation and width measurement,
+# but display counts as typographic [n] labels with no filled badge.
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
+        "    private int textColorId = ColorId.badgeText;\n    private int mutedTextColorId = ColorId.badgeMutedText;",
+        "    private int textColorId = ColorId.textLight;\n    private int mutedTextColorId = ColorId.textLight;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
+        "    private int flags = FLAG_ALL_BOLD | FLAG_NEED_BACKGROUND | FLAG_OUTLINE_AFFECTS_BACKGROUND_SIZE;",
+        "    private int flags = 0;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
+        "  private final boolean visibleIfZero;",
+        "  private Boolean dotSoundEnabled;\n  private final boolean visibleIfZero;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
+        "  public void setMuted (boolean isMuted, boolean animated) {",
+        "  public void setDotSoundEnabled (@Nullable Boolean enabled) {\n    dotSoundEnabled = enabled;\n  }\n\n  public void setMuted (boolean isMuted, boolean animated) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
+        "      counter.setCounter(count, textRepresentation != null ? textRepresentation : Strings.buildCounter(count), animateChanges);",
+        "      String displayText = textRepresentation != null ? textRepresentation : Strings.buildCounter(count);\n      counter.setCounter(count, \"[\" + displayText + \"]\", animateChanges);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
+        "  public int defaultTextColor () {\n    return colorSet != null ? colorSet.defaultTextColor() : getColor(getMuteFactor(), textColorId, mutedTextColorId, failedTextColorId);\n  }",
+        "  public int defaultTextColor () {\n    if (dotSoundEnabled != null && !isFailed.getValue()) {\n      return Theme.getColor(dotSoundEnabled ? ColorId.textNegative : ColorId.textLight);\n    }\n    return colorSet != null ? colorSet.defaultTextColor() : getColor(getMuteFactor(), textColorId, mutedTextColorId, failedTextColorId);\n  }"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+        "    Counter counter = chat.getCounter();\n    float counterRight = viewWidth - getRightPadding();",
+        "    Counter counter = chat.getCounter();\n    counter.setDotSoundEnabled(chat.notificationsEnabled());\n    float counterRight = viewWidth - getRightPadding();"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+        "    Counter mentionCounter = chat.getMentionCounter();\n    mentionCounter.draw",
+        "    Counter mentionCounter = chat.getMentionCounter();\n    mentionCounter.setDotSoundEnabled(chat.notificationsEnabled());\n    mentionCounter.draw"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+        "    Counter reactionCounter = chat.getReactionsCounter();\n    reactionCounter.draw",
+        "    Counter reactionCounter = chat.getReactionsCounter();\n    reactionCounter.setDotSoundEnabled(chat.notificationsEnabled());\n    reactionCounter.draw"
+    ),
+])
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
