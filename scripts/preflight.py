@@ -1110,6 +1110,8 @@ if not errors and patches:
                   "Dot unread marker must cover counted and manually marked unread chats without treating failures as unread")
             check("viewWidth - getAvatarLeft(chatListMode) - getAvatarSize(chatListMode) + Screen.dp(5f)" in chat_view,
                   "Dot unread marker must mirror its avatar position correctly in RTL")
+            check("DrawAlgorithms.drawIcon(c, avatarReceiver, rtl ? 45f : 315f," in chat_view,
+                  "Scheduled-message avatar marker must mirror away from the Dot unread marker in RTL")
             check("float dotAlpha = 1f - isSelected.getFloatValue();" in chat_view,
                   "Dot unread marker must fade out cleanly as a chat enters selection mode")
             check("dotRadius + Screen.dpf(1.5f)" in chat_view,
