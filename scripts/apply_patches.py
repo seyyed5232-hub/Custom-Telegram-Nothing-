@@ -432,8 +432,8 @@ patches.append((
 
 patches.append((
     "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
-    "    if (chat.showMute()) {\n      Icons.drawBitmapRtl(\n        c,\n        R.drawable.deproko_baseline_notifications_off_24,\n        chat.getMuteLeft(),\n        getMuteTop(chatListMode),\n        Paints.getChatsMutePaint(),\n        viewWidth,\n        rtl\n      );\n    }",
-    "    if (chat.showMute()) {\n      org.thunderdog.challegram.tool.Drawables.draw(\n        c, getSparseDrawable(R.drawable.dot_baseline_mute_24, ColorId.NONE),\n        rtl ? viewWidth - chat.getMuteLeft() - Screen.dp(24) : chat.getMuteLeft(),\n        getMuteTop(chatListMode), Paints.getChatsMutePaint()\n      );\n    }"
+    "    if (chat.showMute()) {\n      Drawables.drawRtl(c, Icons.getChatMuteDrawable(ColorId.chatListMute), chat.getMuteLeft(), getMuteTop(chatListMode), Paints.getChatsMutePaint(), viewWidth, rtl);\n    }",
+    "    if (chat.showMute()) {\n      Drawables.drawRtl(c, getSparseDrawable(R.drawable.dot_baseline_mute_24, ColorId.NONE), chat.getMuteLeft(), getMuteTop(chatListMode), Paints.getChatsMutePaint(), viewWidth, rtl);\n    }"
 ))
 
 patched_sources = {}
