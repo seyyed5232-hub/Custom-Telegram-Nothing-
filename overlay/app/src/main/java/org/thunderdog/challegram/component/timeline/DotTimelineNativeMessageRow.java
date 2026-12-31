@@ -44,6 +44,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
   private boolean themeListenersRegistered;
   private final LinearLayout content;
   private final View sectionDivider;
+  private final TextView dateHeader;
   private final TextView groupTitle;
   private final FrameLayout messageHost;
   private final TimelineTouchLayer touchLayer;
@@ -86,8 +87,19 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     content.addView(sectionDivider, dividerParams);
     sectionDivider.setVisibility(GONE);
 
+    dateHeader = new TextView(context);
+    dateHeader.setTextColor(Theme.getColor(ColorId.textLight));
+    dateHeader.setTextSize(11f);
+    dateHeader.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+    dateHeader.setGravity(Gravity.CENTER_VERTICAL);
+    dateHeader.setPadding(dp(16), dp(12), dp(16), dp(4));
+    content.addView(dateHeader, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    dateHeader.setVisibility(GONE);
+
     groupTitle = new TextView(context);
     groupTitle.setTextColor(Theme.getColor(ColorId.textLight));
+    dateHeader.setTextColor(Theme.getColor(ColorId.textLight));
     groupTitle.setTextSize(12f);
     groupTitle.setGravity(Gravity.CENTER_VERTICAL);
     groupTitle.setPadding(dp(16), dp(7), dp(16), dp(3));
@@ -117,6 +129,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
       themeProvider.addThemeBackgroundColorListener(this, ColorId.background);
       themeProvider.addThemeBackgroundColorListener(sectionDivider, ColorId.separator);
       themeProvider.addThemeTextColorListener(groupTitle, ColorId.textLight);
+      themeProvider.addThemeTextColorListener(dateHeader, ColorId.textLight);
       themeListenersRegistered = true;
     }
   }
@@ -127,6 +140,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
       themeProvider.removeThemeListenerByTarget(this);
       themeProvider.removeThemeListenerByTarget(sectionDivider);
       themeProvider.removeThemeListenerByTarget(groupTitle);
+      themeProvider.removeThemeListenerByTarget(dateHeader);
       themeListenersRegistered = false;
     }
     super.onDetachedFromWindow();
@@ -232,6 +246,7 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     destroyNativeMessageView();
     destroyRenderContext();
     groupTitle.setVisibility(GONE);
+    dateHeader.setVisibility(GONE);
     sectionDivider.setVisibility(GONE);
     touchLayer.setNativeTarget(null);
     touchLayer.setTimelineClickListener(null);
@@ -321,6 +336,11 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     } else if (nativeMessageView instanceof MessageView) {
       ((MessageView) nativeMessageView).onDetachedFromRecyclerView();
     }
+  }
+
+  public void setDateHeader(@Nullable String label) {
+    dateHeader.setText(label == null ? "" : label);
+    dateHeader.setVisibility(label == null || label.isEmpty() ? GONE : VISIBLE);
   }
 
   public void setSectionDividerBefore(boolean visible) {
