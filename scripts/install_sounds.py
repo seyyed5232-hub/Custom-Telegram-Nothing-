@@ -41,7 +41,7 @@ if installed:
     keep = destination / "keep.xml"
     keep.write_text(
         '<resources xmlns:tools="http://schemas.android.com/tools" '
-        f'tools:keep="{",".join("@raw/" + name for name in installed)}" />\\n',
+        f'tools:keep="{",".join("@raw/" + name for name in installed)}" />\n',
         encoding="utf-8",
     )
 
