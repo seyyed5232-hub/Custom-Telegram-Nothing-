@@ -720,7 +720,7 @@ fields remove  private LinearLayout rootView;
       collapseNewMessagesControl();
       return;
     }
-    newMessagesIndicator.setText(pendingNewMessageCount + " new message"
+    newMessagesIndicator.setText("[" + pendingNewMessageCount + "] new message"
         + (pendingNewMessageCount == 1 ? "" : "s"));
     expandNewMessagesControl();
   }
