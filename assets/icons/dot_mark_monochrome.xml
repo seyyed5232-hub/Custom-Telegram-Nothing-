@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome reduction of the Nova folded-ribbon mark for Android surfaces. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14,76 L59,29 C67,21 80,21 88,29 C96,37 96,50 88,58 L57,89 L44,76 L75,45 C77,43 77,40 75,38 C73,36 70,36 68,38 L27,80 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M88,73 C96,73 103,80 103,88 C103,96 96,103 88,103 C80,103 73,96 73,88 C73,80 80,73 88,73 Z" />
+</vector>
