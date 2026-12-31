@@ -1316,8 +1316,13 @@ if not errors and patches:
                   "Default and muted counters must use the same neutral theme color")
             check("Theme.getColor(dotSoundEnabled ? ColorId.textNegative : ColorId.textLight)" in counter_source,
                   "Per-chat counters must use Dot red only when chat notifications are enabled")
-            check(chat_view.count("setDotSoundEnabled(chat.notificationsEnabled());") == 3,
-                  "Unread, mention and reaction counters must follow the owning chat's sound state")
+            tg_chat_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/data/TGChat.java").read_text(encoding="utf-8")
+            check("public boolean notificationsSoundEnabled ()" in tg_chat_source
+                  and "tdlib.notifications().isSoundEnabled(getChatId())" in tg_chat_source
+                  and "!isArchive() && notificationsEnabled()" in tg_chat_source,
+                  "Per-chat red counters must use the actual sound preference, not only the unmuted state")
+            check(chat_view.count("setDotSoundEnabled(chat.notificationsSoundEnabled());") == 3,
+                  "Unread, mention and reaction counters must follow the owning chat's actual sound state")
             chat_list_decorator = chats_controller.split("public void onDraw (@NonNull Canvas c, RecyclerView parent", 1)[-1].split("@Override", 1)[0]
             check("Dot uses spacing and contrast instead of per-row divider lines." in chat_list_decorator,
                   "Chat List must replace per-row divider lines with Dot spacing")
