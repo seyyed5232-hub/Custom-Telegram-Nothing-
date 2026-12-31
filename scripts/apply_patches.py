@@ -202,7 +202,7 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationChannelGroup.java",
         "    if (sound != null) {\n      channel.setSound(sound.isEmpty() ? null : Uri.parse(sound), null);\n    }",
-        "    if (sound != null) {\n      channel.setSound(sound.isEmpty() ? null : Uri.parse(sound), null);\n    }\n    if (sound == null) {\n      // New channels use Dot's notification sound when the asset is installed.\n      // Existing Android channel choices and explicit custom URIs are left untouched.\n      Context context = UI.getAppContext();\n      int dotSound = context.getResources().getIdentifier(\"dot_mech_notify\", \"raw\", context.getPackageName());\n      if (dotSound != 0) {\n        channel.setSound(Uri.parse(\"android.resource://\" + context.getPackageName() + \"/\" + dotSound), null);\n      }\n    }"
+        "    if (sound != null) {\n      channel.setSound(sound.isEmpty() ? null : Uri.parse(sound), null);\n    }\n    if (sound == null) {\n      // New channels use Dot's notification sound when the asset is installed.\n      // Existing Android channel choices and explicit custom URIs are left untouched.\n      Context context = UI.getAppContext();\n      int dotSound = context.getResources().getIdentifier(\"dot_mech_notify\", \"raw\", context.getPackageName());\n      if (dotSound != 0) {\n        channel.setSound(Uri.parse(\"android.resource://\" + context.getPackageName() + \"/raw/dot_mech_notify\"), null);\n      }\n    }"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
