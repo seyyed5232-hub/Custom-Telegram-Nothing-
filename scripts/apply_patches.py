@@ -436,6 +436,39 @@ patches.append((
     "    if (chat.showMute()) {\n      Drawables.drawRtl(c, getSparseDrawable(R.drawable.dot_baseline_mute_24, ColorId.NONE), chat.getMuteLeft(), getMuteTop(chatListMode), Paints.getChatsMutePaint(), viewWidth, rtl);\n    }"
 ))
 
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
+        "      final int separatorLeft = Screen.dp(72f);\n      final int separatorHeight = Math.max(1, Screen.dp(.5f, 3f));\n      final int separatorColor = Theme.separatorColor();\n      final float maxAlpha = Theme.getShadowDepth();",
+        "      final float maxAlpha = Theme.getShadowDepth();"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
+        "                if (lineFactor != 0f) {\n                  final int color = ColorUtils.alphaColor(lineFactor, Theme.separatorColor());\n                  c.drawRect(0, top - separatorHeight, right, top, Paints.fillingPaint(color));\n                }",
+        "                // Dot keeps the native section shadow without drawing a divider line."
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
+        "                if (lineFactor != 0f) {\n                  final int color = ColorUtils.alphaColor(lineFactor, Theme.separatorColor());\n                  c.drawRect(0, top, right, top + separatorHeight, Paints.fillingPaint(color));\n                  c.drawRect(0, bottom - separatorHeight, right, bottom, Paints.fillingPaint(color));\n                }",
+        "                // Dot keeps native pinned/archive spacing and shadows without divider lines."
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
+        "          boolean needSeparator = true;\n",
+        ""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
+        "                needSeparator = false;\n",
+        ""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/ChatsController.java",
+        "          if (needSeparator) {\n            int separatorTop = view.getBottom() + offsetTop;\n            if (Lang.rtl()) {\n              c.drawRect(0, separatorTop, right - separatorLeft, separatorTop + separatorHeight, Paints.fillingPaint(separatorColor));\n            } else {\n              c.drawRect(separatorLeft, separatorTop, right, separatorTop + separatorHeight, Paints.fillingPaint(separatorColor));\n            }\n          }",
+        "          // Dot uses spacing and contrast instead of per-row divider lines."
+    )
+])
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
