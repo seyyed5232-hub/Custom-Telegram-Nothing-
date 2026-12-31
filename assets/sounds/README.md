@@ -1,6 +1,6 @@
 # Telegram Dot mechanical sound family
 
-The sound family uses one restrained mechanical timbre: short band-limited sine clicks, fast attacks, and compact decays. The reaction and voice-recording cues are designed as variations of the established send/receive sound shapes, not as a separate sound style.
+The six sound roles are mapped to native Telegram X playback paths. Only approved WAV files physically present in this directory are installed; the installer never synthesizes substitute audio.
 
 | File | Role | Native resource |
 |---|---|---|
@@ -11,12 +11,14 @@ The sound family uses one restrained mechanical timbre: short band-limited sine 
 | `dot-mech-voice-start.wav` | Starting a voice recording | `raw/dot_mech_voice_start` |
 | `dot-mech-voice-stop.wav` | Ending a voice recording | `raw/dot_mech_voice_stop` |
 
-`scripts/install_sounds.py` installs all six WAV resources and validates their headers and audio format. If the approved WAV source files are not present in `assets/sounds`, it creates the deterministic temporary mechanical family during installation; it does not start an Android build.
+All approved WAVs must be mono, 16-bit PCM, and 44.1 kHz. The installer validates each available source and adds only installed resources to `keep.xml`.
 
-The reaction cue is played after a successful reaction toggle. Voice-start plays on the first real recorder amplitude callback, and voice-stop plays only when an active voice recording ends or is paused. All three use Telegram X's existing in-app SoundPool path and respect the In-App Chat Sounds setting.
+When a source WAV is absent, its resource is not created and Telegram X's original in-app sound remains the fallback. This is intentional: missing approved audio must never be replaced by a synthetic placeholder during a build.
+
+The reaction cue is played after a successful reaction toggle. Voice-start plays on the first real recorder amplitude callback, and voice-stop plays only when an active voice recording ends or is paused. These use Telegram X's existing in-app SoundPool path and respect the In-App Chat Sounds setting.
 
 Notification channel behavior remains non-destructive:
 - A non-empty saved sound URI is preserved.
 - An explicitly empty sound remains silent.
-- The Dot notification sound is used only when no sound preference is stored and the resource exists.
+- The Dot notification sound is assigned only when no sound preference is stored and the approved resource is installed.
 - Existing Android channels are not version-bumped or forcibly reset; Android retains their user-controlled sound settings.
