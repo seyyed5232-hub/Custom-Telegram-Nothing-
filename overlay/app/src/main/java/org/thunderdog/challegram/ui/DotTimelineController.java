@@ -81,6 +81,7 @@ public final class DotTimelineController extends ViewController<Void> {
   private boolean repositoryStarted;
   private long repositoryGeneration;
   private final ArrayList<String> returnAnchorKeys = new ArrayList<>();
+  private final ArrayList<String> returnAnchorFallbackKeys = new ArrayList<>();
   private int returnAnchorTop;
   private boolean returnAnchorPending;
   private boolean returnRestoreRequested;
@@ -388,6 +389,8 @@ public final class DotTimelineController extends ViewController<Void> {
     allReadButton = null;
     allReadLabel = null;
     knownEntryKeys.clear();
+    returnAnchorKeys.clear();
+    returnAnchorFallbackKeys.clear();
     super.destroy();
   }
 
@@ -432,6 +435,7 @@ public final class DotTimelineController extends ViewController<Void> {
     adapter.setEntries(nextEntries);
     if (returnRestoreRequested && returnAnchorPending) {
       final ArrayList<String> savedKeys = new ArrayList<>(returnAnchorKeys);
+      final ArrayList<String> savedFallbackKeys = new ArrayList<>(returnAnchorFallbackKeys);
       final int savedTop = returnAnchorTop;
       recyclerView.post(() -> {
         if (recyclerView == null || adapter == null || !(recyclerView.getLayoutManager() instanceof LinearLayoutManager)) return;
@@ -443,11 +447,25 @@ public final class DotTimelineController extends ViewController<Void> {
           }
           if (target != RecyclerView.NO_POSITION) break;
         }
+        // If the tapped row and every later row disappeared (for example, the
+        // last unread album was opened), fall back to the nearest earlier row.
+        if (target == RecyclerView.NO_POSITION) {
+          for (String key : savedFallbackKeys) {
+            for (int i = 0; i < adapter.getItemCount(); i++) {
+              DotTimelineSnapshot.Entry candidate = adapter.getEntry(i);
+              if (candidate != null && key.equals(candidate.chatId + ":" + candidate.messageId)) { target = i; break; }
+            }
+            if (target != RecyclerView.NO_POSITION) break;
+          }
+        }
         if (target != RecyclerView.NO_POSITION) {
+          recyclerView.stopScroll();
+          if (recyclerView.getItemAnimator() != null) recyclerView.getItemAnimator().endAnimations();
           ((LinearLayoutManager) recyclerView.getLayoutManager()).scrollToPositionWithOffset(target, savedTop);
           returnAnchorPending = false;
           returnRestoreRequested = false;
           returnAnchorKeys.clear();
+          returnAnchorFallbackKeys.clear();
         }
       });
     }
@@ -461,7 +479,7 @@ public final class DotTimelineController extends ViewController<Void> {
     // Partial pages can still be prepending older entries and otherwise leave
     // the first visible row somewhere in the middle after loading settles.
     if (!initialPositionApplied && !nextEntries.isEmpty()
-        && startAtTopOnNextSnapshot && complete) {
+        && startAtTopOnNextSnapshot && complete && !returnRestoreRequested) {
       recyclerView.post(() -> {
         if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
           RecyclerView.LayoutManager manager = recyclerView.getLayoutManager();
@@ -875,9 +893,14 @@ public final class DotTimelineController extends ViewController<Void> {
     View firstView = layout.findViewByPosition(first);
     if (firstView == null) return;
     returnAnchorKeys.clear();
+    returnAnchorFallbackKeys.clear();
     for (int i = first; i < adapter.getItemCount(); i++) {
       DotTimelineSnapshot.Entry visible = adapter.getEntry(i);
       if (visible != null) returnAnchorKeys.add(visible.chatId + ":" + visible.messageId);
+    }
+    for (int i = first - 1; i >= 0; i--) {
+      DotTimelineSnapshot.Entry previous = adapter.getEntry(i);
+      if (previous != null) returnAnchorFallbackKeys.add(previous.chatId + ":" + previous.messageId);
     }
     returnAnchorTop = firstView.getTop() - recyclerView.getPaddingTop();
     returnAnchorPending = !returnAnchorKeys.isEmpty();
