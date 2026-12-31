@@ -36,6 +36,7 @@ Red is reserved for meaningful error or danger states. Read status uses neutral 
 
 ## Status language
 
+- The adaptive launcher uses the 108dp Nova monochrome layer; Android notifications use a separate centered 24dp white vector so the mark remains legible at status-bar scale.
 - Pending send: retain the native clock.
 - Sent / not yet read: one neutral 4dp square point.
 - Read: two neutral 4dp square points, aligned on the same baseline.
