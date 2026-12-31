@@ -650,7 +650,7 @@ check(asset_match is not None, "Could not locate ASSETS mapping in scripts/insta
 if asset_match:
     try:
         assets = ast.literal_eval("{" + asset_match.group(1) + "}")
-        check(len(assets) >= 15, f"Unexpected icon asset count: {len(assets)}")
+        check(len(assets) >= 21, f"Unexpected icon asset count: {len(assets)}")
         check("dot_mark_monochrome.xml" in assets,
               "Nova monochrome mark is not installed as a shared notification/adaptive icon resource")
         check(len(set(assets.values())) == len(assets), "Duplicate drawable target names")
@@ -733,6 +733,7 @@ for anchor in [
 outline_icons = [
     "send", "send_schedule", "mic", "paperclip", "camera", "video", "search", "emoji",
     "gif", "sticker", "keyboard", "chevron_down", "arrow_left",
+    "reply", "forward", "pin", "pin_undo", "edit", "delete",
 ]
 for name in outline_icons + ["tick_single", "tick_double"]:
     path = ROOT / "assets/icons" / f"{name}.xml"
@@ -745,6 +746,11 @@ for name in outline_icons + ["tick_single", "tick_double"]:
             check(all(p.get("{http://schemas.android.com/apk/res/android}fillColor")
                       == "@android:color/transparent" for p in paths),
                   f"{name}.xml: an outline path has a non-transparent fill")
+            check(all(p.get("{http://schemas.android.com/apk/res/android}strokeWidth") == "1.75"
+                      and p.get("{http://schemas.android.com/apk/res/android}strokeLineCap") == "round"
+                      and p.get("{http://schemas.android.com/apk/res/android}strokeLineJoin") == "round"
+                      for p in paths),
+                  f"{name}.xml: outline family must use 1.75dp round caps and joins")
     except (ET.ParseError, OSError) as exc:
         errors.append(f"{name}.xml: invalid vector XML: {exc}")
 
@@ -962,6 +968,16 @@ if not errors and patches:
                  "dot_baseline_emoji_24"),
                 ("app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
                  "dot_baseline_arrow_back_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java", "dot_baseline_reply_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java", "dot_baseline_forward_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java", "dot_baseline_pin_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java", "dot_baseline_pin_undo_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java", "dot_baseline_edit_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java", "dot_baseline_delete_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java", "dot_baseline_reply_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java", "dot_baseline_edit_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java", "dot_baseline_delete_24"),
+                 ("app/src/main/java/org/thunderdog/challegram/navigation/HeaderView.java", "dot_baseline_forward_24"),
                 ("app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
                  "ticksColorId"),
                 ("app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
@@ -1020,6 +1036,11 @@ if not errors and patches:
                   "Dot send drawable was not installed into isolated clone")
             check((drawable_dir / "deproko_baseline_check_double_24.xml").is_file(),
                   "Dot read receipt drawable was not installed into isolated clone")
+            check((drawable_dir / "dot_mark_monochrome.xml").is_file(),
+                  "Nova monochrome notification/adaptive icon was not installed into isolated clone")
+            for icon_name in ("reply", "forward", "pin", "pin_undo", "edit", "delete"):
+                check((drawable_dir / f"dot_baseline_{icon_name}_24.xml").is_file(),
+                      f"Dot message action drawable was not installed: {icon_name}")
     except (OSError, subprocess.CalledProcessError) as exc:
         detail = f"Isolated patch execution failed: {exc}"
         if isinstance(exc, subprocess.CalledProcessError):
