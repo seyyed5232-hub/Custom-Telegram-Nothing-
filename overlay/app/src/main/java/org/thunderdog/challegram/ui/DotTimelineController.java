@@ -23,9 +23,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.R;
 import org.thunderdog.challegram.navigation.ViewController;
-import org.thunderdog.challegram.mediaview.data.MediaStack;
-import org.thunderdog.challegram.mediaview.MediaViewController;
-import org.thunderdog.challegram.mediaview.data.MediaItem;
 import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.widget.AvatarView;
@@ -83,6 +80,10 @@ public final class DotTimelineController extends ViewController<Void> {
   private int pendingNewMessageCount;
   private boolean repositoryStarted;
   private long repositoryGeneration;
+  private final ArrayList<String> returnAnchorKeys = new ArrayList<>();
+  private int returnAnchorTop;
+  private boolean returnAnchorPending;
+  private boolean returnRestoreRequested;
 
   public DotTimelineController(Context context, Tdlib tdlib) {
     super(context, tdlib);
@@ -310,6 +311,10 @@ public final class DotTimelineController extends ViewController<Void> {
       return;
     }
     if (repositoryStarted) {
+      if (active && returnAnchorPending) {
+        returnRestoreRequested = true;
+        if (repository != null) repository.refresh();
+      }
       return;
     }
     startAtTopOnNextSnapshot = true;
@@ -416,6 +421,27 @@ public final class DotTimelineController extends ViewController<Void> {
     }
     if (firstSnapshot && complete) initialSnapshotReceived = true;
     adapter.setEntries(nextEntries);
+    if (returnRestoreRequested && returnAnchorPending) {
+      final ArrayList<String> savedKeys = new ArrayList<>(returnAnchorKeys);
+      final int savedTop = returnAnchorTop;
+      recyclerView.post(() -> {
+        if (recyclerView == null || adapter == null || !(recyclerView.getLayoutManager() instanceof LinearLayoutManager)) return;
+        int target = RecyclerView.NO_POSITION;
+        for (String key : savedKeys) {
+          for (int i = 0; i < adapter.getItemCount(); i++) {
+            DotTimelineSnapshot.Entry candidate = adapter.getEntry(i);
+            if (candidate != null && key.equals(candidate.chatId + ":" + candidate.messageId)) { target = i; break; }
+          }
+          if (target != RecyclerView.NO_POSITION) break;
+        }
+        if (target != RecyclerView.NO_POSITION) {
+          ((LinearLayoutManager) recyclerView.getLayoutManager()).scrollToPositionWithOffset(target, savedTop);
+          returnAnchorPending = false;
+          returnRestoreRequested = false;
+          returnAnchorKeys.clear();
+        }
+      });
+    }
     // Keep the same visible message at the same pixel offset when the snapshot
     // changes (including arrivals while Timeline is hidden).
     final int savedAnchorPosition = anchorPosition;
@@ -806,7 +832,7 @@ public final class DotTimelineController extends ViewController<Void> {
           ? recyclerView.getWidth() - recyclerView.getPaddingLeft() - recyclerView.getPaddingRight()
           : 0;
       holder.row.bind(entry, chat, message, availableWidth, clickedMessage -> {
-        if (openMedia(clickedMessage)) return;
+        captureTimelineReturnAnchor();
         tdlib.ui().openMessage(DotTimelineController.this, clickedMessage, null);
       });
       if (active && holder.itemView.isAttachedToWindow()) {
@@ -830,23 +856,21 @@ public final class DotTimelineController extends ViewController<Void> {
     }
   }
 
-  private boolean openMedia(TdApi.Message message) {
-    switch (message.content.getConstructor()) {
-      case TdApi.MessagePhoto.CONSTRUCTOR:
-      case TdApi.MessageVideo.CONSTRUCTOR:
-      case TdApi.MessageAnimation.CONSTRUCTOR:
-      case TdApi.MessageDocument.CONSTRUCTOR:
-      case TdApi.MessageVideoNote.CONSTRUCTOR: {
-        MediaItem item = MediaItem.valueOf(context(), tdlib, message);
-        if (item == null || item.isSecret()) return false;
-        MediaStack stack = new MediaStack(context(), tdlib);
-        stack.set(item);
-        MediaViewController.openWithStack(DotTimelineController.this, stack, null, null, true);
-        return true;
-      }
-      default:
-        return false;
+  private void captureTimelineReturnAnchor() {
+    if (recyclerView == null || adapter == null || !(recyclerView.getLayoutManager() instanceof LinearLayoutManager)) return;
+    LinearLayoutManager layout = (LinearLayoutManager) recyclerView.getLayoutManager();
+    int first = layout.findFirstVisibleItemPosition();
+    if (first == RecyclerView.NO_POSITION) return;
+    View firstView = layout.findViewByPosition(first);
+    if (firstView == null) return;
+    returnAnchorKeys.clear();
+    for (int i = first; i < adapter.getItemCount(); i++) {
+      DotTimelineSnapshot.Entry visible = adapter.getEntry(i);
+      if (visible != null) returnAnchorKeys.add(visible.chatId + ":" + visible.messageId);
     }
+    returnAnchorTop = firstView.getTop() - recyclerView.getPaddingTop();
+    returnAnchorPending = !returnAnchorKeys.isEmpty();
+    returnRestoreRequested = false;
   }
 
   /** Horizontal swipes are intercepted only after the horizontal slop is crossed. */
