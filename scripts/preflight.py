@@ -195,8 +195,12 @@ if timeline_native_row.is_file():
           "Timeline message accessibility text must be English")
     check("sectionDivider.setBackgroundColor(Theme.getColor(ColorId.separator));" in native_row_copy
           and "themeProvider.addThemeBackgroundColorListener(sectionDivider, ColorId.separator);" in native_row_copy
+          and "themeProvider.removeThemeListenerByTarget(sectionDivider);" in native_row_copy
+          and "themeProvider.removeThemeListenerByTarget(groupTitle);" in native_row_copy
+          and "protected void onAttachedToWindow()" in native_row_copy
+          and "protected void onDetachedFromWindow()" in native_row_copy
           and "ViewGroup.LayoutParams.MATCH_PARENT, 1);" in native_row_copy,
-          "Timeline section divider must remain a one-pixel, theme-aware hairline")
+          "Timeline section divider must remain a one-pixel, theme-aware hairline with bounded listeners")
 
 if timeline_controller.is_file() and timeline_home_overlay.is_file():
     controller_theme_source = timeline_controller.read_text(encoding="utf-8")
