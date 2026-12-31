@@ -51,6 +51,18 @@ These are target ranges, not permission to replace Telegram X timings globally. 
 - No custom vibration waveform in this phase. Send/copy success must remain quiet unless a verified existing haptic path is found and audited.
 - Respect device haptic settings by using Android view feedback APIs, not direct vibrator calls.
 
+### Pinned-source audit (TGX v0.28.3.1785)
+
+- `MessageView`: long-press uses `HapticFeedbackConstants.LONG_PRESS`.
+- `CustomTouchHelper`: selected-item drag/selection uses long-press feedback.
+- `Text`: text selection/handle interaction uses long-press feedback.
+- `ColorPickerView`: color selection uses long-press feedback.
+- `PieChartView`: text-handle move and keyboard-tap feedback are explicitly requested with `FLAG_IGNORE_GLOBAL_SETTING`; do not duplicate these interactions.
+- `UI.forceVibrate`: routes through `ViewUtils.hapticVibrate` and user vibration preferences; reuse this native policy rather than adding a second call.
+- `ForceTouchView`: the legacy direct haptic call is commented out.
+- `SendButton`: no direct haptic API call found in the pinned source. This is not proof that its parent/click path has no other feedback; inspect the caller before changing it.
+- No Dot-specific haptic was added. This audit covers the direct call sites returned by the pinned-source search, not every indirect vibration path.
+
 ## Sound + motion coordination
 
 - One interaction gets at most one primary confirmation cue. Do not stack a Dot sound, a new vibration, and a large animation for the same event.
