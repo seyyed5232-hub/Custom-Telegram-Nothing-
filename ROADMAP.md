@@ -856,3 +856,8 @@
 
 ### Current correction — unread badges
 - [ ] Device QA: unread counters throughout the app use rounded-square backgrounds, with corner proportions consistent with Dock switch, New Message and standalone down arrow. Verify single and multiple digits, muted and active states.
+
+### ادامه زیرفاز 1.3 — آیکون بی‌صدا
+- [x] اتصال محدود glyph اختصاصی Mute به نشان بی‌صدا در فهرست گفتگوها (ChatView)، بدون تغییر آیکون اعلان سیستم.
+- [ ] بررسی Preflight و نمایش واقعی در حالت‌های RTL/LTR و تم روشن/تاریک؛ بیلد فقط با اجازه کاربر.
+- [ ] بررسی آواتارهای مربع گرد صفحه ارسال/فوروارد و شمارنده‌ها روی دستگاه.
