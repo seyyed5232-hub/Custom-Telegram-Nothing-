@@ -23,6 +23,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.R;
 import org.thunderdog.challegram.navigation.ViewController;
+import org.thunderdog.challegram.theme.ColorId;
+import org.thunderdog.challegram.theme.ColorState;
+import org.thunderdog.challegram.theme.Theme;
 import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.widget.AvatarView;
@@ -52,10 +55,17 @@ import java.util.Set;
  * or automatic read tracking; only an explicit left swipe can invoke Swipe-Read.
  */
 public final class DotTimelineController extends ViewController<Void> {
-  private static final int COLOR_BACKGROUND = Color.BLACK;
-  private static final int COLOR_CARD = 0xff191919;
-  private static final int COLOR_PRIMARY = 0xfff2f2f2;
-  private static final int COLOR_SECONDARY = 0xff929292;
+fields remove  private LinearLayout rootView;
+  private LinearLayout timelineHeaderView;
+  private TextView titleView;
+  private TextView subtitleView;
+  private View brandDot;
+  private GradientDrawable brandDotBackground;
+  private GradientDrawable personalDotBackground;
+  private GradientDrawable allReadDotBackground;
+  private GradientDrawable indicatorBackground;
+  private GradientDrawable allReadBackground;
+  private Runnable themeRefreshListener;
 
   private DotTimelineRepository repository;
   private RecyclerView recyclerView;
@@ -99,21 +109,24 @@ public final class DotTimelineController extends ViewController<Void> {
   @Override
   protected View onCreateView(Context context) {
     LinearLayout root = new LinearLayout(context);
+    rootView = root;
     root.setOrientation(LinearLayout.VERTICAL);
-    root.setBackgroundColor(COLOR_BACKGROUND);
+    root.setBackgroundColor(Theme.getColor(ColorId.background));
 
     // Fixed editorial header: anchored to the physical left edge, independent
     // of the app's RTL conversation layout.
     LinearLayout timelineHeader = new LinearLayout(context);
+    timelineHeaderView = timelineHeader;
     timelineHeader.setOrientation(LinearLayout.VERTICAL);
     timelineHeader.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
     timelineHeader.setPadding(dp(22), dp(12), dp(22), dp(10));
-    timelineHeader.setBackgroundColor(COLOR_BACKGROUND);
+    timelineHeader.setBackgroundColor(Theme.getColor(ColorId.background));
     timelineHeader.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
     TextView title = new TextView(context);
+    titleView = title;
     title.setText("DotLine");
-    title.setTextColor(COLOR_PRIMARY);
+    title.setTextColor(Theme.getColor(ColorId.text));
     title.setTextSize(25f);
     // Android ships Roboto Condensed as a free, offline-ready system family;
     // its compact industrial proportions are a practical DIN-like display fit.
@@ -125,11 +138,11 @@ public final class DotTimelineController extends ViewController<Void> {
     LinearLayout titleGroup = new LinearLayout(context);
     titleGroup.setGravity(Gravity.CENTER_VERTICAL);
     titleGroup.addView(title);
-    View brandDot = new View(context);
-    GradientDrawable brandDotBg = new GradientDrawable();
-    brandDotBg.setShape(GradientDrawable.OVAL);
-    brandDotBg.setColor(0xffe5202a);
-    brandDot.setBackground(brandDotBg);
+    brandDot = new View(context);
+    brandDotBackground = new GradientDrawable();
+    brandDotBackground.setShape(GradientDrawable.OVAL);
+    brandDotBackground.setColor(Theme.getColor(ColorId.textNegative));
+    brandDot.setBackground(brandDotBackground);
     LinearLayout.LayoutParams brandDotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
     brandDotParams.leftMargin = dp(7);
     titleGroup.addView(brandDot, brandDotParams);
@@ -139,8 +152,9 @@ public final class DotTimelineController extends ViewController<Void> {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
     TextView subtitle = new TextView(context);
+    subtitleView = subtitle;
     subtitle.setText("YOUR MESSAGE FLOW");
-    subtitle.setTextColor(0xff858585);
+    subtitle.setTextColor(Theme.getColor(ColorId.textLight));
     subtitle.setTextSize(9.5f);
     subtitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     subtitle.setGravity(Gravity.LEFT);
@@ -174,7 +188,7 @@ public final class DotTimelineController extends ViewController<Void> {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
     emptyView = new TextView(context);
-    emptyView.setTextColor(COLOR_SECONDARY);
+    emptyView.setTextColor(Theme.getColor(ColorId.textLight));
     emptyView.setTextSize(15f);
     emptyView.setGravity(Gravity.CENTER);
     emptyView.setText("No unread messages in Timeline");
@@ -188,7 +202,8 @@ public final class DotTimelineController extends ViewController<Void> {
     indicatorContent.setOrientation(LinearLayout.HORIZONTAL);
     indicatorContent.setGravity(Gravity.CENTER_VERTICAL);
     indicatorContent.setPadding(dp(6), dp(3), dp(6), dp(3));
-    indicatorContent.setBackground(createFloatingControlBackground(false));
+    indicatorBackground = createFloatingControlBackground(false);
+    indicatorContent.setBackground(indicatorBackground);
     indicatorContent.setElevation(dp(8));
 
     newMessagesAvatar = new FrameLayout(context);
@@ -197,7 +212,7 @@ public final class DotTimelineController extends ViewController<Void> {
     newMessagesAvatar.setVisibility(View.GONE);
 
     newMessagesIndicator = new TextView(context);
-    newMessagesIndicator.setTextColor(COLOR_PRIMARY);
+    newMessagesIndicator.setTextColor(Theme.getColor(ColorId.text));
     newMessagesIndicator.setTextSize(13f);
     newMessagesIndicator.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     newMessagesIndicator.setGravity(Gravity.CENTER_VERTICAL);
@@ -208,7 +223,7 @@ public final class DotTimelineController extends ViewController<Void> {
 
     scrollToTopButton = new TextView(context);
     scrollToTopButton.setText("↓");
-    scrollToTopButton.setTextColor(COLOR_PRIMARY);
+    scrollToTopButton.setTextColor(Theme.getColor(ColorId.text));
     scrollToTopButton.setTextSize(22f);
     scrollToTopButton.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
     scrollToTopButton.setGravity(Gravity.CENTER);
@@ -223,10 +238,10 @@ public final class DotTimelineController extends ViewController<Void> {
     indicatorContent.addView(scrollToTopButton, new LinearLayout.LayoutParams(dp(26), dp(26)));
 
     personalMessageDot = new View(context);
-    GradientDrawable personalDot = new GradientDrawable();
-    personalDot.setShape(GradientDrawable.OVAL);
-    personalDot.setColor(0xffe5202a);
-    personalMessageDot.setBackground(personalDot);
+    personalDotBackground = new GradientDrawable();
+    personalDotBackground.setShape(GradientDrawable.OVAL);
+    personalDotBackground.setColor(Theme.getColor(ColorId.textNegative));
+    personalMessageDot.setBackground(personalDotBackground);
     LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(7), dp(7));
     dotParams.leftMargin = dp(3);
     indicatorContent.addView(personalMessageDot, dotParams);
@@ -242,17 +257,18 @@ public final class DotTimelineController extends ViewController<Void> {
     allReadControl.setOrientation(LinearLayout.HORIZONTAL);
     allReadControl.setGravity(Gravity.CENTER);
     allReadControl.setPadding(dp(14), dp(6), dp(14), dp(6));
-    allReadControl.setBackground(createFloatingControlBackground(true));
+    allReadBackground = createFloatingControlBackground(true);
+    allReadControl.setBackground(allReadBackground);
     allReadControl.setElevation(dp(8));
     View allReadDot = new View(context);
-    GradientDrawable dotBackground = new GradientDrawable();
-    dotBackground.setShape(GradientDrawable.OVAL);
-    dotBackground.setColor(COLOR_PRIMARY);
-    allReadDot.setBackground(dotBackground);
+    allReadDotBackground = new GradientDrawable();
+    allReadDotBackground.setShape(GradientDrawable.OVAL);
+    allReadDotBackground.setColor(Theme.getColor(ColorId.text));
+    allReadDot.setBackground(allReadDotBackground);
     allReadControl.addView(allReadDot, new LinearLayout.LayoutParams(dp(6), dp(6)));
     allReadLabel = new TextView(context);
     allReadLabel.setText("All Read");
-    allReadLabel.setTextColor(COLOR_PRIMARY);
+    allReadLabel.setTextColor(Theme.getColor(ColorId.text));
     allReadLabel.setTextSize(13f);
     allReadLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     allReadLabel.setLetterSpacing(0.035f);
@@ -291,6 +307,7 @@ public final class DotTimelineController extends ViewController<Void> {
     });
     recyclerView.addOnItemTouchListener(new SwipeListener());
 
+    applyThemeColors();
     return root;
   }
 
@@ -559,11 +576,47 @@ public final class DotTimelineController extends ViewController<Void> {
 
   private GradientDrawable createFloatingControlBackground(boolean expanded) {
     GradientDrawable background = new GradientDrawable();
-    background.setColor(0xff202020);
+    background.setColor(Theme.getColor(ColorId.filling));
     // Match Telegram's compact unread-counter badge: a crisp, softly squared shape.
     background.setCornerRadius(dp(expanded ? 24 : 22));
-    background.setStroke(dp(1), 0x66777777);
+    background.setStroke(dp(1), Theme.getColor(ColorId.separator));
     return background;
+  }
+
+  public void setThemeRefreshListener(@Nullable Runnable listener) {
+    themeRefreshListener = listener;
+  }
+
+  private void applyThemeColors() {
+    int background = Theme.getColor(ColorId.background);
+    int primary = Theme.getColor(ColorId.text);
+    int secondary = Theme.getColor(ColorId.textLight);
+    if (rootView != null) rootView.setBackgroundColor(background);
+    if (timelineHeaderView != null) timelineHeaderView.setBackgroundColor(background);
+    if (titleView != null) titleView.setTextColor(primary);
+    if (subtitleView != null) subtitleView.setTextColor(secondary);
+    if (emptyView != null) emptyView.setTextColor(secondary);
+    if (newMessagesIndicator != null) newMessagesIndicator.setTextColor(primary);
+    if (scrollToTopButton != null) scrollToTopButton.setTextColor(primary);
+    if (allReadLabel != null) allReadLabel.setTextColor(primary);
+    if (brandDotBackground != null) brandDotBackground.setColor(Theme.getColor(ColorId.textNegative));
+    if (personalDotBackground != null) personalDotBackground.setColor(Theme.getColor(ColorId.textNegative));
+    if (allReadDotBackground != null) allReadDotBackground.setColor(primary);
+    updateFloatingBackground(indicatorBackground);
+    updateFloatingBackground(allReadBackground);
+    if (themeRefreshListener != null) themeRefreshListener.run();
+  }
+
+  private void updateFloatingBackground(@Nullable GradientDrawable background) {
+    if (background == null) return;
+    background.setColor(Theme.getColor(ColorId.filling));
+    background.setStroke(dp(1), Theme.getColor(ColorId.separator));
+  }
+
+  @Override
+  public void onThemeColorsChanged(boolean areTemp, org.thunderdog.challegram.theme.ColorState state) {
+    super.onThemeColorsChanged(areTemp, state);
+    applyThemeColors();
   }
 
   private void updateScrollToTopButton() {
