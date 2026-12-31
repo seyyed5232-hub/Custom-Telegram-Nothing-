@@ -210,7 +210,7 @@ if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline
             )
             for test_class, expected in (
                 ("DotTimelineReadPlanTest", "9 scenarios passed"),
-                ("DotTimelineSnapshotTest", "5 scenarios passed"),
+                ("DotTimelineSnapshotTest", "6 scenarios passed"),
             ):
                 result = subprocess.run(
                     ["java", "-cp", output_dir,
@@ -219,7 +219,7 @@ if all(path.is_file() for path in (timeline_planner, timeline_snapshot, timeline
                 )
                 check(expected in result.stdout, f"{test_class} scenarios did not all pass")
     except (OSError, subprocess.CalledProcessError) as exc:
-        errors.append(f"Dot Timeline core test failed: {exc}")
+        errors.append(f"Dot Timeline core test failed: {exc}; stdout={getattr(exc, 'stdout', '')}; stderr={getattr(exc, 'stderr', '')}")
 push_match = re.search(r"(?ms)^  push:\s*\n(.*?)(?=^  [A-Za-z_][A-Za-z0-9_-]*:\s*$|\Z)", build)
 push_block = push_match.group(1) if push_match else ""
 check("if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[telegram-dot-build]'))" in build
@@ -295,7 +295,7 @@ check("private void applySnapshot(List<DotTimelineSnapshot.Entry> nextEntries, b
       and "Keep the repository, snapshot and RecyclerView layout state alive" in timeline_controller_source
       and "layout.scrollToPositionWithOffset(targetPosition, savedAnchorTop);" in timeline_controller_source
       and "if (wasAtBottom)" not in timeline_controller_source
-      and "↑  " in timeline_controller_source
+      and 'scrollToTopButton.setText("↑")' in timeline_controller_source
       and "smoothScrollToPosition(adapter.getItemCount() - 1)" in timeline_controller_source
       and "newMessagesAvatar = new AvatarView(context);" in timeline_controller_source
       and "newMessagesAvatar.setChat(tdlib, tdlib.chat(newestAddedChatId));" in timeline_controller_source
