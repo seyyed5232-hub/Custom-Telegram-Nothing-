@@ -347,6 +347,15 @@ public final class DotTimelineController extends ViewController<Void> {
   }
 
   @Override
+  public void onFocus() {
+    super.onFocus();
+    if (returnAnchorPending) {
+      returnRestoreRequested = true;
+      if (repository != null) repository.refresh();
+    }
+  }
+
+  @Override
   public void destroy() {
     repositoryGeneration++;
     repositoryStarted = false;
