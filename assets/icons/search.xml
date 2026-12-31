@@ -7,14 +7,10 @@
         android:fillColor="@android:color/transparent"
         android:strokeColor="#FF000000"
         android:strokeWidth="1.75" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:strokeLineCap="square"
-        android:strokeLineJoin="miter"
         android:pathData="M10.8 3.5a7.3 7.3 0 1 0 0 14.6a7.3 7.3 0 0 0 0 -14.6" />
     <path
         android:fillColor="@android:color/transparent"
         android:strokeColor="#FF000000"
         android:strokeWidth="1.75" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:strokeLineCap="square"
-        android:strokeLineJoin="miter"
         android:pathData="M16.2 16.2l4.3 4.3" />
 </vector>
