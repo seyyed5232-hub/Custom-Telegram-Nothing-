@@ -170,11 +170,25 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
         clickListener.onMessageClick(message);
       }
     });
+    // MessageView distinguishes media touches from ordinary message taps:
+    // media keeps its native viewer behavior, while a caption/background tap
+    // reaches this click listener and opens the source message in its channel.
+    View clickTarget = nativeMessageView instanceof MessageViewGroup
+        ? ((MessageViewGroup) nativeMessageView).getMessageView()
+        : nativeMessageView;
+    if (clickTarget != null) {
+      clickTarget.setOnClickListener(v -> {
+        if (clickListener != null) clickListener.onMessageClick(message);
+      });
+    }
     touchLayer.setContentDescription("Open message; hold to preview");
     requestLayout();
   }
 
   public void clear() {
+    View clickTarget = nativeMessageView instanceof MessageViewGroup
+        ? ((MessageViewGroup) nativeMessageView).getMessageView() : nativeMessageView;
+    if (clickTarget != null) clickTarget.setOnClickListener(null);
     destroyNativeMessageView();
     destroyRenderContext();
     groupTitle.setVisibility(GONE);
