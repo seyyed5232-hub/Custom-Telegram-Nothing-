@@ -179,6 +179,36 @@ if timeline_native_row.is_file():
           and "ViewGroup.LayoutParams.MATCH_PARENT, 1);" in native_row_copy,
           "Timeline section divider must remain a one-pixel, theme-aware hairline")
 
+if timeline_controller.is_file() and timeline_home_overlay.is_file():
+    controller_theme_source = timeline_controller.read_text(encoding="utf-8")
+    home_theme_source = timeline_home_overlay.read_text(encoding="utf-8")
+    for token in (
+        "Theme.getColor(ColorId.background)",
+        "Theme.getColor(ColorId.text)",
+        "Theme.getColor(ColorId.textLight)",
+        "Theme.getColor(ColorId.textNegative)",
+        "onThemeColorsChanged",
+        "setThemeRefreshListener",
+    ):
+        check(token in controller_theme_source,
+              f"DotLine screen theme binding is missing: {token}")
+    for token in (
+        "Theme.getColor(ColorId.filling)",
+        "Theme.getColor(ColorId.fillingPressed)",
+        "Theme.getColor(ColorId.separator)",
+        "Theme.getColor(ColorId.textLight)",
+        "refreshThemeColors",
+    ):
+        check(token in home_theme_source,
+              f"DotLine Dock theme binding is missing: {token}")
+    for source_text, label in (
+        (controller_theme_source, "DotTimelineController"),
+        (home_theme_source, "DotTimelineHomeOverlay"),
+        (native_row_copy if timeline_native_row.is_file() else "", "DotTimelineNativeMessageRow"),
+    ):
+        check(not re.search(r"0x[0-9a-fA-F]{6,8}|Color\\.(BLACK|WHITE)", source_text),
+              f"{label} still contains fixed appearance colors")
+
 # Timeline message rows must use Telegram X's native TGMessage/MessageView renderer,
 # while the Timeline host remains outside chat open/read tracking.
 if timeline_controller.is_file() and timeline_native_row.is_file():
