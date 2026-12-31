@@ -1,7 +1,6 @@
 package org.thunderdog.challegram.component.timeline;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -22,6 +21,8 @@ import org.thunderdog.challegram.data.TGMessage;
 import org.thunderdog.challegram.data.TGMessageMedia;
 import org.thunderdog.challegram.data.TGMessagePoll;
 import org.thunderdog.challegram.navigation.ViewController;
+import org.thunderdog.challegram.theme.ColorId;
+import org.thunderdog.challegram.theme.Theme;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.ui.MessagesController;
 import org.thunderdog.challegram.widget.BaseView;
@@ -61,7 +62,8 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     super(context);
     this.tdlib = tdlib;
     this.themeProvider = themeProvider;
-    setBackgroundColor(Color.BLACK);
+    setBackgroundColor(Theme.getColor(ColorId.background));
+    themeProvider.addThemeBackgroundColorListener(this, ColorId.background);
     setClipChildren(false);
     setClipToPadding(false);
 
@@ -77,7 +79,8 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
     sectionDivider = new View(context);
-    sectionDivider.setBackgroundColor(0xff1a1a1a);
+    sectionDivider.setBackgroundColor(Theme.getColor(ColorId.separator));
+    themeProvider.addThemeBackgroundColorListener(sectionDivider, ColorId.separator);
     LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, 1);
     dividerParams.bottomMargin = dp(6);
@@ -85,7 +88,8 @@ public final class DotTimelineNativeMessageRow extends FrameLayout {
     sectionDivider.setVisibility(GONE);
 
     groupTitle = new TextView(context);
-    groupTitle.setTextColor(0xff929292);
+    groupTitle.setTextColor(Theme.getColor(ColorId.textLight));
+    themeProvider.addThemeTextColorListener(groupTitle, ColorId.textLight);
     groupTitle.setTextSize(12f);
     groupTitle.setGravity(Gravity.CENTER_VERTICAL);
     groupTitle.setPadding(dp(16), dp(7), dp(16), dp(3));
