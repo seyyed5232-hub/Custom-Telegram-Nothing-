@@ -67,12 +67,6 @@ public final class DotTimelineSnapshot {
 
     public Entry(long chatId, long messageId, int date, Object message,
                  boolean groupSummary, int priority) {
-      if (chatId == 0L || messageId <= 0L) {
-        throw new IllegalArgumentException("Invalid Timeline entry");
-      }
-      if (priority < 0 || priority > 2) {
-        throw new IllegalArgumentException("Invalid Timeline priority");
-      }
       this(chatId, messageId, date, message, groupSummary, priority,
           Collections.<Object>singletonList(message), messageId);
     }
