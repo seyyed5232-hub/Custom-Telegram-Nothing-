@@ -438,6 +438,11 @@ patches.append((
 
 patches.extend([
     (
+        "app/src/main/java/org/thunderdog/challegram/data/TGChat.java",
+        "  public boolean notificationsEnabled () {\n    if (isArchive()) {\n      TdlibCounter counter = tdlib.getCounter(ChatPosition.CHAT_LIST_ARCHIVE);\n      return counter.chatUnmutedCount > 0;\n    } else {\n      return tdlib.chatNotificationsEnabled(chat);\n    }\n  }",
+        "  public boolean notificationsEnabled () {\n    if (isArchive()) {\n      TdlibCounter counter = tdlib.getCounter(ChatPosition.CHAT_LIST_ARCHIVE);\n      return counter.chatUnmutedCount > 0;\n    } else {\n      return tdlib.chatNotificationsEnabled(chat);\n    }\n  }\n\n  public boolean notificationsSoundEnabled () {\n    return !isArchive() && notificationsEnabled() && tdlib.notifications().isSoundEnabled(getChatId());\n  }"
+    ),
+    (
         "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
         "    avatarReceiver.draw(c);\n\n    DrawAlgorithms.drawIcon(c, avatarReceiver, 315f, chat.getScheduleAnimator().getFloatValue(), Theme.fillingColor(), getSparseDrawable(R.drawable.baseline_watch_later_10, ColorId.badgeMuted), PorterDuffPaint.get(ColorId.badgeMuted, chat.getScheduleAnimator().getFloatValue()));",
         "    avatarReceiver.draw(c);\n\n    int unreadCount = chat.getUnreadCount();\n    if ((unreadCount > 0 || unreadCount == Tdlib.CHAT_MARKED_AS_UNREAD) && isSelected.getFloatValue() < 1f) {\n      float dotAlpha = 1f - isSelected.getFloatValue();\n      float dotRadius = Screen.dpf(3f);\n      float dotX = rtl ? viewWidth - getAvatarLeft(chatListMode) - getAvatarSize(chatListMode) + Screen.dp(5f) : getAvatarLeft(chatListMode) + getAvatarSize(chatListMode) - Screen.dp(5f);\n      float dotY = getAvatarTop(chatListMode) + Screen.dp(5f);\n      c.drawCircle(dotX, dotY, dotRadius + Screen.dpf(1.5f), Paints.fillingPaint(ColorUtils.alphaColor(dotAlpha, Theme.backgroundColor())));\n      c.drawCircle(dotX, dotY, dotRadius, Paints.fillingPaint(ColorUtils.alphaColor(dotAlpha, Theme.getColor(ColorId.textLight))));\n    }\n\n    DrawAlgorithms.drawIcon(c, avatarReceiver, rtl ? 45f : 315f, chat.getScheduleAnimator().getFloatValue(), Theme.fillingColor(), getSparseDrawable(R.drawable.baseline_watch_later_10, ColorId.badgeMuted), PorterDuffPaint.get(ColorId.badgeMuted, chat.getScheduleAnimator().getFloatValue()));"
@@ -554,17 +559,17 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
         "    Counter counter = chat.getCounter();\n    float counterRight = viewWidth - getRightPadding();",
-        "    Counter counter = chat.getCounter();\n    counter.setDotSoundEnabled(chat.notificationsEnabled());\n    float counterRight = viewWidth - getRightPadding();"
+        "    Counter counter = chat.getCounter();\n    counter.setDotSoundEnabled(chat.notificationsSoundEnabled());\n    float counterRight = viewWidth - getRightPadding();"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
         "    Counter mentionCounter = chat.getMentionCounter();\n    mentionCounter.draw",
-        "    Counter mentionCounter = chat.getMentionCounter();\n    mentionCounter.setDotSoundEnabled(chat.notificationsEnabled());\n    mentionCounter.draw"
+        "    Counter mentionCounter = chat.getMentionCounter();\n    mentionCounter.setDotSoundEnabled(chat.notificationsSoundEnabled());\n    mentionCounter.draw"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
         "    Counter reactionCounter = chat.getReactionsCounter();\n    reactionCounter.draw",
-        "    Counter reactionCounter = chat.getReactionsCounter();\n    reactionCounter.setDotSoundEnabled(chat.notificationsEnabled());\n    reactionCounter.draw"
+        "    Counter reactionCounter = chat.getReactionsCounter();\n    reactionCounter.setDotSoundEnabled(chat.notificationsSoundEnabled());\n    reactionCounter.draw"
     ),
 ])
 
