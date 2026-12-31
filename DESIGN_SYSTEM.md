@@ -17,6 +17,15 @@ This document consolidates the currently approved visual tokens and the implemen
 
 Red is reserved for meaningful error or danger states. Read status uses neutral `ColorId.ticks`; read/unread is communicated by one versus two square points, not by red.
 
+## Theme profiles and DotLine
+
+- The native theme registry contains two first-class profiles: **Dot Dark** (id 12, Night Black parent) and **Dot Light** (id 13, Classic parent).
+- New installations default to Dot Dark; the native day/night system uses Dot Light for the light profile. Existing users' saved theme choices are not overwritten.
+- Dot Light explicitly overrides the inherited Telegram blue palette with neutral white/gray surfaces and typography; semantic avatar/file colors remain where useful.
+- DotLine's header, subtitle, empty state, message rows, section divider, floating controls and home Dock read active ColorId values and refresh when Telegram X changes themes.
+- Chat style, wallpaper and text-size/list-density choices remain in Telegram X's native settings rather than being duplicated with scattered Dot controls.
+- Notification sound selection and preview remain in the native ringtone picker. The In-App Chat Sounds toggle continues to control in-chat cues.
+
 ## Geometry
 
 - Base unit: 4dp.
@@ -60,10 +69,10 @@ Red is reserved for meaningful error or danger states. Read status uses neutral 
 
 - Small state changes target 150–200ms and should not introduce continuous decorative motion.
 - Typing matrix step remains 180ms.
-- The temporary sound family is mechanical and minimal: `dot-mech-send.wav`, `dot-mech-receive.wav`, `dot-mech-notify.wav`. The user has now authorized recreating these three samples from scratch; retain these exact filenames and role mapping.
-- In-app send/receive use the native SoundPool path with a fallback to Telegram X's original `sound_out` / `sound_in` resources when the Dot WAVs are absent.
-- Notification sound is applied only when a new message channel has no saved sound preference and the Dot resource exists. Explicit silence and custom URIs are preserved; channel IDs are not version-bumped or reset.
-- `scripts/install_sounds.py` installs the three files together and adds a resource-shrinker keep rule. The three WAV files are pending creation in the next work session; until then the sound installer reports a warning and native fallbacks remain active.
+- The temporary mechanical sound family is present in the repository: `dot-mech-send.wav`, `dot-mech-receive.wav`, and `dot-mech-notify.wav` (mono, 16-bit PCM, 44.1 kHz).
+- In-app send/receive use Telegram X's native SoundPool path with a fallback to the original `sound_out` / `sound_in` resources if the Dot WAVs are absent.
+- Notification sound is applied only when a new message channel has no saved sound preference and the Dot resource exists. Explicit silence and custom URIs are preserved; existing channel IDs are not version-bumped or reset.
+- `scripts/install_sounds.py` installs the three approved files together and adds a resource-shrinker keep rule. Reaction and voice-start/voice-stop WAVs remain intentionally absent until separately approved; native fallbacks remain active for those cues.
 
 ## Explicit exclusions
 
