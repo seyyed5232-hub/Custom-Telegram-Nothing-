@@ -590,6 +590,8 @@ for patch_index, (filename, old, new) in enumerate(patches, 1):
     if replacement_count == 1:
         # A replacement includes its anchor in several patches; recognize the
         # complete replacement before considering the still-present anchor.
+        # Cache unchanged files too: later post-processing requires this entry.
+        patched_sources[filename] = current
         continue
     if replacement_count > 1:
         raise SystemExit(
