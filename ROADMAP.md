@@ -913,6 +913,6 @@
 - `Counter.Builder` در TGX اکنون به‌صورت پیش‌فرض text-only است؛ پس‌زمینه و وزن Bold پیش‌فرض حذف شده و اندازه‌گیری عرض/انیمیشن native شمارنده حفظ می‌شود.
 - متن پیش‌فرض شمارنده‌ها و حالت muted هر دو از خاکستری خنثی تم (`ColorId.textLight`) استفاده می‌کنند.
 - در ChatView، شمارنده‌ی unread، mention و reaction وضعیت اعلان همان چت را می‌گیرند: چت با اعلان/صدا از قرمز اختصاصی تم (`ColorId.textNegative`؛ Dark: `#E1262F`، Light: `#D9212B`) و چت muted از همان خاکستری خنثی استفاده می‌کند.
-- این patch در سطح Counter مشترک است و تمام Counterهای native را پوشش می‌دهد؛ کنترل شناور DotLine در وضعیت فعلی یک pill متنی/آیکونی است و شمارنده عددی مستقل ندارد، بنابراین به‌زور به کروشه تبدیل نمی‌شود.
+- این patch در سطح Counter مشترک است و تمام Counterهای native را پوشش می‌دهد. عدد پیام‌های تازه در کنترل شناور DotLine نیز به فرم `[n] new messages` درآمده و pill پیرامونی آن حفظ شده است؛ Dock و دکمه New Message در ساختار فعلی شمارنده عددی جداگانه ندارند.
 - `scripts/preflight.py` برای حالت text-only، کروشه‌ها، رنگ خنثی یکسان و سه شمارنده‌ی وابسته به وضعیت اعلان ChatView guard اضافه دارد.
 - وضعیت: source patch و guard ثبت شده‌اند؛ اجرای Preflight کامل، compile و device QA هنوز تأیید نشده‌اند. هیچ Android build یا APK build اجرا نشده است.
