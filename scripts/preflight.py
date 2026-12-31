@@ -92,6 +92,19 @@ if theme_schema.is_file():
 else:
     valid_theme_colors = set()
     check(False, "Pinned Telegram X theme color schema is missing")
+upstream_theme_dir = TGX / "app/src/main/other/themes"
+theme_ids = {}
+for theme_path in list(upstream_theme_dir.glob("*.tgx-theme")) + [dot_dark_theme, dot_light_theme]:
+    if not theme_path.is_file():
+        continue
+    theme_text_for_ids = theme_path.read_text(encoding="utf-8")
+    id_match = re.search(r"(?m)^id:\\s*(\\d+)\\s*$", theme_text_for_ids)
+    if id_match:
+        theme_ids.setdefault(int(id_match.group(1)), []).append(theme_path.name)
+check(sorted(theme_ids) == list(range(1, 14)),
+      f"TGX theme ids must remain unique and consecutive from 1 to 13; found {sorted(theme_ids)}")
+check(all(len(names) == 1 for names in theme_ids.values()),
+      f"Duplicate TGX theme ids found: {theme_ids}")
 for theme_path, expected_id, expected_parent, should_be_dark in (
     (dot_dark_theme, 12, 2, True),
     (dot_light_theme, 13, 11, False),
@@ -1098,7 +1111,13 @@ if not errors and patches:
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
                  "DEFAULT_DARK_THEME = ThemeId.DOT_DARK"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
+                 "DEFAULT_LIGHT_THEME = ThemeId.DOT_LIGHT"),
+                ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
                  "R.string.ThemeDotLight"),
+                ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
+                 "ThemeId.DOT_DARK,"),
+                ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
+                 "ThemeId.DOT_LIGHT"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeSet.java",
                  "return new ThemeDotDark();"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeSet.java",
