@@ -847,3 +847,12 @@
 - installer و Preflight باید از نصب همین فایل‌ها اطمینان دهند و هیچ fallback مصنوعی نسازند؛ اتصال‌های صوتی موجود بازبینی و پخش روی دستگاه در بیلد مجاز بعدی آزمایش شود.
 - صداهای پایه‌ی ارسال، دریافت و اعلان نباید تغییر کنند.
 
+
+
+### Deferred — Sound restoration (next phase)
+- [ ] Restore the previously approved send, receive and notification WAV assets unchanged; verify actual playback, especially incoming message notifications.
+- [ ] Restore approved reaction and voice start/stop assets when available; verify on device.
+- [ ] Check asset packaging and notification routing; do not silently substitute default sounds. Obtain missing original WAV files from the user if needed.
+
+### Current correction — unread badges
+- [ ] Device QA: unread counters throughout the app use rounded-square backgrounds, with corner proportions consistent with Dock switch, New Message and standalone down arrow. Verify single and multiple digits, muted and active states.
