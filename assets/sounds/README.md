@@ -13,7 +13,7 @@ The six sound roles are mapped to native Telegram X playback paths. Only approve
 
 All approved WAVs must be mono, 16-bit PCM, and 44.1 kHz. The installer validates each available source and adds only installed resources to `keep.xml`.
 
-When a source WAV is absent, its resource is not created and Telegram X's original in-app sound remains the fallback. This is intentional: missing approved audio must never be replaced by a synthetic placeholder during a build.
+When a source WAV is absent, its resource is not created and Telegram X's original in-app sound remains the fallback. The send/receive/notify trio is atomic: unless all three approved files are present, none of those three replace the native sounds. Reaction and voice cues can be installed independently when their approved files are present. This is intentional: missing approved audio must never be replaced by a synthetic placeholder during a build.
 
 The reaction cue is played after a successful reaction toggle. Voice-start plays on the first real recorder amplitude callback, and voice-stop plays only when an active voice recording ends or is paused. These use Telegram X's existing in-app SoundPool path and respect the In-App Chat Sounds setting.
 
