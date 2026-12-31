@@ -1040,7 +1040,18 @@ if not errors and patches:
             send_button_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/widget/SendButton.java").read_text(encoding="utf-8")
             check("Theme.chatSendButtonColor()" not in send_button_source,
                   "Legacy accent color remains in SendButton")
-            check("ColorId.fillingPressed" in send_button_source and "isPressed() ? 0.96f : 1f" in send_button_source,
+            check("ColorId.fillingPressed" in send_button_source
+                  and "drawRoundRect" in send_button_source
+                  and "MotionEvent.ACTION_DOWN" in send_button_source
+                  and "MotionEvent.ACTION_UP" in send_button_source
+                  and "MotionEvent.ACTION_CANCEL" in send_button_source
+                  and "scaleX(0.96f)" in send_button_source
+                  and "scaleY(0.96f)" in send_button_source
+                  and "scaleX(1f)" in send_button_source
+                  and "scaleY(1f)" in send_button_source
+                  and "setDuration(100L)" in send_button_source
+                  and "setDuration(120L)" in send_button_source
+                  and "animate().cancel()" in send_button_source,
                   "Dot send surface or tactile press scale is missing")
 
             drawable_dir = test_tgx / "app/src/main/res/drawable"
