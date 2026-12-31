@@ -53,6 +53,13 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     }
   }
 
+  public static void openNativeSearch() {
+    DotTimelineHomeOverlay current = activeInstance;
+    if (current == null || current.destroyed) return;
+    current.selectTimeline(false);
+    current.host.onMenuItemPressed(org.thunderdog.challegram.R.id.menu_btn_search, current);
+  }
+
   public void setHomeVisible(boolean visible) {
     if (destroyed) return;
     homeVisible = visible;
