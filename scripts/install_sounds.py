@@ -41,7 +41,7 @@ for source_name, target_name in ASSETS.items():
         continue
 
     data = source.read_bytes()
-    if len(data) < 44 or data[:4] != "RIFF" or data[8:12] != "WAVE":
+    if len(data) < 44 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         raise SystemExit(f"Invalid WAV file: {source}")
     with wave.open(str(source), "rb") as wav:
         if wav.getnchannels() != 1 or wav.getsampwidth() != 2 or wav.getframerate() != 44100:
