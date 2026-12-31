@@ -344,6 +344,13 @@ jobs:
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineDismissStore.java" app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineDismissStore.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineController.java" app/src/main/java/org/thunderdog/challegram/ui/DotTimelineController.java
           cp "$GITHUB_WORKSPACE/overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineHomeOverlay.java" app/src/main/java/org/thunderdog/challegram/ui/DotTimelineHomeOverlay.java
+
+          # Package both Dot theme profiles through Telegram X's native theme generator.
+          mkdir -p app/src/main/other/themes
+          cp "$GITHUB_WORKSPACE"/overlay/app/src/main/other/themes/*.tgx-theme app/src/main/other/themes/
+          test -f "app/src/main/other/themes/Dot Dark.tgx-theme"
+          test -f "app/src/main/other/themes/Dot Light.tgx-theme"
+          echo "Dot Dark and Dot Light theme profiles installed"
           echo "Dot Timeline data layer, screen, and tap-only home overlay installed"
 
       - name: Write local.properties and fixed signing configuration
