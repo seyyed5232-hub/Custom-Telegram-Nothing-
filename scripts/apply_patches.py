@@ -330,6 +330,16 @@ patches = [
         "      case Mode.SUPERGROUP:\n      case Mode.CHANNEL:\n      case Mode.GROUP: {\n        if (id == R.id.more_btn_addMember) {",
         "      case Mode.SUPERGROUP:\n      case Mode.CHANNEL:\n      case Mode.GROUP: {\n        if (id == R.id.more_btn_dotLineToggle) {\n          toggleDotLineExclusion();\n        } else if (id == R.id.more_btn_addMember) {"
     ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationStyle.java",
+        '      .setSmallIcon(R.mipmap.app_notification)\\n      .setContentText(textContent)',
+        '      .setSmallIcon(R.drawable.dot_mark_monochrome)\\n      .setContentText(textContent)'
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationStyle.java",
+        '    b.setSmallIcon(R.mipmap.app_notification);\\n    b.setWhen(timeMs);',
+        '    b.setSmallIcon(R.drawable.dot_mark_monochrome);\\n    b.setWhen(timeMs);'
+    ),
 ]
 
 patched_sources = {}
