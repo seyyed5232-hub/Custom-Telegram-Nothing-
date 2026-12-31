@@ -773,3 +773,11 @@
 - بررسی Android API نشان داد `NotificationChannel.setSound` فقط پیش از ثبت Channel قابل تنظیم است و مستندات Android درباره‌ی ناپایداری URI عددی resource هشدار می‌دهند. patch اعلان به URI مبتنی بر نام resource تغییر کرد: `android.resource://package/raw/dot_mech_notify`؛ شناسه‌ی عددی تولیدشده دیگر در URI ذخیره نمی‌شود. مستندات: <https://developer.android.com/reference/android/app/NotificationChannel#setSound(android.net.Uri,android.media.AudioAttributes)> و <https://developer.android.com/reference/android/media/RingtoneManager#getRingtone(android.content.Context,android.net.Uri)>.
 - رفتار دقیق preview با URI از نوع `android.resource` و upgrade/restore کانال هنوز باید روی دستگاه واقعی آزمایش شود؛ این مرحله source-level است، نه runtime verification.
 - برای انتخاب و پیش‌نمایش اختصاصی، منتظر حضور WAVهای واقعی در `assets/sounds/` می‌مانیم؛ تا آن زمان native fallback و انتخاب‌های فعلی کاربر حفظ می‌شوند.
+
+
+### سخت‌گیری نهایی روی دستی‌بودن Build — 2026-12-31
+
+- در بازبینی workflow مشخص شد `build.yml` علاوه بر `workflow_dispatch` هنوز یک مسیر push با پیام خاص `[telegram-dot-build]` داشت؛ این با قاعده‌ی قطعی «فقط با اجازه‌ی جداگانه و صریح کاربر» و وضعیت manual-only نقشه‌راه سازگار نبود.
+- مسیر push از workflow ساخت حذف شد و شرط job نیز فقط `workflow_dispatch` را می‌پذیرد. کنترل Preflight هم به‌روزرسانی شد تا هرگونه trigger از نوع push/pull_request/schedule را خطا اعلام کند.
+- pushهای فعلی فقط workflow مستقل No-Build Preflight را اجرا می‌کنند؛ هیچ APK build یا Gradle task شروع نشده است.
+- Preflight جدید پس از این تغییرات در صف/حال اجراست؛ نتیجه‌ی نهایی آن هنوز ثبت نشده است.
