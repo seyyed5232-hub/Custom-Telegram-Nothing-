@@ -949,6 +949,30 @@ try:
 except (ET.ParseError, OSError) as exc:
     errors.append(f"Nova monochrome mark is invalid: {exc}")
 
+# Notification small icons have their own compact 24dp viewport; do not reuse
+# the 108dp adaptive-launcher layer at status-bar scale.
+notification_mark = ROOT / "assets/icons/dot_notification_small.xml"
+try:
+    notification_root = ET.parse(notification_mark).getroot()
+    check(notification_root.tag == "vector", "Notification mark must be an Android vector")
+    android_ns = "{http://schemas.android.com/apk/res/android}"
+    check(notification_root.get(android_ns + "width") == "24dp"
+          and notification_root.get(android_ns + "height") == "24dp"
+          and notification_root.get(android_ns + "viewportWidth") == "24"
+          and notification_root.get(android_ns + "viewportHeight") == "24",
+          "Notification mark must use a compact 24dp viewport")
+    notification_paths = notification_root.findall("path")
+    check(len(notification_paths) == 2
+          and all(path.get(android_ns + "fillColor") == "#FFFFFFFF" for path in notification_paths)
+          and not any(path.get(android_ns + "strokeColor") for path in notification_paths),
+          "Notification mark must remain a two-part white monochrome silhouette")
+except (ET.ParseError, OSError) as exc:
+    errors.append(f"Notification small mark is invalid: {exc}")
+
+asset_installer_source = (ROOT / "scripts/install_assets.py").read_text(encoding="utf-8")
+check('"dot_notification_small.xml": "dot_notification_small.xml"' in asset_installer_source,
+      "Dedicated 24dp notification icon is not installed")
+
 check('dot_mark_monochrome' in build and '/<monochrome/d' not in build,
       "Adaptive launcher must retain Android themed-icon support using the Dot monochrome mark")
 check('dot_notification_small' in patch_source,
