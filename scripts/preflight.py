@@ -783,7 +783,7 @@ try:
 except OSError as exc:
     check(False, f"Nova launcher source missing: {exc}")
 else:
-    nova_blob_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    nova_blob_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
     check(nova_blob_sha == "1403c3bba54f19e3d04ebdb49258646612d57016",
           "Nova reference image changed; preserve the original 1536x1536 source byte-for-byte")
 
