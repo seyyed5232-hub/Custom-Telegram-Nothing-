@@ -166,6 +166,18 @@ for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timel
 dismiss_store_source = (timeline_dir / "DotTimelineDismissStore.java").read_text(encoding="utf-8")
 repository_source = timeline_repository.read_text(encoding="utf-8")
 patch_engine_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
+jalali_formatter_source = (ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java").read_text(encoding="utf-8")
+check("DotJalaliDate.format(getComparingDate()" in patch_engine_source,
+      "Persian date conversion must be attached only to the native message date-label path")
+check("Build.VERSION.SDK_INT < Build.VERSION_CODES.N" in jalali_formatter_source
+      and '"fa".equals(Lang.locale().getLanguage())' in jalali_formatter_source
+      and "new PersianCalendar(timeZone, locale)" in jalali_formatter_source
+      and "return fallback;" in jalali_formatter_source
+      and "TimeZone.getDefault()" in jalali_formatter_source,
+      "Persian date formatter must be Persian-language-only, API 24+ guarded, timezone-aware, and fail back safely")
+check("TimeUnit.SECONDS.toMillis(unixSeconds)" in jalali_formatter_source
+      and "msg.date" not in jalali_formatter_source,
+      "Persian date formatter must convert a display timestamp without mutating TDLib message data")
 check("loadHiddenChats()" in dismiss_store_source and "setChatHidden(long chatId, boolean hidden)" in dismiss_store_source,
       "Per-chat DotLine exclusion must be persisted locally")
 check("hiddenChatIds.contains(chat.id)" in repository_source
@@ -1059,6 +1071,7 @@ for rel in [
     "overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponent.java",
     "overlay/app/src/main/java/org/thunderdog/challegram/widget/ProgressComponentView.java",
     "overlay/app/src/main/java/org/thunderdog/challegram/component/timeline/DotTimelineNativeMessageRow.java",
+    "overlay/app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java",
 ]:
     check((ROOT / rel).is_file(), f"Missing overlay source: {rel}")
 
@@ -1126,6 +1139,8 @@ if not errors and patches:
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java", "configureForTimelineRendering (TdApi.Chat chat)"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java", "dotTimelineReadOnlyRendering || controller.isInForceTouchMode()"),
                 ("app/src/main/java/org/thunderdog/challegram/data/TGMessage.java", "clearTimelineDateBadge ()"),
+                ("app/src/main/java/org/thunderdog/challegram/data/TGMessage.java", "DotJalaliDate.format(getComparingDate()"),
+                ("app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java", "new PersianCalendar(timeZone, locale)"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesLoader.java", "setChatForTimelineRendering (@Nullable TdApi.Chat chat)"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesLoader.java", "destroyForTimelineRendering ()"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
