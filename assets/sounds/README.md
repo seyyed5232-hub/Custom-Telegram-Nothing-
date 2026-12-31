@@ -13,7 +13,7 @@ The sound family uses one restrained mechanical timbre: short band-limited sine 
 
 `scripts/install_sounds.py` installs all six WAV resources and validates their headers and audio format. If the approved WAV source files are not present in `assets/sounds`, it creates the deterministic temporary mechanical family during installation; it does not start an Android build.
 
-The new cues are sound assets only at this stage. Their playback hooks still need to be connected to the reaction and voice-recording actions.
+The reaction cue is played after a successful reaction toggle. Voice-start plays on the first real recorder amplitude callback, and voice-stop plays only when an active voice recording ends or is paused. All three use Telegram X's existing in-app SoundPool path and respect the In-App Chat Sounds setting.
 
 Notification channel behavior remains non-destructive:
 - A non-empty saved sound URI is preserved.
