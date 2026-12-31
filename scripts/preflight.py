@@ -194,7 +194,9 @@ if timeline_native_row.is_file():
     check('setContentDescription("Open message; hold to preview");' in native_row_copy,
           "Timeline message accessibility text must be English")
     check("sectionDivider.setBackgroundColor(Theme.getColor(ColorId.separator));" in native_row_copy
+          and "themeProvider.addThemeBackgroundColorListener(this, ColorId.background);" in native_row_copy
           and "themeProvider.addThemeBackgroundColorListener(sectionDivider, ColorId.separator);" in native_row_copy
+          and "themeProvider.removeThemeListenerByTarget(this);" in native_row_copy
           and "themeProvider.removeThemeListenerByTarget(sectionDivider);" in native_row_copy
           and "themeProvider.removeThemeListenerByTarget(groupTitle);" in native_row_copy
           and "protected void onAttachedToWindow()" in native_row_copy
