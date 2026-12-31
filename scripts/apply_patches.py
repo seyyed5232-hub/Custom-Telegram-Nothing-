@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply scoped Telegram Dot resource and Canvas patches to the pinned TGX checkout."""
 from pathlib import Path
+import re
 import shutil
 
 patches = [
