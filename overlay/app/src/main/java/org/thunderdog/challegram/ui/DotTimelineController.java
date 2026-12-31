@@ -777,6 +777,8 @@ public final class DotTimelineController extends ViewController<Void> {
           DotTimelineSnapshot.Entry newEntry = updated.get(newPosition);
           return oldEntry.date == newEntry.date
               && oldEntry.message == newEntry.message
+              && oldEntry.albumMessages.equals(newEntry.albumMessages)
+              && oldEntry.sortMessageId == newEntry.sortMessageId
               && oldEntry.groupSummary == newEntry.groupSummary;
         }
       }, true);
