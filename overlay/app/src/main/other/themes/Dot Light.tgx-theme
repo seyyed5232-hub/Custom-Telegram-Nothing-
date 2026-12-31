@@ -3,7 +3,8 @@ id: 13
 name: "Dot Light"
 time: 1798675200
 @
-parentTheme, wallpaperUsageId: 11
+parentTheme: 11
+wallpaperUsageId: 1
 #
 background, chatBackground: #F1F1EF
 filling, headerBackground, headerLightBackground, notification, notificationPlayer, passcode: #FAFAF8
