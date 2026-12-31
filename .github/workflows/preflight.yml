@@ -29,6 +29,12 @@ jobs:
       - name: Checkout Telegram Dot sources
         uses: actions/checkout@v4
 
+      - name: Validate workflow YAML and all Python scripts before Telegram X download
+        run: |
+          ruby -e "require 'yaml'; YAML.load_file('.github/workflows/build.yml'); YAML.load_file('.github/workflows/preflight.yml'); puts 'Workflow YAML parsed successfully.'"
+          python3 -m compileall -q scripts
+          echo "All project Python scripts passed syntax validation."
+
       - name: Set up JDK for key and Java core checks
         uses: actions/setup-java@v4
         with:
@@ -39,12 +45,6 @@ jobs:
         run: |
           git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 \
             https://github.com/TGX-Android/Telegram-X.git TGX
-
-      - name: Validate workflow YAML and Python syntax
-        run: |
-          ruby -e "require 'yaml'; YAML.load_file('.github/workflows/build.yml'); YAML.load_file('.github/workflows/preflight.yml'); puts 'Workflow YAML parsed successfully.'"
-          python3 -m py_compile scripts/apply_patches.py scripts/preflight.py
-          echo "Python syntax verified."
 
       - name: Run full static preflight and isolated core tests
         run: python3 scripts/preflight.py TGX
