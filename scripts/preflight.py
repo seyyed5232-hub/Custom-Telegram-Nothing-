@@ -808,6 +808,20 @@ check('dot_mark_monochrome' in build and '/<monochrome/d' not in build,
 check('dot_mark_monochrome' in patch_source,
       "Notification small-icon routing must use the Dot monochrome mark")
 
+# Both pinned adaptive launcher variants must expose the monochrome layer and
+# the workflow must replace its upstream asset rather than deleting the layer.
+upstream_mono = '<monochrome android:drawable="@drawable/app_adaptive_fg_monochrome" />'
+dot_mono = '<monochrome android:drawable="@drawable/dot_mark_monochrome" />'
+for launcher_xml in (
+    "app/src/main/res/mipmap-anydpi-v26/app_launcher.xml",
+    "app/src/main/res/mipmap-anydpi-v26/app_launcher_round.xml",
+):
+    launcher_source = source(launcher_xml)
+    check(launcher_source.count(upstream_mono) == 1,
+          f"{launcher_xml}: expected exactly one upstream monochrome layer")
+    check(launcher_source.replace(upstream_mono, dot_mono).count(dot_mono) == 1,
+          f"{launcher_xml}: Dot monochrome layer replacement is invalid")
+
 # Verify the fixed keystore certificate before a build can be approved.
 pin = re.search(r'PINNED_CERT_SHA256="([A-Fa-f0-9]{64})"', build)
 check(pin is not None, "Pinned APK signer SHA-256 is missing")
@@ -971,6 +985,9 @@ if not errors and patches:
                 file = test_tgx / rel
                 check(file.is_file() and token in file.read_text(encoding="utf-8"),
                       f"Patched scratch clone missing expected result: {rel} :: {token}")
+            notification_style = (test_tgx / "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationStyle.java").read_text(encoding="utf-8")
+            check(notification_style.count("setSmallIcon(R.drawable.dot_mark_monochrome)") == 2,
+                  "Both notification small-icon call sites must use the Dot monochrome mark")
 
             main_controller = (test_tgx / "app/src/main/java/org/thunderdog/challegram/ui/MainController.java").read_text(encoding="utf-8")
             check(main_controller.count("private DotTimelineHomeOverlay dotTimelineHomeOverlay;") == 1,
