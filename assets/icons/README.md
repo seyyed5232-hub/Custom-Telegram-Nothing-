@@ -1,0 +1,21 @@
+# Telegram Dot icon family
+
+## Nova system marks
+
+- `dot_launcher.png` is the original 1536×1536 Nova launcher reference. It is immutable; build-time density outputs are generated from this file.
+- `dot_mark_monochrome.xml` is a separate, simplified white-only reduction of the Nova folded-ribbon mark. It is used where Android requires a monochrome glyph: notification small icons and the adaptive launcher's themed-icon layer.
+- The monochrome derivative must never replace or modify the original launcher reference.
+
+## Interface icon rules
+
+- Standard outline controls use a 24×24 viewport and 1.75dp stroke.
+- Stroke icons use transparent fills; their tint is supplied by the consuming Telegram X view/theme.
+- Message delivery/read receipts are intentionally filled square marks, not outline controls.
+- Dot resources use unique names and are applied only to verified high-frequency Dot surfaces. Shared Telegram X resources remain unchanged unless a scoped replacement is explicitly reviewed.
+- Keep hit targets, listeners, state transitions, RTL mirroring, and business logic native.
+
+## Current resource inventory
+
+The active set includes send, scheduled send, microphone, attachment, camera, video, search, emoji, GIF, sticker, keyboard, chevron-down, back, single/double message receipts, and the Nova monochrome system mark.
+
+Before adding more icons, inventory the actual pinned-source consumers and prioritize frequently used Dot-facing controls. Do not replace every similarly named Telegram X drawable globally.
