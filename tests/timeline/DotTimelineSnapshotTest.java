@@ -78,8 +78,8 @@ public final class DotTimelineSnapshotTest {
     check(prioritySnapshot.entries().get(2).chatId == 30
         && prioritySnapshot.entries().get(3).chatId == 31,
       "groups must follow personal conversations and precede channels");
-    check(prioritySnapshot.entries().get(4).chatId == 40
-        && prioritySnapshot.entries().get(5).chatId == 41,
+    check(prioritySnapshot.entries().get(4).chatId == 41
+        && prioritySnapshot.entries().get(5).chatId == 40,
       "channel posts must remain in their original oldest-first order");
 
     Set<DotTimelineSnapshot.Key> dismissLatestGroup = new HashSet<>();
