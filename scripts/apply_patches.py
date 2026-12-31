@@ -151,8 +151,8 @@ patches = [
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
-        "  // In-App Sounds\n\n  private void playOutgoingSound () {",
-        "  // In-App Sounds\n\n  private int getDotSoundOrFallback (String resourceName, @RawRes int fallback) {\n    Context context = UI.getAppContext();\n    int resourceId = context.getResources().getIdentifier(resourceName, \"raw\", context.getPackageName());\n    return resourceId != 0 ? resourceId : fallback;\n  }\n\n  private void playOutgoingSound () {"
+        "  private void playOutgoingSound () {",
+        "  private int getDotSoundOrFallback (String resourceName, @RawRes int fallback) {\n    Context context = UI.getAppContext();\n    int resourceId = context.getResources().getIdentifier(resourceName, \"raw\", context.getPackageName());\n    return resourceId != 0 ? resourceId : fallback;\n  }\n\n  private void playOutgoingSound () {"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
@@ -274,6 +274,11 @@ patches = [
         "app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java",
         "  public int getRecyclerHeight () {\n    int height = manager.getHeight();",
         "  public int getRecyclerHeight () {\n    if (manager == null) return controller.makeGuessAboutHeight();\n    int height = manager.getHeight();"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "  protected final void highlightOtherMessage (MessageId messageId) {\n    manager.controller().highlightMessage(messageId, toMessageId());\n  }",
+        "  protected final void highlightOtherMessage (MessageId messageId) {\n    // Timeline rows use a read-only manager without a RecyclerView layout manager.\n    // Do not route in-message reply links through the live chat scroll controller.\n    if (manager.isDotTimelineReadOnlyRendering()) return;\n    manager.controller().highlightMessage(messageId, toMessageId());\n  }"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/chat/MessageView.java",
