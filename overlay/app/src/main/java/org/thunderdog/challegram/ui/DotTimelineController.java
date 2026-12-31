@@ -612,6 +612,7 @@ fields remove  private LinearLayout rootView;
   }
 
   @Override
+  @Override
   public void onThemeColorsChanged(boolean areTemp, org.thunderdog.challegram.theme.ColorState state) {
     super.onThemeColorsChanged(areTemp, state);
     applyThemeColors();
