@@ -583,6 +583,10 @@ for patch_index, (filename, old, new) in enumerate(patches, 1):
             raise SystemExit(f"ERROR: patch #{patch_index} target file is missing: {filename}")
         current = path.read_text(encoding="utf-8")
     replacement_count = current.count(new)
+    if filename == "app/src/main/java/org/thunderdog/challegram/tool/DrawAlgorithms.java" and current.count(old) == 1:
+        # The new body may already occur in the upstream fallback; that does
+        # not mean the enclosing circular branch has been replaced.
+        replacement_count = 0
     if replacement_count == 1:
         # A replacement includes its anchor in several patches; recognize the
         # complete replacement before considering the still-present anchor.
