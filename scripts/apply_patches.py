@@ -746,8 +746,8 @@ patches.extend([
 patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
-        "    requestDotWaveform(item != null && item.getTrackFile().local != null && item.getTrackFile().local.path != null && !item.getTrackFile().local.path.isEmpty() ? item.getTrackFile().local.path : null, item != null ? item.getTrackAudio().duration * 1000L : 0L, item != null && item.getTrackFile().local != null ? item.getTrackFile().local.downloadedPrefixSize : 0L, item != null && item.getTrackFile().local != null && item.getTrackFile().local.isDownloadingCompleted);\n    requestFiles(false);\n    }\n\n    private void requestFiles",
-        "    requestDotWaveform(item != null && item.getTrackFile().local != null && item.getTrackFile().local.isDownloadingCompleted ? TD.getFilePath(item.getTrackFile()) : null, item != null ? item.getTrackAudio().duration * 1000L : 0L);\n    requestFiles(false);\n    }\n\n    private void requestFiles"
+        "    requestFiles(false);\n    }\n\n    private void requestFiles",
+        "    requestDotWaveform(item != null && item.getTrackFile().local != null && item.getTrackFile().local.path != null && !item.getTrackFile().local.path.isEmpty() ? item.getTrackFile().local.path : null, item != null ? item.getTrackAudio().duration * 1000L : 0L, item != null && item.getTrackFile().local != null ? item.getTrackFile().local.downloadedPrefixSize : 0L, item != null && item.getTrackFile().local != null && item.getTrackFile().local.isDownloadingCompleted);\n    requestFiles(false);\n    }\n\n    private void requestFiles"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
@@ -822,14 +822,11 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
-        "    if (currentItem != null && file.id == currentItem.getTrackFile().id) {\n      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);\n      if (file.local != null && file.local.path != null && !file.local.path.isEmpty()) {\n        coverView.requestDotWaveform(file.local.path, currentItem.getTrackAudio().duration * 1000L, file.local.downloadedPrefixSize, file.local.isDownloadingCompleted);\n      }\n    }",
+        "    if (currentItem != null && file.id == currentItem.getTrackFile().id) {\n      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);\n    }",
         """    if (currentItem != null && file.id == currentItem.getTrackFile().id) {
       coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);
-      if (file.local != null && file.local.isDownloadingCompleted) {
-        String localPath = TD.getFilePath(file);
-        if (localPath != null) {
-          coverView.requestDotWaveform(localPath, currentItem.getTrackAudio().duration * 1000L);
-        }
+      if (file.local != null && file.local.path != null && !file.local.path.isEmpty()) {
+        coverView.requestDotWaveform(file.local.path, currentItem.getTrackAudio().duration * 1000L, file.local.downloadedPrefixSize, file.local.isDownloadingCompleted);
       }
     }"""
     ),
