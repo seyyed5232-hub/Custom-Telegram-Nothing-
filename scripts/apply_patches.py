@@ -595,6 +595,14 @@ patches.extend([
     )
 ])
 
+# Even when native number shaping is enabled, date-only labels stay in Dot's
+# transliterated Jalali format.
+patches.append((
+    "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+    "    return getString(R.string.format_datestamp, day, month, year);",
+    "    return org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(time), getString(R.string.format_datestamp, day, month, year));"
+))
+
 # Dot bracket counters: enable the typographic treatment only for counters
 # rendered in the chat list. Message statistics keep bracket text; only the
 # unread count attached to the down-arrow button uses native Telegram styling.
