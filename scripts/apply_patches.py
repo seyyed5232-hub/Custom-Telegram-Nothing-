@@ -865,7 +865,7 @@ patches.extend([
         player.setPlaybackParameters(new PlaybackParameters(1f, 1f));
       }
     }
-    if (isDetached) {"""
+"""
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
