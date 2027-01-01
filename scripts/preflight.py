@@ -238,12 +238,11 @@ if player_analyzer.is_file():
     check("requestId == dotWaveformRequestId && path.equals(dotWaveformPath)" in patch_engine_source,
           "Late waveform results must be rejected after track changes or newer requests")
     check("menu_btn_dot_speed" in patch_engine_source
-          and "menu.addView(pipButton);" in patch_engine_source
-          and "menu.addView(dotPlaybackSpeedButton);" in patch_engine_source
+          and "menu.addView(dotPlaybackSpeedButton);\n    menu.addView(pipButton);" in patch_engine_source
           and "dotPlaybackSpeedButton.setBackgroundResource(R.drawable.bg_btn_header_light)" in patch_engine_source
           and "Screen.dp(49f)" in patch_engine_source
           and "cellView.cycleDotPlaybackSpeed()" in patch_engine_source,
-          "Video speed control must sit in the native header beside PiP with matching button dimensions and background")
+          "Video speed control must sit opposite the three-dot button, exactly one native button gap from PiP")
     check("drawVideoSpeed(c, getMeasuredWidth())" not in patch_engine_source,
           "Video speed control must no longer float over the video surface")
     check("shouldApplyPlayerMargin ()" in patch_engine_source
