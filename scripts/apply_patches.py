@@ -1210,9 +1210,7 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
         "    menu.addView(pipButton);\\n\\n    HeaderButton shareButton",
-        """    menu.addView(pipButton);
-
-    dotPlaybackSpeedButton = new DotPlaybackSpeedHeaderButton(header.getContext());
+        """    dotPlaybackSpeedButton = new DotPlaybackSpeedHeaderButton(header.getContext());
     dotPlaybackSpeedButton.setId(R.id.menu_btn_dot_speed);
     dotPlaybackSpeedButton.setBackgroundResource(R.drawable.bg_btn_header_light);
     dotPlaybackSpeedButton.setVisibility(canGoPip() ? View.VISIBLE : View.GONE);
@@ -1220,6 +1218,7 @@ patches.extend([
     dotPlaybackSpeedButton.setOnLongClickListener(header);
     dotPlaybackSpeedButton.setLayoutParams(new ViewGroup.LayoutParams(Screen.dp(49f), ViewGroup.LayoutParams.MATCH_PARENT));
     menu.addView(dotPlaybackSpeedButton);
+    menu.addView(pipButton);
 
     HeaderButton shareButton"""
     ),
