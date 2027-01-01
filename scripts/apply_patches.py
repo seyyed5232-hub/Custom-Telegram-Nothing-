@@ -1159,6 +1159,15 @@ patches.extend([
     ),
 ])
 
+
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "        player.seekTo(target);\n        updateTimes();",
+        "        player.seekTo(target);\n        saveResumePosition(true);\n        updateTimes();"
+    ),
+])
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
