@@ -825,6 +825,20 @@ patches.extend([
     ),
 ]);
 
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/navigation/HeaderFilling.java",
+        """    if (seekFactor != 0f) {
+      c.drawRect(0, playerBottom - (Screen.dp(1f) + 1), (int) (width * seekFactor), playerBottom, Paints.fillingPaint(ColorUtils.alphaColor(dropShadowAlpha, Theme.getColor(ColorId.headerBarCallActive))));
+    }""",
+        """    org.thunderdog.challegram.player.DotAudioWaveform.drawProgressDots(
+      c, 0, playerBottom - (Screen.dp(1f) + 1) / 2, width, seekFactor,
+      ColorUtils.alphaColor(dropShadowAlpha, Theme.getColor(ColorId.seekDone)),
+      ColorUtils.alphaColor(dropShadowAlpha, Theme.getColor(ColorId.icon))
+    );"""
+    ),
+])
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
