@@ -1016,15 +1016,9 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
-        "  @Override\n  public boolean canDoubleTap (float x, float y) {\n    if (!((MediaView) getParent()).canDoubleTapZoom()) {",
-        """  @Override
-  public boolean canDoubleTap (float x, float y) {
-    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {
-      return false;
-    }
-    if (!((MediaView) getParent()).canDoubleTapZoom()) {"""
-    ),
-    (
+        "  public boolean canDoubleTap (float x, float y) {",
+        "  public boolean canDoubleTap (float x, float y) {\\n    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {\\n      return false;\\n    }\\n    if (media != null && media.isVideo() && !media.isGifType() && media.canSeekVideo() && playerView != null &&\\n        (x < getMeasuredWidth() * .35f || x > getMeasuredWidth() * .65f)) {\\n      return true;\\n    }"
+    ),    (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
         "  @Override\n  public boolean canMoveZoomedView () {",
         """  @Override
@@ -1064,25 +1058,6 @@ patches.extend([
 patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
-        """  @Override
-  public boolean canDoubleTap (float x, float y) {
-    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {
-      return false;
-    }
-    if (!((MediaView) getParent()).canDoubleTapZoom()) {""",
-        """  @Override
-  public boolean canDoubleTap (float x, float y) {
-    if (media != null && media.isVideo() && !media.isGifType() && media.canSeekVideo() && playerView != null &&
-        (x < getMeasuredWidth() * .35f || x > getMeasuredWidth() * .65f)) {
-      return true;
-    }
-    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {
-      return false;
-    }
-    if (!((MediaView) getParent()).canDoubleTapZoom()) {"""
-    ),
-    (
-        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
         "    this.media = media;\n    this.bufferingProgressView.setProgressVisibleInstant(false);",
         "    this.media = media;\n    this.overlayView.setVideoSpeed(100, false);\n    this.bufferingProgressView.setProgressVisibleInstant(false);"
     ),
@@ -1114,29 +1089,6 @@ patches.extend([
 
 
 patches.extend([
-    (
-        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
-        """  @Override
-  public boolean canDoubleTap (float x, float y) {
-    if (media != null && media.isVideo() && !media.isGifType() && media.canSeekVideo() && playerView != null &&
-        (x < getMeasuredWidth() * .35f || x > getMeasuredWidth() * .65f)) {
-      return true;
-    }
-    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {
-      return false;
-    }
-    if (!((MediaView) getParent()).canDoubleTapZoom()) {""",
-        """  @Override
-  public boolean canDoubleTap (float x, float y) {
-    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {
-      return false;
-    }
-    if (media != null && media.isVideo() && !media.isGifType() && media.canSeekVideo() && playerView != null &&
-        (x < getMeasuredWidth() * .35f || x > getMeasuredWidth() * .65f)) {
-      return true;
-    }
-    if (!((MediaView) getParent()).canDoubleTapZoom()) {"""
-    ),
 ])
 
 
