@@ -168,7 +168,7 @@ patches = [
     (
         "app/src/main/java/org/thunderdog/challegram/telegram/TdlibNotificationManager.java",
         "if (audioManager() == null || Recorder.instance().isRecording()) {",
-        "if (audioManager() == null || (Recorder.instance().isRecording() && soundResource != getDotSoundOrFallback(\"dot_mech_voice_start\", R.raw.sound_out))) {"
+        "if (audioManager() == null || (Recorder.instance().isRecording() && soundResource != getDotSoundOrFallback(\"dot_mech_voice_start\", R.raw.sound_out) && soundResource != getDotSoundOrFallback(\"dot_mech_voice_stop\", R.raw.sound_in))) {"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/data/TGReactions.java",
@@ -437,8 +437,13 @@ patches.append((
 patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+        "  @Override\n  protected boolean applyPlayerOffset (float factor, float top) {",
+        "  @Override\n  protected boolean shouldApplyPlayerMargin () {\n    return false;\n  }\n\n  @Override\n  protected boolean applyPlayerOffset (float factor, float top) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
         "    boolean result = super.applyPlayerOffset(factor, top);\n    if (result) {",
-        "    boolean result = super.applyPlayerOffset(factor, top);\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setPlayerInset(top);\n    if (result) {"
+        "    boolean result = super.applyPlayerOffset(factor, top);\n    if (mainWrap != null) {\n      ViewGroup.LayoutParams raw = mainWrap.getLayoutParams();\n      if (raw instanceof ViewGroup.MarginLayoutParams) {\n        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) raw;\n        int inset = Math.max(0, Math.round(top));\n        if (params.topMargin != inset || params.bottomMargin != 0) {\n          params.topMargin = inset;\n          params.bottomMargin = 0;\n          mainWrap.setLayoutParams(params);\n        }\n      }\n      mainWrap.setTranslationY(0f);\n    }\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setPlayerInset(top);\n    if (result) {"
     ),
 ])
 
@@ -741,7 +746,7 @@ patches.extend([
 patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
-        "    requestFiles(false);\n    }\n\n    private void requestFiles",
+        "    requestDotWaveform(item != null && item.getTrackFile().local != null && item.getTrackFile().local.path != null && !item.getTrackFile().local.path.isEmpty() ? item.getTrackFile().local.path : null, item != null ? item.getTrackAudio().duration * 1000L : 0L, item != null && item.getTrackFile().local != null ? item.getTrackFile().local.downloadedPrefixSize : 0L, item != null && item.getTrackFile().local != null && item.getTrackFile().local.isDownloadingCompleted);\n    requestFiles(false);\n    }\n\n    private void requestFiles",
         "    requestDotWaveform(item != null && item.getTrackFile().local != null && item.getTrackFile().local.isDownloadingCompleted ? TD.getFilePath(item.getTrackFile()) : null, item != null ? item.getTrackAudio().duration * 1000L : 0L);\n    requestFiles(false);\n    }\n\n    private void requestFiles"
     ),
     (
@@ -750,36 +755,46 @@ patches.extend([
         """    private byte[] dotWaveform;
     private String dotWaveformPath;
     private long dotWaveformRequestId;
+    private long dotWaveformAvailableBytes;
+    private long dotWaveformLastRequestMillis;
+    private boolean dotWaveformComplete;
     private java.util.concurrent.Future<?> dotWaveformTask;
 
-    private void requestDotWaveform (String path, long durationMillis) {
+    private void requestDotWaveform (String path, long durationMillis, long availablePrefixBytes, boolean complete) {
       if (path == null || path.isEmpty()) {
         dotWaveformRequestId++;
         if (dotWaveformTask != null) dotWaveformTask.cancel(true);
         dotWaveformTask = null;
         dotWaveformPath = null;
+        dotWaveformAvailableBytes = 0L;
+        dotWaveformComplete = false;
         dotWaveform = null;
         invalidate();
         return;
       }
-      if (path.equals(dotWaveformPath)) return;
+      java.io.File source = new java.io.File(path);
+      if (!source.isFile() || source.length() <= 0L) return;
+      long readableBytes = complete ? source.length() : Math.min(source.length(), Math.max(0L, availablePrefixBytes));
+      if (!complete && readableBytes < 65536L) return;
+      long now = android.os.SystemClock.uptimeMillis();
+      if (path.equals(dotWaveformPath) && dotWaveformComplete == complete &&
+          readableBytes <= dotWaveformAvailableBytes + 262144L) return;
+      if (!complete && now - dotWaveformLastRequestMillis < 900L) return;
       dotWaveformRequestId++;
       final long requestId = dotWaveformRequestId;
       if (dotWaveformTask != null) dotWaveformTask.cancel(true);
       dotWaveformPath = path;
-      dotWaveform = null;
+      dotWaveformAvailableBytes = readableBytes;
+      dotWaveformComplete = complete;
+      dotWaveformLastRequestMillis = now;
+      // Keep the last valid waveform visible while the next downloaded prefix is analyzed.
       invalidate();
       dotWaveformTask = org.thunderdog.challegram.player.DotAudioWaveformAnalyzer.request(
-        getContext(), path, durationMillis, samples -> {
+        getContext(), path, durationMillis, readableBytes, complete, samples -> {
           if (requestId == dotWaveformRequestId && path.equals(dotWaveformPath)) {
             dotWaveformTask = null;
             if (samples != null && samples.length == 96) {
               dotWaveform = samples;
-            } else {
-              // A failed/unsupported decode must not permanently poison this path.
-              // A later completed-file callback or explicit refresh may retry it.
-              dotWaveformPath = null;
-              dotWaveform = null;
             }
             invalidate();
           }
@@ -807,7 +822,7 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
-        "    if (currentItem != null && file.id == currentItem.getTrackFile().id) {\n      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);\n    }",
+        "    if (currentItem != null && file.id == currentItem.getTrackFile().id) {\n      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);\n      if (file.local != null && file.local.path != null && !file.local.path.isEmpty()) {\n        coverView.requestDotWaveform(file.local.path, currentItem.getTrackAudio().duration * 1000L, file.local.downloadedPrefixSize, file.local.isDownloadingCompleted);\n      }\n    }",
         """    if (currentItem != null && file.id == currentItem.getTrackFile().id) {
       coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);
       if (file.local != null && file.local.isDownloadingCompleted) {
@@ -1017,7 +1032,7 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
         "  public boolean canDoubleTap (float x, float y) {",
-        "  public boolean canDoubleTap (float x, float y) {\n    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {\n      return false;\n    }\n    if (media != null && media.isVideo() && !media.isGifType() && media.canSeekVideo() && playerView != null &&\n        (x < getMeasuredWidth() * .35f || x > getMeasuredWidth() * .65f)) {\n      return true;\n    }"
+        "  public boolean canDoubleTap (float x, float y) {\n    if (media != null && media.isVideo() && !media.isGifType() && media.canSeekVideo() && playerView != null &&\n        (x < getMeasuredWidth() * .35f || x > getMeasuredWidth() * .65f)) {\n      return true;\n    }"
     ),    (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
         "  @Override\n  public boolean canMoveZoomedView () {",
@@ -1043,12 +1058,6 @@ patches.extend([
         "  @Override\n  public void onClick (float x, float y) {\n    Receiver tReceiver = receiver;",
         """  @Override
   public void onClick (float x, float y) {
-    if (media != null && media.isVideo() && !media.isGifType() && playerView != null &&
-        x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {
-      int speed = playerView.cycleDotPlaybackSpeed();
-      overlayView.setVideoSpeed(speed, true);
-      return;
-    }
     Receiver tReceiver = receiver;"""
     ),
 ]);
@@ -1130,6 +1139,121 @@ patches.append((
 ))
 
 patched_sources = {}
+
+patches.extend([
+    (
+        "app/src/main/res/values/ids.xml",
+        '  <item type="id" name="menu_btn_pictureInPicture" />',
+        '  <item type="id" name="menu_btn_pictureInPicture" />\\n  <item type="id" name="menu_btn_dot_speed" />'
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "  @Override\\n  public void onClick (float x, float y) {",
+        """  public int cycleDotPlaybackSpeed () {
+    int speed = playerView != null && media != null && media.isVideo() && !media.isGifType()
+      ? playerView.cycleDotPlaybackSpeed() : 100;
+    overlayView.setVideoSpeed(speed, true);
+    return speed;
+  }
+
+  public int getDotPlaybackSpeed () {
+    return playerView != null ? playerView.getDotPlaybackSpeed() : 100;
+  }
+
+  @Override
+  public void onClick (float x, float y) {"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "import org.thunderdog.challegram.navigation.HeaderView;",
+        "import org.thunderdog.challegram.navigation.HeaderView;\\nimport org.thunderdog.challegram.navigation.PlaybackSpeedLayout;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "import org.thunderdog.challegram.util.HapticMenuHelper;",
+        "import org.thunderdog.challegram.util.HapticMenuHelper;\\nimport org.thunderdog.challegram.util.CounterPlaybackSpeedDrawableSet;\\nimport org.thunderdog.challegram.util.text.Counter;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "  private static final long REVEAL_ANIMATION_DURATION =",
+        """  private DotPlaybackSpeedHeaderButton dotPlaybackSpeedButton;
+
+  private final class DotPlaybackSpeedHeaderButton extends HeaderButton {
+    private final Counter speedCounter;
+
+    DotPlaybackSpeedHeaderButton (Context context) {
+      super(context);
+      speedCounter = new Counter.Builder()
+        .noBackground()
+        .allBold(true)
+        .drawable(Drawables.get(R.drawable.baseline_playback_speed_x_5), 0, Gravity.LEFT)
+        .setCustomTextPartBuilder(new CounterPlaybackSpeedDrawableSet())
+        .textSize(13f)
+        .colorSet(() -> Theme.getColor(ColorId.white))
+        .callback((a, b) -> invalidate())
+        .build();
+      setSpeed(100, false);
+    }
+
+    void setSpeed (int speed, boolean animated) {
+      String text = PlaybackSpeedLayout.getSpeedText(speed);
+      speedCounter.setCount(speed, false, text, animated);
+      setContentDescription("Playback speed " + text);
+      invalidate();
+    }
+
+    @Override
+    protected void onDraw (Canvas c) {
+      super.onDraw(c);
+      speedCounter.draw(c, getMeasuredWidth() / 2, getMeasuredHeight() / 2, Gravity.CENTER, 1f);
+    }
+  }
+
+  private static final long REVEAL_ANIMATION_DURATION ="""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "    menu.addView(pipButton);\\n\\n    HeaderButton shareButton",
+        """    menu.addView(pipButton);
+
+    dotPlaybackSpeedButton = new DotPlaybackSpeedHeaderButton(header.getContext());
+    dotPlaybackSpeedButton.setId(R.id.menu_btn_dot_speed);
+    dotPlaybackSpeedButton.setButtonBackground(R.drawable.bg_btn_header_light);
+    dotPlaybackSpeedButton.setVisibility(canGoPip() ? View.VISIBLE : View.GONE);
+    dotPlaybackSpeedButton.setOnClickListener(v -> onMenuItemPressed(R.id.menu_btn_dot_speed, v));
+    dotPlaybackSpeedButton.setOnLongClickListener(header);
+    dotPlaybackSpeedButton.setLayoutParams(new ViewGroup.LayoutParams(Screen.dp(49f), ViewGroup.LayoutParams.MATCH_PARENT));
+    menu.addView(dotPlaybackSpeedButton);
+
+    HeaderButton shareButton"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "  private void setVideoVisible (boolean isVisible, boolean isLoaded, long duration, TimeUnit unit, boolean animated) {\\n    if (videoSliderView != null) {",
+        """  private void setVideoVisible (boolean isVisible, boolean isLoaded, long duration, TimeUnit unit, boolean animated) {
+    if (dotPlaybackSpeedButton != null) {
+      MediaItem current = stack.getCurrent();
+      MediaCellView cellView = mediaView != null && current != null ? mediaView.findCellForItem(current) : null;
+      dotPlaybackSpeedButton.setSpeed(cellView != null ? cellView.getDotPlaybackSpeed() : 100, false);
+      dotPlaybackSpeedButton.setVisibility(isVisible && current != null && current.isVideo() && !current.isGifType() ? View.VISIBLE : View.GONE);
+    }
+    if (videoSliderView != null) {"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
+        "  public void onMenuItemPressed (int id, View view) {\\n    if (id == R.id.menu_btn_pictureInPicture) {",
+        """  public void onMenuItemPressed (int id, View view) {
+    if (id == R.id.menu_btn_dot_speed) {
+      MediaItem current = stack.getCurrent();
+      MediaCellView cellView = mediaView != null && current != null ? mediaView.findCellForItem(current) : null;
+      if (cellView != null) {
+        int speed = cellView.cycleDotPlaybackSpeed();
+        if (dotPlaybackSpeedButton != null) dotPlaybackSpeedButton.setSpeed(speed, true);
+      }
+    } else if (id == R.id.menu_btn_pictureInPicture) {"""
+    )
+]);
+
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
     if current is None:
