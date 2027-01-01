@@ -32,12 +32,21 @@ public final class DotAudioWaveformAnalyzer {
       byte[] result = null;
       try {
         File source = new File(path);
-        if (source.isFile() && source.length() > 0) {
-          File cache = getCacheFile(app, source);
-          result = readCache(cache);
-          if (result == null) {
-            result = decode(source.getAbsolutePath(), durationMillis);
-            if (result != null && !Thread.currentThread().isInterrupted()) writeCache(cache, result);
+        for (int attempt = 0; attempt < 4 && !Thread.currentThread().isInterrupted(); attempt++) {
+          if (source.isFile() && source.length() > 0) {
+            File cache = getCacheFile(app, source);
+            result = readCache(cache);
+            if (result == null) {
+              result = decode(source.getAbsolutePath(), durationMillis);
+              if (result != null && !Thread.currentThread().isInterrupted()) writeCache(cache, result);
+            }
+            if (result != null) break;
+          }
+          if (attempt < 3 && !Thread.currentThread().isInterrupted()) {
+            try { Thread.sleep(350L); } catch (InterruptedException interrupted) {
+              Thread.currentThread().interrupt();
+              break;
+            }
           }
         }
       } catch (Throwable ignored) { }
