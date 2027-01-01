@@ -869,7 +869,7 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
-        "    if (seekToSavedPosition) {\n      seekToSavedPosition = false;\n      player.seekTo(savedPosition);\n    }\n    if (forcePlay) {",
+        "    if (!seekToSavedPosition) {\n      long resumePosition = org.thunderdog.challegram.player.DotVideoResumeStore.read(context, mediaItem);\n      if (resumePosition > 0L) {\n        player.seekTo(resumePosition);\n        lastPosition = resumePosition;\n      }\n    }\n    if (forcePlay) {",
         """    if (seekToSavedPosition) {
       seekToSavedPosition = false;
       player.seekTo(savedPosition);
