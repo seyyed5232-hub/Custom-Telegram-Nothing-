@@ -659,6 +659,11 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+        "          chat.getViewCounter().draw(c, x + Screen.dp(3f), y + Screen.dp(14f) / 2f, Gravity.RIGHT, 1f, this, ColorId.ticksRead);",
+        "          chat.getViewCounter().setDotBracketText(true);\n          chat.getViewCounter().draw(c, x + Screen.dp(3f), y + Screen.dp(14f) / 2f, Gravity.RIGHT, 1f, this, ColorId.ticksRead);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
         "    Counter counter = chat.getCounter();\n    float counterRight = viewWidth - getRightPadding();",
         "    Counter counter = chat.getCounter();\n    counter.setDotBracketStyle(true);\n    counter.setDotSoundEnabled(chat.notificationsSoundEnabled());\n    float counterRight = viewWidth - getRightPadding();"
     ),
