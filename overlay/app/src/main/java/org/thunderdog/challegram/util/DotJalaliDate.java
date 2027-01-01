@@ -3,12 +3,12 @@ package org.thunderdog.challegram.util;
 import android.os.Build;
 
 import android.icu.text.SimpleDateFormat;
-import android.icu.util.PersianCalendar;
+import android.icu.util.Calendar;
+import android.icu.util.TimeZone;
 import android.icu.util.ULocale;
 
 
 import java.util.Date;
-import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -31,7 +31,7 @@ public final class DotJalaliDate {
       // English month names + Persian calendar + Western (Latin) digits.
       ULocale locale = new ULocale("en_US@calendar=persian");
 
-      PersianCalendar messageDate = new PersianCalendar(timeZone, locale);
+      Calendar messageDate = Calendar.getInstance(timeZone, locale);
       messageDate.setTimeInMillis(timestamp);
 
       SimpleDateFormat formatter = new SimpleDateFormat("d MMMM yyyy", locale);
