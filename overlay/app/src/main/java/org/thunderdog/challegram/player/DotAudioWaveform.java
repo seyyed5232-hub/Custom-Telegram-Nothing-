@@ -30,23 +30,18 @@ public final class DotAudioWaveform {
     if (width <= 0) return;
     final int count = samples != null && samples.length > 0 ? samples.length : 96;
     final float slot = (float) width / count;
-    final float cell = Math.min(Screen.dp(2.5f), slot * 0.68f);
-    final float cellGap = Screen.dp(0.9f);
-    final float stepY = cell + cellGap;
-    final int maxRows = 7;
+    final float barWidth = Math.min(Screen.dp(2.2f), slot * 0.62f);
+    final float minHeight = Screen.dp(3f);
+    final float maxHeight = Screen.dp(23f);
     for (int i = 0; i < count; i++) {
       float position = count <= 1 ? 0f : (float) i / (count - 1);
       int color = position <= played ? playedColor
         : (position >= readyStart && position <= readyEnd ? readyColor : idleColor);
       int amplitude = samples != null && i < samples.length ? samples[i] & 0xff : 0;
-      int rows = samples == null ? 1 : 1 + Math.round((amplitude / 255f) * (maxRows - 1));
-      float x = startX + i * slot + (slot - cell) * 0.5f;
-      float firstY = centerY - ((rows - 1) * stepY + cell) * 0.5f;
+      float height = samples == null ? minHeight : minHeight + (maxHeight - minHeight) * (amplitude / 255f);
+      float x = startX + i * slot + (slot - barWidth) * 0.5f;
       PAINT.setColor(color);
-      for (int row = 0; row < rows; row++) {
-        float y = firstY + row * stepY;
-        canvas.drawRect(x, y, x + cell, y + cell, PAINT);
-      }
+      canvas.drawRect(x, centerY - height * 0.5f, x + barWidth, centerY + height * 0.5f, PAINT);
     }
     float markerX = startX + width * Math.max(0f, Math.min(1f, cursorProgress));
     float markerWidth = Screen.dp(2f);
