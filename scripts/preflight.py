@@ -1357,7 +1357,8 @@ if not errors and patches:
             check("this.viewCounter.setDotBracketText(true);" in tg_message_source
                   and "this.shareCounter.setDotBracketText(true);" in tg_message_source
                   and "this.replyCounter.setDotBracketText(true);" in tg_message_source
-                  and "this.reactionsCounter.setDotBracketText(true);" in tg_message_source,
+                  and "this.reactionsCounter.setDotBracketText(true);" in tg_message_source
+                  and "this.shrinkedReactionsCounter.setDotBracketText(true);" in tg_message_source,
                   "Message views, shares, replies and reaction statistics must retain Dot bracket text")
             tg_chat_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/data/TGChat.java").read_text(encoding="utf-8")
             check("public boolean notificationsSoundEnabled ()" in tg_chat_source
