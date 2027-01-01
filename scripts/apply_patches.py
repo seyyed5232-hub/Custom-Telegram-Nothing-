@@ -528,19 +528,27 @@ patches.append((
     "    return org.thunderdog.challegram.util.DotJalaliDate.format(getComparingDate(), Lang.getDate(getComparingDate(), TimeUnit.SECONDS));"
 ))
 
+# Last-seen dates use the same display-only Jalali formatter as message date headers.
+patches.append((
+    "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+    "      String date;\n      if (fromYear == year) {\n        date = dateShort(c);\n      } else {\n        date = dateYearShort(c);\n      }\n      return getString(LangUtils.getRelativeDateForm(res, RelativeDateForm.DATE), date, time);",
+    "      String date;\n      if (res == R.string.status_LastSeen) {\n        String fallbackDate = fromYear == year ? dateShort(c) : dateYearShort(c);\n        date = org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(unixTime), fallbackDate);\n      } else if (fromYear == year) {\n        date = dateShort(c);\n      } else {\n        date = dateYearShort(c);\n      }\n      return getString(LangUtils.getRelativeDateForm(res, RelativeDateForm.DATE), date, time);"
+))
+
 
 # Dot bracket counters: enable the typographic treatment only for counters
-# rendered in the chat list. Counters inside conversations retain native TGX UI.
+# rendered in the chat list. Message statistics keep bracket text; only the
+# unread count attached to the down-arrow button uses native Telegram styling.
 patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
         "  private final boolean visibleIfZero;",
-        "  private boolean dotBracketStyle;\n  private Boolean dotSoundEnabled;\n  private long dotLastCount;\n  private String dotLastTextRepresentation;\n  private final boolean visibleIfZero;"
+        "  private boolean dotBracketStyle;\n  private boolean dotBracketText;\n  private Boolean dotSoundEnabled;\n  private long dotLastCount;\n  private String dotLastTextRepresentation;\n  private final boolean visibleIfZero;"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
         "  public void setMuted (boolean isMuted, boolean animated) {",
-        "  public void setDotBracketStyle (boolean enabled) {\n    if (dotBracketStyle == enabled) return;\n    dotBracketStyle = enabled;\n    setCount(dotLastCount, isMuted(), dotLastTextRepresentation, false);\n  }\n\n  public void setDotSoundEnabled (@Nullable Boolean enabled) {\n    dotSoundEnabled = enabled;\n  }\n\n  public void setMuted (boolean isMuted, boolean animated) {"
+        "  public void setDotBracketStyle (boolean enabled) {\n    dotBracketStyle = enabled;\n    setDotBracketText(enabled);\n  }\n\n  public void setDotBracketText (boolean enabled) {\n    if (dotBracketText == enabled) return;\n    dotBracketText = enabled;\n    setCount(dotLastCount, isMuted(), dotLastTextRepresentation, false);\n  }\n\n  public void setDotSoundEnabled (@Nullable Boolean enabled) {\n    dotSoundEnabled = enabled;\n  }\n\n  public void setMuted (boolean isMuted, boolean animated) {"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
@@ -550,7 +558,7 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
         "      counter.setCounter(count, textRepresentation != null ? textRepresentation : Strings.buildCounter(count), animateChanges);",
-        "      String displayText = textRepresentation != null ? textRepresentation : Strings.buildCounter(count);\n      counter.setCounter(count, dotBracketStyle ? \"[\" + displayText + \"]\" : displayText, animateChanges);"
+        "      String displayText = textRepresentation != null ? textRepresentation : Strings.buildCounter(count);\n      counter.setCounter(count, dotBracketText ? \"[\" + displayText + \"]\" : displayText, animateChanges);"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
@@ -596,6 +604,31 @@ patches.extend([
         "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
         "    Counter reactionCounter = chat.getReactionsCounter();\n    reactionCounter.draw",
         "    Counter reactionCounter = chat.getReactionsCounter();\n    reactionCounter.setDotBracketStyle(true);\n    reactionCounter.setDotSoundEnabled(chat.notificationsSoundEnabled());\n    reactionCounter.draw"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/CounterBadgeView.java",
+        "    setMinimumHeight(Screen.dp(28f));",
+        "    setMinimumHeight(Screen.dp(28f));\n    counter.setDotBracketText(true);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/component/chat/CounterBadgeView.java",
+        "  public void setCounter (int count, boolean isMuted, boolean animated) {",
+        "  public void setDotBracketText (boolean enabled) {\n    counter.setDotBracketText(enabled);\n  }\n\n  public void setCounter (int count, boolean isMuted, boolean animated) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java",
+        "    unreadCountView.setLayoutParams(fparams);",
+        "    unreadCountView.setLayoutParams(fparams);\n    unreadCountView.setDotBracketText(false);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "      .drawable(R.drawable.baseline_share_arrow_14, 14f, 3f, Gravity.LEFT)\n      .build();\n    this.reactionsCounterDrawable",
+        "      .drawable(R.drawable.baseline_share_arrow_14, 14f, 3f, Gravity.LEFT)\n      .build();\n    if (this.viewCounter != null) this.viewCounter.setDotBracketText(true);\n    this.replyCounter.setDotBracketText(true);\n    this.shareCounter.setDotBracketText(true);\n    this.reactionsCounterDrawable"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartTextColor())\n      .build();\n    this.shrinkedReactionsCounter",
+        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartTextColor())\n      .build();\n    this.reactionsCounter.setDotBracketText(true);\n    this.shrinkedReactionsCounter"
     ),
 ])
 patched_sources = {}
