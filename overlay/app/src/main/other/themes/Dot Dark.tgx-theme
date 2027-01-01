@@ -10,7 +10,7 @@ background, chatBackground, badgeText, circleButtonActiveIcon, fillingPositiveCo
 filling, headerBackground, headerLightBackground, notification, notificationPlayer, passcode: #080808
 fillingPressed, circleButtonRegular, circleButtonOverlay, overlayFilling, seekEmpty: #101010
 separator, bubble_chatSeparator, chatSeparator, inputInactive, shareSeparator: #1D1D21
-text, bubbleIn_text, bubbleOut_text, iv_text, iv_textMarked, iv_pageTitle, headerText, headerLightText, bubbleOut_waveformActive, waveformActive, badge, chatListAction, chatListVerify, iconActive, checkActive, inputActive, circleButtonActive, circleButtonTheme, seekReady, playerButtonActive, online, promo, profileSectionActiveContent, avatarSavedMessages, avatarSavedMessages_big, avatarReplies, avatarReplies_big, headerBarCallActive, fillingPositive, unread, messageVerticalLine, bubbleIn_fillingPositive, bubbleOut_fillingPositive, bubbleIn_fillingPositive_overlay, bubbleOut_fillingPositive_overlay, bubbleOut_messageAuthor, bubbleOut_inlineText, bubbleOut_inlineIcon, bubbleOut_file, bubbleOut_chatVerticalLine, bubbleOut_chatCorrectFilling, bubbleOut_chatCorrectChosenFilling, circleButtonNewSecret, circleButtonPositive, iconPositive, headerBarCallIncoming: #F5F5F5
+text, bubbleIn_text, bubbleOut_text, iv_text, iv_textMarked, iv_pageTitle, headerText, headerLightText, bubbleOut_waveformActive, waveformActive, badge, chatListAction, chatListVerify, iconActive, checkActive, inputActive, circleButtonActive, circleButtonTheme, seekReady, playerButtonActive, online, promo, profileSectionActiveContent, avatarReplies, avatarReplies_big, headerBarCallActive, fillingPositive, unread, messageVerticalLine, bubbleIn_fillingPositive, bubbleOut_fillingPositive, bubbleIn_fillingPositive_overlay, bubbleOut_fillingPositive_overlay, bubbleOut_messageAuthor, bubbleOut_inlineText, bubbleOut_inlineIcon, bubbleOut_file, bubbleOut_chatVerticalLine, bubbleOut_chatCorrectFilling, bubbleOut_chatCorrectChosenFilling, circleButtonNewSecret, circleButtonPositive, iconPositive, headerBarCallIncoming: #F5F5F5
 textLight, background_text, background_textLight, iconLight, chatListIcon, chatListMute, headerLightIcon, inputPositive, ticks, ticksRead, bubbleOut_ticks, bubbleOut_ticksRead, bubbleOut_messageAuthorPsa, messageAuthorPsa, nameGreen, notificationSecure, textSecure, themeGreen: #A6A6A6
 icon, headerIcon, headerButtonIcon, circleButtonChatIcon, circleButtonOverlayIcon, iv_icon: #D8D8D8
 textNeutral, inlineIcon, inlineText, textLink, bubbleIn_textLink, bubbleOut_textLink, iv_textLink, iv_textMarkedLink, tooltip_textLink, notificationLink: #B8B8B8
@@ -28,3 +28,5 @@ placeholder, headerPlaceholder: #FFFFFF10
 inlineOutline, messageSwipeBackground: #303030
 bubbleOut_inlineOutline: #FFFFFF28
 avatarGreen, avatarGreen_big, lineGreen, photoShadowTint4: #777777
+
+avatarSavedMessages, avatarSavedMessages_big: #333333
