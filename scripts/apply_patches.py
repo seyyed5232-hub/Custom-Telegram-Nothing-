@@ -719,6 +719,8 @@ patches.extend([
         "      case MotionEvent.ACTION_CANCEL: {\n        if (isDown) {",
         "      case MotionEvent.ACTION_CANCEL: {\n        animate().cancel();\n        animate().scaleX(1f).scaleY(1f).setDuration(120L).setInterpolator(new android.view.animation.DecelerateInterpolator());\n        if (isDown) {"
     ),
+])
+
 patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/data/TGChat.java",
@@ -730,8 +732,6 @@ patches.extend([
         "      .callback(this)\n      .build();\n    this.viewCounter = null;\n    this.flags |= FLAG_ARCHIVE;",
         "      .callback(this)\n      .build();\n    // Archive rows use the same Dot bracket treatment for their counters.\n    this.counter.setDotBracketStyle(true);\n    this.mentionCounter.setDotBracketStyle(true);\n    this.reactionsCounter.setDotBracketStyle(true);\n    this.viewCounter = null;\n    this.flags |= FLAG_ARCHIVE;"
     ),
-])
-
 ])
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
