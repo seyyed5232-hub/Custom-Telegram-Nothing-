@@ -801,7 +801,7 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
         "      final float seekDistanceDone = seekDistance * seekDisplayProgress;\n      final float seekDistanceReadyStart = seekDistance * fileOffset;\n      final float seekDistanceReadyEnd = seekDistance * fileProgress;\n",
-        ""
+        "      // Dot waveform maps audio samples directly; legacy linear seek distances are unused.\n"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
