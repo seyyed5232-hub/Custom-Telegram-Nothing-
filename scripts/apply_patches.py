@@ -879,4 +879,18 @@ jalali_destination = Path(
 jalali_destination.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(overlay_jalali_formatter, jalali_destination)
 
+
+# Install the native-player waveform renderer and background PCM analyzer.
+player_overlay_dir = (
+    Path(__file__).resolve().parents[1]
+    / "overlay/app/src/main/java/org/thunderdog/challegram/player"
+)
+for player_file in ("DotAudioWaveform.java", "DotAudioWaveformAnalyzer.java"):
+    player_source = player_overlay_dir / player_file
+    if not player_source.is_file():
+        raise SystemExit(f"ERROR: Dot player waveform source is missing: {player_source}")
+    player_destination = Path("app/src/main/java/org/thunderdog/challegram/player") / player_file
+    player_destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(player_source, player_destination)
+
 print(f"Applied {len(patches)} scoped Telegram Dot patches across {len(patched_sources)} files and installed the native Timeline renderer and Persian date formatter.")
