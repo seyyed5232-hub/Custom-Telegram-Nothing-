@@ -8,11 +8,6 @@ concurrency:
   cancel-in-progress: true
 
 'on':
-  push:
-    branches:
-      - feat/telegram-dot-rebrand
-    paths:
-      - .github/workflows/build.yml
   workflow_dispatch:
     inputs:
       publish_release:
@@ -23,7 +18,6 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     permissions:
       contents: write
     runs-on: ubuntu-22.04
