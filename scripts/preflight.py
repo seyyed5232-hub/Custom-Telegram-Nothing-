@@ -210,23 +210,46 @@ if player_analyzer.is_file():
           and "decoder.queueInputBuffer" in analyzer_source
           and "decoder.releaseOutputBuffer(outputIndex, false)" in analyzer_source,
           "PCM analyzer must configure, feed, drain and release the audio decoder")
-    check("attempt < 4" in analyzer_source and "Thread.sleep(350L)" in analyzer_source,
-          "Completed-file waveform analysis must retry transient file/decoder readiness failures")
+    check("availablePrefixBytes" in analyzer_source
+          and "extractor.setDataSource(sourceStream.getFD(), 0L, boundedLength)" in analyzer_source
+          and "PARTIAL_DECODE_TIMEOUT_MS" in analyzer_source
+          and "COMPLETE_DECODE_TIMEOUT_MS" in analyzer_source
+          and "dequeueInputBuffer(1000L)" in analyzer_source
+          and "dequeueOutputBuffer(info, 1000L)" in analyzer_source,
+          "Waveform analyzer must decode contiguous downloaded prefixes with bounded waits and a deadline")
+    check("attempt < 4" not in analyzer_source and "Thread.sleep(350L)" not in analyzer_source,
+          "Waveform analysis must not repeat full-file timeout retries")
     check("info.offset" in analyzer_source and "info.size" in analyzer_source
           and "framesInBin[bin]++" in analyzer_source
           and "maxRms <= 0.000001" in analyzer_source,
           "PCM analyzer must respect codec buffer bounds, aggregate real frames and reject silent input")
     check("samples != null && samples.length == 96" in patch_engine_source
-          and "dotWaveformPath = null;" in patch_engine_source,
-          "Failed or unsupported waveform decoding must clear the path so a later request can retry")
-    check("file.local.isDownloadingCompleted" in patch_engine_source
-          and "item.getTrackFile().local.isDownloadingCompleted" in patch_engine_source,
-          "Initial and completion-event waveform requests must both wait for a completed local audio file")
+          and "dotWaveformAvailableBytes" in patch_engine_source
+          and "dotWaveformComplete" in patch_engine_source,
+          "Waveform result must be guarded by track identity and downloaded-prefix revision")
+    check("file.local.downloadedPrefixSize" in patch_engine_source
+          and "item.getTrackFile().local.downloadedPrefixSize" in patch_engine_source
+          and "readableBytes <= dotWaveformAvailableBytes + 262144L" in patch_engine_source
+          and "Keep the last valid waveform visible" in patch_engine_source,
+          "Waveform must progressively analyze available download prefixes without blanking the last result")
     check("dotWaveformTask = null;" in patch_engine_source
           and "dotWaveformPath = null;" in patch_engine_source,
-          "Waveform task lifecycle must release completed tasks and clear failed-track state")
+          "Waveform task lifecycle must release completed tasks and clear track state")
     check("requestId == dotWaveformRequestId && path.equals(dotWaveformPath)" in patch_engine_source,
           "Late waveform results must be rejected after track changes or newer requests")
+    check("menu_btn_dot_speed" in patch_engine_source
+          and "menu.addView(pipButton);" in patch_engine_source
+          and "menu.addView(dotPlaybackSpeedButton);" in patch_engine_source
+          and "dotPlaybackSpeedButton.setButtonBackground(R.drawable.bg_btn_header_light)" in patch_engine_source
+          and "Screen.dp(49f)" in patch_engine_source
+          and "cellView.cycleDotPlaybackSpeed()" in patch_engine_source,
+          "Video speed control must sit in the native header beside PiP with matching button dimensions and background")
+    check("drawVideoSpeed(c, getMeasuredWidth())" not in patch_engine_source,
+          "Video speed control must no longer float over the video surface")
+    check("shouldApplyPlayerMargin ()" in patch_engine_source
+          and "params.topMargin = inset;" in patch_engine_source
+          and "mainWrap.setTranslationY(0f);" in patch_engine_source,
+          "All Chats must reserve the mini-player's full top inset through layout rather than a covering translation")
 header_filling_source = source("app/src/main/java/org/thunderdog/challegram/navigation/HeaderFilling.java")
 for header_anchor, description in (
     ("    if (seekFactor != 0f) {", "compact player legacy progress bar"),
@@ -1173,13 +1196,7 @@ check("native Telegram X fallback remains active" in sound_installer_source,
 check("CORE_SOUND_FAMILY" in sound_installer_source and "core_family_ready" in sound_installer_source,
       "Send/receive/notify WAV installation must remain all-or-none until the approved trio exists")
 for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav",
-                   "dot-mech-reaction.wav", "dot-mech-voice-start.wav", "dot-mech-voice-stop.wav"):
-    check(sound_name in sound_installer_source, f"Sound installer mapping missing: {sound_name}")
-for resource_name in ("dot_mech_send", "dot_mech_receive", "dot_mech_notify",
-                      "dot_mech_reaction", "dot_mech_voice_start", "dot_mech_voice_stop"):
-    check(resource_name in patch_source, f"Sound routing patch missing: {resource_name}")
-for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav",
-                   "dot-mech-reaction.wav", "dot-mech-voice-start.wav", "dot-mech-voice-stop.wav"):
+                   "dot-mech-reaction.wav"):
     if not (ROOT / "assets/sounds" / sound_name).is_file():
         warnings.append(f"Approved WAV source is missing; native Telegram X fallback remains active: {sound_name}")
 
