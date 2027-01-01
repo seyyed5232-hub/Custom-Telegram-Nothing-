@@ -169,16 +169,34 @@ patch_engine_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="ut
 jalali_formatter_source = (ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java").read_text(encoding="utf-8")
 check("DotJalaliDate.format(getComparingDate()" in patch_engine_source,
       "Persian date conversion must be attached only to the native message date-label path")
-check("Build.VERSION.SDK_INT < Build.VERSION_CODES.N" in jalali_formatter_source
-      and 'new ULocale("en_US@calendar=persian")' in jalali_formatter_source
-      and 'new SimpleDateFormat("d MMMM yyyy", locale)' in jalali_formatter_source
-      and "Lang.locale()" not in jalali_formatter_source
-      and "fa_IR" not in jalali_formatter_source
-      and "Calendar.getInstance(timeZone, locale)" in jalali_formatter_source
-      and "formatter.setCalendar(messageDate)" in jalali_formatter_source
-      and "return fallback;" in jalali_formatter_source
-      and "TimeZone.getDefault()" in jalali_formatter_source,
-      "Persian date formatter must always use English month names and Latin digits, independent of app/device language, API 24+ guarded, timezone-aware, and fail back safely")
+check("gregorianToJalali" in jalali_formatter_source
+      and "GregorianCalendar(TimeZone.getDefault())" in jalali_formatter_source
+      and '"Farvardin"' in jalali_formatter_source
+      and "android.icu" not in jalali_formatter_source
+      and "PersianCalendar" not in jalali_formatter_source
+      and "return fallback;" in jalali_formatter_source,
+      "Jalali formatter must use standalone API-independent arithmetic, English transliterated month names, local timezone, and safe fallback")
+jalali_test = ROOT / "tests/jalali/DotJalaliDateTest.java"
+check(jalali_test.is_file(), "Standalone Jalali conversion test is missing")
+if jalali_test.is_file():
+    try:
+        with tempfile.TemporaryDirectory(prefix="dot-jalali-test-") as output_dir:
+            subprocess.run(
+                ["javac", "-d", output_dir,
+                 str(ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java"),
+                 str(jalali_test)],
+                check=True, capture_output=True, text=True
+            )
+            result = subprocess.run(
+                ["java", "-cp", output_dir, "org.thunderdog.challegram.util.DotJalaliDateTest"],
+                check=True, capture_output=True, text=True
+            )
+            print(result.stdout.strip())
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = f"Standalone Jalali conversion test failed: {exc}"
+        if isinstance(exc, subprocess.CalledProcessError):
+            detail += f"; stdout={exc.stdout!r}; stderr={exc.stderr!r}"
+        errors.append(detail)
 check("TimeUnit.SECONDS.toMillis(unixSeconds)" in jalali_formatter_source
       and "msg.date" not in jalali_formatter_source,
       "Persian date formatter must convert a display timestamp without mutating TDLib message data")
@@ -1146,7 +1164,7 @@ if not errors and patches:
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesManager.java", "dotTimelineReadOnlyRendering || controller.isInForceTouchMode()"),
                 ("app/src/main/java/org/thunderdog/challegram/data/TGMessage.java", "clearTimelineDateBadge ()"),
                 ("app/src/main/java/org/thunderdog/challegram/data/TGMessage.java", "DotJalaliDate.format(getComparingDate()"),
-                ("app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java", "new PersianCalendar(timeZone, locale)"),
+                ("app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java", "gregorianToJalali"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesLoader.java", "setChatForTimelineRendering (@Nullable TdApi.Chat chat)"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/MessagesLoader.java", "destroyForTimelineRendering ()"),
                 ("app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
