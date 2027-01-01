@@ -1153,6 +1153,14 @@ if not errors and patches:
                     if count == 1:
                         typing_file.write_text(typing_text.replace(typing_old, typing_new, 1), encoding="utf-8")
 
+            voice_button_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java").read_text(encoding="utf-8")
+            for token in ("animate().scaleX(0.96f).scaleY(0.96f)",
+                          "animate().scaleX(1f).scaleY(1f)",
+                          "MotionEvent.ACTION_DOWN", "MotionEvent.ACTION_UP",
+                          "MotionEvent.ACTION_CANCEL"):
+                check(token in voice_button_source,
+                      f"Voice/video press motion was not installed correctly: {token}")
+
             # Apply the ProgressComponent overlay exactly as the build workflow does.
             for rel in (
                 "widget/ProgressComponent.java",
