@@ -396,6 +396,9 @@ check("Run Timeline source and core preflight before build" in build
 check("contents: write" in build and "gh release create" in build
       and "upload/Telegram-Dot.apk.sha256" in build,
       "Build must create a private direct-download APK release with a verifiable checksum")
+check("inputs.publish_release == true" in build
+      and "default: false" in build,
+      "Manual workflow must default to a non-publishing test build; release publication requires explicit opt-in")
 
 # The final APK must be structurally validated before it can be published.
 for token in (
