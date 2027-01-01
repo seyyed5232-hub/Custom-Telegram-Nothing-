@@ -1140,11 +1140,11 @@ patches.extend([
     (
         "app/src/main/res/values/ids.xml",
         '  <item type="id" name="menu_btn_pictureInPicture" />',
-        '  <item type="id" name="menu_btn_pictureInPicture" />\\n  <item type="id" name="menu_btn_dot_speed" />'
+        '  <item type="id" name="menu_btn_pictureInPicture" />\n  <item type="id" name="menu_btn_dot_speed" />'
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
-        "  @Override\\n  public void onClick (float x, float y) {",
+        "  @Override\n  public void onClick (float x, float y) {",
         """  public int cycleDotPlaybackSpeed () {
     int speed = playerView != null && media != null && media.isVideo() && !media.isGifType()
       ? playerView.cycleDotPlaybackSpeed() : 100;
@@ -1162,12 +1162,12 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
         "import org.thunderdog.challegram.navigation.HeaderView;",
-        "import org.thunderdog.challegram.navigation.HeaderView;\\nimport org.thunderdog.challegram.navigation.PlaybackSpeedLayout;"
+        "import org.thunderdog.challegram.navigation.HeaderView;\nimport org.thunderdog.challegram.navigation.PlaybackSpeedLayout;"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
         "import org.thunderdog.challegram.util.HapticMenuHelper;",
-        "import org.thunderdog.challegram.util.HapticMenuHelper;\\nimport org.thunderdog.challegram.util.CounterPlaybackSpeedDrawableSet;\\nimport org.thunderdog.challegram.util.text.Counter;"
+        "import org.thunderdog.challegram.util.HapticMenuHelper;\nimport org.thunderdog.challegram.util.CounterPlaybackSpeedDrawableSet;\nimport org.thunderdog.challegram.util.text.Counter;"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
@@ -1209,7 +1209,7 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
-        "    menu.addView(pipButton);\\n\\n    HeaderButton shareButton",
+        "    menu.addView(pipButton);\n\n    HeaderButton shareButton",
         """    dotPlaybackSpeedButton = new DotPlaybackSpeedHeaderButton(header.getContext());
     dotPlaybackSpeedButton.setId(R.id.menu_btn_dot_speed);
     dotPlaybackSpeedButton.setBackgroundResource(R.drawable.bg_btn_header_light);
@@ -1224,7 +1224,7 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
-        "  private void setVideoVisible (boolean isVisible, boolean isLoaded, long duration, TimeUnit unit, boolean animated) {\\n    if (videoSliderView != null) {",
+        "  private void setVideoVisible (boolean isVisible, boolean isLoaded, long duration, TimeUnit unit, boolean animated) {\n    if (videoSliderView != null) {",
         """  private void setVideoVisible (boolean isVisible, boolean isLoaded, long duration, TimeUnit unit, boolean animated) {
     if (dotPlaybackSpeedButton != null) {
       MediaItem current = stack.getCurrent();
@@ -1236,7 +1236,7 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
-        "  public void onMenuItemPressed (int id, View view) {\\n    if (id == R.id.menu_btn_pictureInPicture) {",
+        "  public void onMenuItemPressed (int id, View view) {\n    if (id == R.id.menu_btn_pictureInPicture) {",
         """  public void onMenuItemPressed (int id, View view) {
     if (id == R.id.menu_btn_dot_speed) {
       MediaItem current = stack.getCurrent();
