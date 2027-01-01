@@ -517,6 +517,10 @@ check("tdlib.ui().openMessage(DotTimelineController.this, clickedMessage, null)"
       "Timeline tap must open the exact native Telegram message")
 check("if (dx > 0f) {\n              performDismiss(swiped, entry);\n            } else {\n              performSwipeRead(swiped, entry);" in timeline_controller_source,
       "Timeline must map right swipe to local Dismiss and left swipe to native Swipe-Read")
+check("nextEntryKeys.contains(candidate.chatId + \":\" + candidate.messageId)" in timeline_controller_source
+      and "findLastVisibleItemPosition()" in timeline_controller_source
+      and "Anchor to the first still-visible message that survives" in timeline_controller_source,
+      "Swipe-Read must preserve the viewport using a surviving visible message anchor")
 check("currentRepository.dismiss(entry.chatId, entry.messageId)" in timeline_controller_source
       and "withEndAction" not in timeline_controller_source.split("private void performDismiss", 1)[-1].split("private boolean isRowStillBoundTo", 1)[0],
       "Dismiss must be queued before its animation so a fast tab switch cannot lose the action")
