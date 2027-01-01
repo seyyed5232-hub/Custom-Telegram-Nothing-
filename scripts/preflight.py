@@ -1355,6 +1355,8 @@ if not errors and patches:
                   "Native counters outside the chat list must retain Telegram X badge styling")
             check('counter.setCounter(count, dotBracketText ? "[" + displayText + "]" : displayText, animateChanges);' in counter_source,
                   "Bracket text must be independently opt-in from enlarged chat-list counter styling")
+            check("return dotBracketStyle ? textSize + 3f : textSize;" in counter_source,
+                  "Dot chat-list bracket counters must be enlarged by three density-independent pixels")
             check("private boolean dotBracketStyle;" in counter_source
                   and "private boolean dotBracketText;" in counter_source
                   and "return !dotBracketStyle && BitwiseUtils.hasFlag(flags, FLAG_NEED_BACKGROUND);" in counter_source,
@@ -1384,7 +1386,7 @@ if not errors and patches:
                   and "tdlib.notifications().isSoundEnabled(getChatId())" in tg_chat_source
                   and "!isArchive() && notificationsEnabled()" in tg_chat_source,
                   "Per-chat red counters must use the actual sound preference, not only the unmuted state")
-            check("chat.getViewCounter().setDotBracketText(true);" in chat_view,
+            check("chat.getViewCounter().setDotBracketStyle(true);" in chat_view,
                   "Channel view counters in the main chat list must retain Dot bracket text")
             check(chat_view.count("setDotSoundEnabled(chat.notificationsSoundEnabled());") == 3,
                   "Unread, mention and reaction counters must follow the owning chat's actual sound state")
