@@ -34,6 +34,22 @@ public final class DotJalaliDate {
     }
   }
 
+  public static String formatMonthYear (long unixSeconds, String fallback) {
+    try {
+      long timestamp = TimeUnit.SECONDS.toMillis(unixSeconds);
+      Calendar gregorian = new GregorianCalendar(TimeZone.getDefault());
+      gregorian.setTimeInMillis(timestamp);
+      int[] jalali = gregorianToJalali(
+        gregorian.get(Calendar.YEAR),
+        gregorian.get(Calendar.MONTH) + 1,
+        gregorian.get(Calendar.DAY_OF_MONTH)
+      );
+      return MONTHS[jalali[1] - 1] + " " + jalali[0];
+    } catch (RuntimeException ignored) {
+      return fallback;
+    }
+  }
+
   /** Returns {year, month, day}; based on the arithmetic 2820-year Persian cycle. */
   static int[] gregorianToJalali (int gy, int gm, int gd) {
     int jdn = gregorianToJdn(gy, gm, gd);
