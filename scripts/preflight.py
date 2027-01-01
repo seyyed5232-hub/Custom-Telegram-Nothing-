@@ -168,9 +168,13 @@ repository_source = timeline_repository.read_text(encoding="utf-8")
 patch_engine_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
 jalali_formatter_source = (ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java").read_text(encoding="utf-8")
 check("DotJalaliDate.format(getComparingDate()" in patch_engine_source
-      and "R.string.status_LastSeen" in patch_engine_source
-      and "DotJalaliDate.format(unit.toSeconds(unixTime)" in patch_engine_source,
-      "Jalali conversion must cover chat day labels and absolute Last Seen dates without changing relative time logic")
+      and "DotJalaliDate.format(unit.toSeconds(unixTime)" in patch_engine_source
+      and "getDateRange (long timeStart" in patch_engine_source
+      and "getUntilDate (long unixTime" in patch_engine_source
+      and "formatMonthYear" in patch_engine_source
+      and "ThemeId.DOT_DARK" in patch_engine_source
+      and "ThemeId.DOT_LIGHT" in patch_engine_source,
+      "Jalali display coverage and Dot theme preview mapping must be present in the patch engine")
 check("gregorianToJalali" in jalali_formatter_source
       and "GregorianCalendar(TimeZone.getDefault())" in jalali_formatter_source
       and '"Farvardin"' in jalali_formatter_source
