@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static preflight for Telegram Dot. Never invokes Gradle or builds an APK."""
 # Includes static checks for the native Dot square-cell PCM waveform integration.
+# Regression guard: MainController's player-inset patch uses real newline anchors.
 from __future__ import annotations
 
 import ast
