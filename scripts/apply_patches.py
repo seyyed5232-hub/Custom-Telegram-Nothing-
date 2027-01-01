@@ -436,6 +436,14 @@ patches.append((
 
 patches.extend([
     (
+        "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
+        "    boolean result = super.applyPlayerOffset(factor, top);\\n    if (result) {",
+        "    boolean result = super.applyPlayerOffset(factor, top);\\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setPlayerInset(top);\\n    if (result) {"
+    ),
+])
+
+patches.extend([
+    (
         "app/src/main/java/org/thunderdog/challegram/data/TGChat.java",
         "  public boolean notificationsEnabled () {\n    if (isArchive()) {\n      TdlibCounter counter = tdlib.getCounter(ChatPosition.CHAT_LIST_ARCHIVE);\n      return counter.chatUnmutedCount > 0;\n    } else {\n      return tdlib.chatNotificationsEnabled(chat);\n    }\n  }",
         "  public boolean notificationsEnabled () {\n    if (isArchive()) {\n      TdlibCounter counter = tdlib.getCounter(ChatPosition.CHAT_LIST_ARCHIVE);\n      return counter.chatUnmutedCount > 0;\n    } else {\n      return tdlib.chatNotificationsEnabled(chat);\n    }\n  }\n\n  public boolean notificationsSoundEnabled () {\n    return !isArchive() && notificationsEnabled() && tdlib.notifications().isSoundEnabled(getChatId());\n  }"
