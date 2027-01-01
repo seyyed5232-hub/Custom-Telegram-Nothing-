@@ -45,6 +45,7 @@ jobs:
         run: |
           git clone --branch v0.28.3.1785 --single-branch --depth 1 \
             https://github.com/TGX-Android/Telegram-X.git TGX
+          git -C TGX submodule update --init --depth 1 -- tdlib
 
       - name: Run full static preflight and isolated core tests
         run: python3 scripts/preflight.py TGX
