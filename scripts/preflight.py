@@ -124,6 +124,13 @@ for theme_path, expected_id, expected_parent, should_be_dark in (
           f"{theme_path.name}: dark/light mode metadata is incorrect")
     check("#E7FF50" not in theme_text.upper(),
           f"{theme_path.name}: prohibited lime accent was reintroduced")
+    if theme_path.name == "Dot Light.tgx-theme":
+        inactive = re.search(r"(?m)^headerTabInactiveText:\s*#([0-9A-Fa-f]{6})$", theme_text)
+        active = re.search(r"(?m)^headerTabActiveText:\s*#([0-9A-Fa-f]{6})$", theme_text)
+        check(inactive is not None and active is not None
+              and inactive.group(1).upper() == "353535"
+              and active.group(1).upper() == "353535",
+              "Dot Light folder labels must use the same high-contrast charcoal in active and inactive states")
     color_section = theme_text.split("#", 1)[-1]
     for color_match in re.finditer(r":\s*#([0-9A-Fa-f]{6})(?:\s|$)", color_section):
         rgb = tuple(int(color_match.group(1)[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
@@ -185,6 +192,20 @@ if player_analyzer.is_file():
     for token in ("MediaExtractor", "MediaCodec", "ENCODING_PCM_16BIT", "Math.sqrt(energy[i] / framesInBin[i])",
                   "dot-audio-waveforms", "Thread.currentThread().isInterrupted()"):
         check(token in analyzer_source, f"PCM waveform analyzer is missing required behavior: {token}")
+    check("MediaCodec.createDecoderByType(mime)" in analyzer_source
+          and "decoder.configure(inputFormat, null, null, 0)" in analyzer_source
+          and "decoder.queueInputBuffer" in analyzer_source
+          and "decoder.releaseOutputBuffer(outputIndex, false)" in analyzer_source,
+          "PCM analyzer must configure, feed, drain and release the audio decoder")
+    check("info.offset" in analyzer_source and "info.size" in analyzer_source
+          and "framesInBin[bin]++" in analyzer_source
+          and "maxRms <= 0.000001" in analyzer_source,
+          "PCM analyzer must respect codec buffer bounds, aggregate real frames and reject silent input")
+    check("samples != null && samples.length == 96" in patch_engine_source
+          and "dotWaveformPath = null;" in patch_engine_source,
+          "Failed or unsupported waveform decoding must clear the path so a later request can retry")
+    check("file.local.isDownloadingCompleted" in patch_engine_source,
+          "Waveform analysis must wait for a completed local audio file")
 player_controller_source = source("app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java")
 for player_anchor, description in (
     ("    requestFiles(false);\n    }\n\n    private void requestFiles", "current-track waveform request"),
