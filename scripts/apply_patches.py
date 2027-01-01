@@ -1163,6 +1163,35 @@ patches.extend([
     ),
 ])
 
+
+# Keep chat-list text safely separated from the counter column in every density.
+patches.append((
+    "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+    "  private static int getTimePadding () {\n    return Screen.dp(15f);\n  }",
+    "  private static int getTimePadding () {\n    return Screen.dp(24f);\n  }"
+))
+
+# The old custom marker represented unread state, not online presence. Replace it
+# with the actual private-user online state and draw it in Dot red at native bounds.
+patches.append((
+    "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+    "    avatarReceiver.forceAllowOnline(!isSelected.getValue(), 1f - isSelected.getFloatValue());",
+    "    avatarReceiver.forceAllowOnline(false, 0f);"
+))
+patches.append((
+    "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
+    "    avatarReceiver.draw(c);\n    NothingDesign.drawAvatarRing(c, getAvatarLeftFull(chatListMode), getAvatarTopFull(chatListMode),",
+    "    avatarReceiver.draw(c);\n    if (chat.isOnline() && !isSelected.getValue()) {\n      DrawAlgorithms.drawOnline(c, avatarReceiver, 1f, Theme.backgroundColor(), Theme.getColor(ColorId.textNegative));\n    }\n    NothingDesign.drawAvatarRing(c, getAvatarLeftFull(chatListMode), getAvatarTopFull(chatListMode),"
+))
+
+# Dot Dark/Light are built-in theme IDs; preserve them instead of falling back
+# to Night Blue when Telegram X serializes the selected theme on restart/update.
+patches.append((
+    "app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
+    "      case ThemeId.WHITE_BLACK:\n      case ThemeId.CLASSIC:\n        return themeId;",
+    "      case ThemeId.WHITE_BLACK:\n      case ThemeId.CLASSIC:\n      case ThemeId.DOT_DARK:\n      case ThemeId.DOT_LIGHT:\n        return themeId;"
+))
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
