@@ -167,8 +167,10 @@ dismiss_store_source = (timeline_dir / "DotTimelineDismissStore.java").read_text
 repository_source = timeline_repository.read_text(encoding="utf-8")
 patch_engine_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
 jalali_formatter_source = (ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java").read_text(encoding="utf-8")
-check("DotJalaliDate.format(getComparingDate()" in patch_engine_source,
-      "Persian date conversion must be attached only to the native message date-label path")
+check("DotJalaliDate.format(getComparingDate()" in patch_engine_source
+      and "R.string.status_LastSeen" in patch_engine_source
+      and "DotJalaliDate.format(unit.toSeconds(unixTime)" in patch_engine_source,
+      "Jalali conversion must cover chat day labels and absolute Last Seen dates without changing relative time logic")
 check("gregorianToJalali" in jalali_formatter_source
       and "GregorianCalendar(TimeZone.getDefault())" in jalali_formatter_source
       and '"Farvardin"' in jalali_formatter_source
@@ -1332,11 +1334,12 @@ if not errors and patches:
             counter_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java").read_text(encoding="utf-8")
             check("private int flags = FLAG_ALL_BOLD | FLAG_NEED_BACKGROUND | FLAG_OUTLINE_AFFECTS_BACKGROUND_SIZE;" in counter_source,
                   "Native counters outside the chat list must retain Telegram X badge styling")
-            check('counter.setCounter(count, dotBracketStyle ? "[" + displayText + "]" : displayText, animateChanges);' in counter_source,
-                  "Only opted-in chat-list counters must render bracketed values")
+            check('counter.setCounter(count, dotBracketText ? "[" + displayText + "]" : displayText, animateChanges);' in counter_source,
+                  "Bracket text must be independently opt-in from enlarged chat-list counter styling")
             check("private boolean dotBracketStyle;" in counter_source
+                  and "private boolean dotBracketText;" in counter_source
                   and "return !dotBracketStyle && BitwiseUtils.hasFlag(flags, FLAG_NEED_BACKGROUND);" in counter_source,
-                  "Bracket styling must be opt-in and must not affect counters inside conversations")
+                  "Bracket text and enlarged chat-list styling must remain independently scoped")
             check("return dotBracketStyle ? textSize + 1.5f : textSize;" in counter_source
                   and "allBold(dotBracketStyle || BitwiseUtils.hasFlag(flags, FLAG_ALL_BOLD))" in counter_source,
                   "Dot chat-list counters must use larger, bold typography")
@@ -1345,6 +1348,17 @@ if not errors and patches:
                   "Native counters outside the chat list must retain their original theme colors")
             check("Theme.getColor(dotSoundEnabled ? ColorId.textNegative : ColorId.textLight)" in counter_source,
                   "Per-chat counters must use Dot red only when chat notifications are enabled")
+            counter_badge_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/component/chat/CounterBadgeView.java").read_text(encoding="utf-8")
+            messages_controller_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/ui/MessagesController.java").read_text(encoding="utf-8")
+            tg_message_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java").read_text(encoding="utf-8")
+            check("counter.setDotBracketText(true);" in counter_badge_source
+                  and "unreadCountView.setDotBracketText(false);" in messages_controller_source,
+                  "Only the unread count on the chat down-arrow must retain native Telegram badge styling")
+            check("this.viewCounter.setDotBracketText(true);" in tg_message_source
+                  and "this.shareCounter.setDotBracketText(true);" in tg_message_source
+                  and "this.replyCounter.setDotBracketText(true);" in tg_message_source
+                  and "this.reactionsCounter.setDotBracketText(true);" in tg_message_source,
+                  "Message views, shares, replies and reaction statistics must retain Dot bracket text")
             tg_chat_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/data/TGChat.java").read_text(encoding="utf-8")
             check("public boolean notificationsSoundEnabled ()" in tg_chat_source
                   and "tdlib.notifications().isSoundEnabled(getChatId())" in tg_chat_source
