@@ -800,6 +800,11 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
+        "      final float seekDistanceDone = seekDistance * seekDisplayProgress;\n      final float seekDistanceReadyStart = seekDistance * fileOffset;\n      final float seekDistanceReadyEnd = seekDistance * fileProgress;\n",
+        ""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
         "    if (currentItem != null && file.id == currentItem.getTrackFile().id) {\n      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);\n    }",
         """    if (currentItem != null && file.id == currentItem.getTrackFile().id) {
       coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);
