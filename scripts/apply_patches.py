@@ -747,7 +747,7 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
         "    requestFiles(false);\n    }\n\n    private void requestFiles",
-        "    requestDotWaveform(item != null ? TD.getFilePath(item.getTrackFile()) : null, item != null ? item.getTrackAudio().duration * 1000L : 0L);\n    requestFiles(false);\n    }\n\n    private void requestFiles"
+        "    requestDotWaveform(item != null && item.getTrackFile().local != null && item.getTrackFile().local.isDownloadingCompleted ? TD.getFilePath(item.getTrackFile()) : null, item != null ? item.getTrackAudio().duration * 1000L : 0L);\n    requestFiles(false);\n    }\n\n    private void requestFiles"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
@@ -808,9 +808,11 @@ patches.extend([
         "    if (currentItem != null && file.id == currentItem.getTrackFile().id) {\n      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);\n    }",
         """    if (currentItem != null && file.id == currentItem.getTrackFile().id) {
       coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);
-      String localPath = TD.getFilePath(file);
-      if (localPath != null) {
-        coverView.requestDotWaveform(localPath, currentItem.getTrackAudio().duration * 1000L);
+      if (file.local != null && file.local.isDownloadingCompleted) {
+        String localPath = TD.getFilePath(file);
+        if (localPath != null) {
+          coverView.requestDotWaveform(localPath, currentItem.getTrackAudio().duration * 1000L);
+        }
       }
     }"""
     ),
