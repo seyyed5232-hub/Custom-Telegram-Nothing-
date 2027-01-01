@@ -616,7 +616,6 @@ public final class DotTimelineController extends ViewController<Void> {
   }
 
   @Override
-  @Override
   public void onThemeColorsChanged(boolean areTemp, org.thunderdog.challegram.theme.ColorState state) {
     super.onThemeColorsChanged(areTemp, state);
     applyThemeColors();
