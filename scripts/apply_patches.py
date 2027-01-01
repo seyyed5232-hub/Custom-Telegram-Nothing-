@@ -979,8 +979,8 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
-        "import org.thunderdog.challegram.theme.Theme;\n",
-        "import org.thunderdog.challegram.theme.Theme;\nimport org.thunderdog.challegram.theme.ColorId;\nimport org.thunderdog.challegram.tool.Drawables;\nimport org.thunderdog.challegram.navigation.PlaybackSpeedLayout;\nimport org.thunderdog.challegram.util.CounterPlaybackSpeedDrawableSet;\nimport org.thunderdog.challegram.util.text.Counter;\n"
+        "import org.thunderdog.challegram.tool.Paints;\n",
+        "import org.thunderdog.challegram.tool.Paints;\nimport org.thunderdog.challegram.theme.Theme;\nimport org.thunderdog.challegram.theme.ColorId;\nimport org.thunderdog.challegram.tool.Drawables;\nimport org.thunderdog.challegram.navigation.PlaybackSpeedLayout;\nimport org.thunderdog.challegram.util.CounterPlaybackSpeedDrawableSet;\nimport org.thunderdog.challegram.util.text.Counter;\n"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
@@ -1162,4 +1162,17 @@ for player_file in ("DotAudioWaveform.java", "DotAudioWaveformAnalyzer.java"):
     player_destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(player_source, player_destination)
 
-print(f"Applied {len(patches)} scoped Telegram Dot patches across {len(patched_sources)} files and installed the native Timeline renderer and Persian date formatter.")
+# Install the per-video resume-position store used by VideoPlayerView.
+resume_store_source = (
+    Path(__file__).resolve().parents[1]
+    / "overlay/app/src/main/java/org/thunderdog/challegram/player/DotVideoResumeStore.java"
+)
+if not resume_store_source.is_file():
+    raise SystemExit(f"ERROR: video resume store is missing: {resume_store_source}")
+resume_store_destination = Path(
+    "app/src/main/java/org/thunderdog/challegram/player/DotVideoResumeStore.java"
+)
+resume_store_destination.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(resume_store_source, resume_store_destination)
+
+print(f"Applied {len(patches)} scoped Telegram Dot patches across {len(patched_sources)} files and installed the native Timeline renderer, Persian date formatter, and video resume store.")
