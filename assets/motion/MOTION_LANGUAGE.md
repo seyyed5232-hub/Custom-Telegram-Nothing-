@@ -88,12 +88,13 @@ The motion contract is now connected to a small, verified interaction surface. I
 | Interaction | Runtime behavior | Dot change |
 |---|---|---|
 | Send control press | `SendButton` animates the whole control to 0.96 scale over 100 ms on down, then returns to 1.00 over 120 ms on up/cancel. | Scoped patch; decelerate easing; any in-flight press animation is cancelled before the next target state. |
+| Voice/video control press | `VoiceVideoButtonView` scales to 0.96 on touch-down and returns to 1.00 on release/cancel, including long-press recording gestures. | Scoped patch; existing record, drag, cancel and tap semantics remain unchanged. |
 | Copy | Telegram X `UI.copyText` routes through `UIHandler.COPY_TEXT` and its existing confirmation toast. | No duplicate toast, sound, or vibration. |
 | Select | Native Telegram X selection-state transition and existing selection feedback remain authoritative. | No extra haptic or row animation. |
 | Send success/failure | Telegram X exposes distinct send-success and send-failure callbacks, but the composer button is not the authoritative message lifecycle owner. | No speculative success animation; native message-state presentation remains authoritative. |
 | Error/restriction | Existing native error/restriction presentation. | No success-shaped motion and no extra sound/haptic. |
 
-`ViewPropertyAnimator` follows Android's animator duration scale. Down/up/cancel transitions replace any in-flight animation, and the underlying touch/action path is not delayed. The send control's press motion is the only new runtime animation in this phase; larger navigation, message-row and waveform motion belong to their owning phases.
+`ViewPropertyAnimator` follows Android's animator duration scale. Down/up/cancel transitions replace any in-flight animation, and the underlying touch/action path is not delayed. The send and voice/video controls now have scoped press motion. Larger navigation, message-row and waveform motion belong to their owning phases.
 
 ### Feedback coordination in the shipped source path
 
