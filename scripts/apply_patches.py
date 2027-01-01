@@ -1108,6 +1108,30 @@ patches.extend([
     ),
 ])
 
+
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "    if (itemChanged) {\n      dotPlaybackSpeed = 100;",
+        "    if (itemChanged) {\n      lastResumeWriteMillis = 0L;\n      dotPlaybackSpeed = 100;"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "      } else {\n        seekHandler.removeMessages(0);\n      }\n      if (player != null) {",
+        "      } else {\n        seekHandler.removeMessages(0);\n        saveResumePosition(true);\n      }\n      if (player != null) {"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "      player.seekTo((long) ((double) player.getDuration() * (double) progress));\n      // player.setPlayWhenReady(false);",
+        "      player.seekTo((long) ((double) player.getDuration() * (double) progress));\n      saveResumePosition(true);\n      // player.setPlayWhenReady(false);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "      player.seekTo((long) ((double) player.getDuration() * (double) progress));\n      if (playNeeded) {",
+        "      player.seekTo((long) ((double) player.getDuration() * (double) progress));\n      saveResumePosition(true);\n      if (playNeeded) {"
+    ),
+])
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
