@@ -1,6 +1,7 @@
 package org.thunderdog.challegram.component.timeline;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
