@@ -66,6 +66,17 @@ Red is reserved for meaningful error or danger states. Read status uses neutral 
 - Player `MODE_RECT` remains unchanged until its separate layout and contrast are reviewed.
 - Preserve waveform data, seeking, self-destruct hiding and public API.
 
+## Music player waveform
+
+- The full music player seekbar uses a 96-sample Dot waveform derived from decoded PCM audio, not a generated or randomized visual.
+- Analyze only a locally available, fully downloaded track file with Android `MediaExtractor` + `MediaCodec`; compute per-bin RMS amplitude on a single background executor.
+- Cache the compact waveform by canonical file path, file size and modification time. Cancel stale work when the current track changes.
+- Render a fixed horizontal grid of small square cells; amplitude controls the number of vertically stacked cells (up to seven). Avoid circles and pill-shaped bars.
+- Played, downloaded/buffered and unavailable ranges use the active theme's existing `seekDone`, `seekReady` and `seekEmpty` colors. The seek cursor is a narrow square-corner vertical marker.
+- Keep the native seek gesture, duration labels, player controls, playlist, download state and collapsed-player behavior unchanged.
+- If the track is not downloaded or its codec/PCM format is unsupported, show a neutral one-row square-dot baseline rather than inventing a waveform.
+- This is a separate full-player treatment; voice-message `Waveform` data and `MODE_RECT` remain untouched.
+
 ## Motion and sound
 
 - Small state changes target 150–200ms and should not introduce continuous decorative motion.
