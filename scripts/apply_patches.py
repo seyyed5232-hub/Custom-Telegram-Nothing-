@@ -565,6 +565,36 @@ patches.extend([
     )
 ])
 
+
+# Jalali month/year labels and compact date/time stamps used by secondary screens.
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+        "      if (DateUtils.isThisYear(unixTime, unit)) {\\n        return dateFull(unixTime, unit);\\n      } else {\\n        return dateYearFull(unixTime, unit);\\n      }",
+        "      String fallback = DateUtils.isThisYear(unixTime, unit) ? dateFull(unixTime, unit) : dateYearFull(unixTime, unit);\\n      return org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(unixTime), fallback);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+        "      return monthYearFull(unixTime, unit);",
+        "      return org.thunderdog.challegram.util.DotJalaliDate.formatMonthYear(unit.toSeconds(unixTime), monthYearFull(unixTime, unit));"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+        "      return systemDate(unixTime, STYLE_SHORT, \"dd.MM.yyyy\");",
+        "      return org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(time), systemDate(unixTime, STYLE_SHORT, \"dd.MM.yyyy\"));"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+        "      return systemDateTime(unixTime, STYLE_SHORT, STYLE_SHORT, UI.needAmPm() ? \"dd.MM.yyyy h:mm a\" : \"dd.MM.yyyy H:mm\");",
+        "      return org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(time), systemDate(unixTime, STYLE_SHORT, \"dd.MM.yyyy\")) + \" \" + time(unixTime, unit);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+        "    return getString(R.string.format_timestamp, day, month, year, time(target));",
+        "    return org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(time), systemDate(unixTime, STYLE_SHORT, \"dd.MM.yyyy\")) + \" \" + time(target);"
+    )
+])
+
 # Dot bracket counters: enable the typographic treatment only for counters
 # rendered in the chat list. Message statistics keep bracket text; only the
 # unread count attached to the down-arrow button uses native Telegram styling.
