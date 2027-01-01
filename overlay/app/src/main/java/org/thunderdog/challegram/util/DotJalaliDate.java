@@ -48,10 +48,15 @@ public final class DotJalaliDate {
       int aux2 = cyear % 366;
       ycycle = (2134 * aux1 + 2816 * aux2 + 2815) / 1028522 + aux1 + 1;
     }
-    int jy = ycycle + 2820 * cycle + 474;
+    int jy = ycycle + 2820 * cycle;
     if (jy <= 0) jy--;
     int yearStart = jalaliToJdn(jy, 1, 1);
     int yday = jdn - yearStart + 1;
+    if (yday <= 0) {
+      jy--;
+      yearStart = jalaliToJdn(jy, 1, 1);
+      yday = jdn - yearStart + 1;
+    }
     int jm = yday <= 186 ? (yday + 30) / 31 : (yday - 187) / 30 + 7;
     int jd = jdn - jalaliToJdn(jy, jm, 1) + 1;
     return new int[] { jy, jm, jd };
