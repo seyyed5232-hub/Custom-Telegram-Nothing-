@@ -741,6 +741,76 @@ patches.extend([
         "      .callback(this)\n      .build();\n    // Archive rows use the same Dot bracket treatment for their counters.\n    this.counter.setDotBracketStyle(true);\n    this.mentionCounter.setDotBracketStyle(true);\n    this.reactionsCounter.setDotBracketStyle(true);\n    this.viewCounter = null;\n    this.flags |= FLAG_ARCHIVE;"
     ),
 ])
+
+# Real audio-derived waveform and square-cell Dot seekbar for the native music player.
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
+        "    requestFiles(false);\n    }\n\n    private void requestFiles",
+        "    requestDotWaveform(item != null ? TD.getFilePath(item.getTrackFile()) : null, item != null ? item.getTrackAudio().duration * 1000L : 0L);\n    requestFiles(false);\n    }\n\n    private void requestFiles"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
+        "    private float bufferingFactor;\n    private BoolAnimator bufferAnimator;",
+        """    private byte[] dotWaveform;
+    private String dotWaveformPath;
+    private long dotWaveformRequestId;
+    private java.util.concurrent.Future<?> dotWaveformTask;
+
+    private void requestDotWaveform (String path, long durationMillis) {
+      if (path == null || path.isEmpty()) {
+        dotWaveformRequestId++;
+        if (dotWaveformTask != null) dotWaveformTask.cancel(true);
+        dotWaveformTask = null;
+        dotWaveformPath = null;
+        dotWaveform = null;
+        invalidate();
+        return;
+      }
+      if (path.equals(dotWaveformPath)) return;
+      dotWaveformRequestId++;
+      final long requestId = dotWaveformRequestId;
+      if (dotWaveformTask != null) dotWaveformTask.cancel(true);
+      dotWaveformPath = path;
+      dotWaveform = null;
+      invalidate();
+      dotWaveformTask = org.thunderdog.challegram.player.DotAudioWaveformAnalyzer.request(
+        getContext(), path, durationMillis, samples -> {
+          if (requestId == dotWaveformRequestId && path.equals(dotWaveformPath)) {
+            dotWaveform = samples;
+            dotWaveformTask = null;
+            invalidate();
+          }
+        }
+      );
+    }
+
+    private float bufferingFactor;
+    private BoolAnimator bufferAnimator;"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
+        "      int seekStroke = Screen.dp(2f);\n      int doneColor = Theme.getColor(ColorId.seekDone);\n      if (seekDistanceReadyStart > 0 || seekDistanceReadyEnd < seekDistance) {\n        c.drawLine(seekX, seekY, seekX + seekDistance, seekY, Paints.getProgressPaint(Theme.getColor(ColorId.seekEmpty), seekStroke));\n      }\n      c.drawLine(seekX + seekDistanceReadyStart, seekY, seekX + seekDistanceReadyEnd, seekY, Paints.getProgressPaint(Theme.getColor(ColorId.seekReady), seekStroke));\n      c.drawLine(seekX, seekY, seekX + seekDistanceDone, seekY, Paints.getProgressPaint(doneColor, seekStroke));\n      float seekCenterX = seekX + seekDistance * getSeekFactor();\n      c.drawCircle(seekCenterX, seekY, Screen.dp(6f) + Screen.dp(4f) * seekDesireFactor, Paints.fillingPaint(doneColor));",
+        """      int doneColor = Theme.getColor(ColorId.seekDone);
+      org.thunderdog.challegram.player.DotAudioWaveform.draw(
+        c, seekX, seekY, seekDistance, dotWaveform, seekDisplayProgress, getSeekFactor(),
+        fileOffset, fileProgress, doneColor, Theme.getColor(ColorId.seekReady), Theme.getColor(ColorId.seekEmpty)
+      );
+      float seekCenterX = seekX + seekDistance * getSeekFactor();"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java",
+        "    if (currentItem != null && file.id == currentItem.getTrackFile().id) {\n      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);\n    }",
+        """    if (currentItem != null && file.id == currentItem.getTrackFile().id) {
+      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);
+      String localPath = TD.getFilePath(file);
+      if (localPath != null) {
+        coverView.requestDotWaveform(localPath, currentItem.getTrackAudio().duration * 1000L);
+      }
+    }"""
+    ),
+]);
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
