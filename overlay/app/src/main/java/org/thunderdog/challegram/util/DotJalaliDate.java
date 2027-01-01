@@ -52,7 +52,7 @@ public final class DotJalaliDate {
     if (jy <= 0) jy--;
     int yearStart = jalaliToJdn(jy, 1, 1);
     int yday = jdn - yearStart + 1;
-    int jm = yday <= 186 ? (yday + 30) / 31 : (yday - 6 + 29) / 30 + 6;
+    int jm = yday <= 186 ? (yday + 30) / 31 : (yday - 187) / 30 + 7;
     int jd = jdn - jalaliToJdn(jy, jm, 1) + 1;
     return new int[] { jy, jm, jd };
   }
