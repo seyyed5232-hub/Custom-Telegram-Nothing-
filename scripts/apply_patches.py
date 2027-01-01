@@ -1026,7 +1026,6 @@ patches.extend([
       if (receiver != null && imageAlpha != 0f && revealFactor != 0f) {
         c.drawRect(receiver.getLeft(), receiver.getTop(), receiver.getRight(), receiver.getBottom(), Paints.fillingPaint(ColorUtils.color((int) (255f * backgroundAlpha), forceTouchMode ? 0xffffffff : 0)));
       }
-      drawVideoSpeed(c, getMeasuredWidth());
     }"""
     ),
     (
