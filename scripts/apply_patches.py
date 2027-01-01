@@ -704,18 +704,18 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
-        "      case MotionEvent.ACTION_DOWN: {\\n        trackDownX = e.getX();",
-        "      case MotionEvent.ACTION_DOWN: {\\n        animate().cancel();\\n        animate().scaleX(0.96f).scaleY(0.96f).setDuration(100L).setInterpolator(new android.view.animation.DecelerateInterpolator());\\n        trackDownX = e.getX();"
+        "      case MotionEvent.ACTION_DOWN: {\n        trackDownX = e.getX();",
+        "      case MotionEvent.ACTION_DOWN: {\n        animate().cancel();\n        animate().scaleX(0.96f).scaleY(0.96f).setDuration(100L).setInterpolator(new android.view.animation.DecelerateInterpolator());\n        trackDownX = e.getX();"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
-        "      case MotionEvent.ACTION_UP: {\\n        if (isDown) {",
-        "      case MotionEvent.ACTION_UP: {\\n        animate().cancel();\\n        animate().scaleX(1f).scaleY(1f).setDuration(120L).setInterpolator(new android.view.animation.DecelerateInterpolator());\\n        if (isDown) {"
+        "      case MotionEvent.ACTION_UP: {\n        if (isDown) {",
+        "      case MotionEvent.ACTION_UP: {\n        animate().cancel();\n        animate().scaleX(1f).scaleY(1f).setDuration(120L).setInterpolator(new android.view.animation.DecelerateInterpolator());\n        if (isDown) {"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/chat/VoiceVideoButtonView.java",
-        "      case MotionEvent.ACTION_CANCEL: {\\n        if (isDown) {",
-        "      case MotionEvent.ACTION_CANCEL: {\\n        animate().cancel();\\n        animate().scaleX(1f).scaleY(1f).setDuration(120L).setInterpolator(new android.view.animation.DecelerateInterpolator());\\n        if (isDown) {"
+        "      case MotionEvent.ACTION_CANCEL: {\n        if (isDown) {",
+        "      case MotionEvent.ACTION_CANCEL: {\n        animate().cancel();\n        animate().scaleX(1f).scaleY(1f).setDuration(120L).setInterpolator(new android.view.animation.DecelerateInterpolator());\n        if (isDown) {"
     ),
 ])
 patched_sources = {}
