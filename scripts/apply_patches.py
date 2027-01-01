@@ -627,8 +627,8 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
-        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartColor())\n      .build();\n    this.shrinkedReactionsCounter",
-        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartColor())\n      .build();\n    this.reactionsCounter.setDotBracketText(true);\n    this.shrinkedReactionsCounter"
+        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartTextColor())\n      .build();\n    this.shrinkedReactionsCounter",
+        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartTextColor())\n      .build();\n    this.reactionsCounter.setDotBracketText(true);\n    this.shrinkedReactionsCounter"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
