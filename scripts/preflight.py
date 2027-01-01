@@ -1361,7 +1361,7 @@ if not errors and patches:
                   and "private boolean dotBracketText;" in counter_source
                   and "return !dotBracketStyle && BitwiseUtils.hasFlag(flags, FLAG_NEED_BACKGROUND);" in counter_source,
                   "Bracket text and enlarged chat-list styling must remain independently scoped")
-            check("return dotBracketStyle ? textSize + 1.5f : textSize;" in counter_source
+            check("return dotBracketStyle ? textSize + 3f : textSize;" in counter_source
                   and "allBold(dotBracketStyle || BitwiseUtils.hasFlag(flags, FLAG_ALL_BOLD))" in counter_source,
                   "Dot chat-list counters must use larger, bold typography")
             check("private int textColorId = ColorId.badgeText;" in counter_source
