@@ -204,8 +204,14 @@ if player_analyzer.is_file():
     check("samples != null && samples.length == 96" in patch_engine_source
           and "dotWaveformPath = null;" in patch_engine_source,
           "Failed or unsupported waveform decoding must clear the path so a later request can retry")
-    check("file.local.isDownloadingCompleted" in patch_engine_source,
-          "Waveform analysis must wait for a completed local audio file")
+    check("file.local.isDownloadingCompleted" in patch_engine_source
+          and "item.getTrackFile().local.isDownloadingCompleted" in patch_engine_source,
+          "Initial and completion-event waveform requests must both wait for a completed local audio file")
+    check("dotWaveformTask = null;" in patch_engine_source
+          and "dotWaveformPath = null;" in patch_engine_source,
+          "Waveform task lifecycle must release completed tasks and clear failed-track state")
+    check("requestId == dotWaveformRequestId && path.equals(dotWaveformPath)" in patch_engine_source,
+          "Late waveform results must be rejected after track changes or newer requests")
 player_controller_source = source("app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java")
 for player_anchor, description in (
     ("    requestFiles(false);\n    }\n\n    private void requestFiles", "current-track waveform request"),
