@@ -40,6 +40,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
   private final TextView timelineTab;
   private final TextView chatsTab;
   private boolean timelineSelected;
+  private int playerInset;
   private boolean destroyed;
   private boolean dockMeasured;
   private boolean homeVisible = true;
@@ -61,16 +62,37 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     current.host.onMenuItemPressed(org.thunderdog.challegram.R.id.menu_btn_search, current);
   }
 
-  // The native player offsets mainWrap, but this overlay is a sibling of it.
-  // Reserve the same top inset for DotLine without moving the bottom dock.
+  // This overlay is a sibling of the native chat list. Keep both home surfaces
+  // synchronized with the compact player, including when the user switches tabs.
   public void setPlayerInset(float top) {
-    if (destroyed || timelineView == null) return;
-    ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) timelineView.getLayoutParams();
-    int inset = Math.max(0, Math.round(top));
-    if (params.topMargin != inset) {
-      params.topMargin = inset;
-      timelineView.setLayoutParams(params);
+    if (destroyed) return;
+    playerInset = Math.max(0, Math.round(top));
+    if (timelineView != null) {
+      ViewGroup.LayoutParams raw = timelineView.getLayoutParams();
+      if (raw instanceof ViewGroup.MarginLayoutParams) {
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) raw;
+        if (params.topMargin != playerInset) {
+          params.topMargin = playerInset;
+          timelineView.setLayoutParams(params);
+        }
+      }
     }
+    applyNativePlayerInset();
+  }
+
+  private void applyNativePlayerInset() {
+    if (nativeMainWrap == null) return;
+    ViewGroup.LayoutParams raw = nativeMainWrap.getLayoutParams();
+    if (raw instanceof ViewGroup.MarginLayoutParams) {
+      ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) raw;
+      int inset = timelineSelected ? 0 : playerInset;
+      if (params.topMargin != inset || params.bottomMargin != 0) {
+        params.topMargin = inset;
+        params.bottomMargin = 0;
+        nativeMainWrap.setLayoutParams(params);
+      }
+    }
+    nativeMainWrap.setTranslationY(0f);
   }
 
   public void setHomeVisible(boolean visible) {
@@ -252,9 +274,11 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
       ViewGroup.LayoutParams raw = nativeMainWrap.getLayoutParams();
       if (raw instanceof ViewGroup.MarginLayoutParams) {
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) raw;
-        params.topMargin = 0;
+        params.topMargin = selected ? 0 : playerInset;
+        params.bottomMargin = 0;
         nativeMainWrap.setLayoutParams(params);
       }
+      nativeMainWrap.setTranslationY(0f);
     }
     if (composeWrap != null) composeWrap.setVisibility(selected ? GONE : VISIBLE);
     if (nativeHeader != null) nativeHeader.setVisibility(selected ? GONE : VISIBLE);
