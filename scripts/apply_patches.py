@@ -1175,8 +1175,8 @@ patches.append((
 ))
 patches.append((
     "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
-    "    avatarReceiver.draw(c);\n    NothingDesign.drawAvatarRing(c, getAvatarLeftFull(chatListMode), getAvatarTopFull(chatListMode),",
-    "    avatarReceiver.draw(c);\n    if (chat.isOnline() && !isSelected.getValue()) {\n      DrawAlgorithms.drawOnline(c, avatarReceiver, 1f, Theme.backgroundColor(), Theme.getColor(ColorId.textNegative));\n    }\n    NothingDesign.drawAvatarRing(c, getAvatarLeftFull(chatListMode), getAvatarTopFull(chatListMode),"
+    "    avatarReceiver.draw(c);\n\n    DrawAlgorithms.drawIcon(c, avatarReceiver, 315f, chat.getScheduleAnimator().getFloatValue(),",
+    "    avatarReceiver.draw(c);\n    if (chat.isOnline() && !isSelected.getValue()) {\n      DrawAlgorithms.drawOnline(c, avatarReceiver, 1f, Theme.backgroundColor(), Theme.getColor(ColorId.textNegative));\n    }\n\n    DrawAlgorithms.drawIcon(c, avatarReceiver, 315f, chat.getScheduleAnimator().getFloatValue(),"
 ))
 
 # Dot Dark/Light are built-in theme IDs; preserve them instead of falling back
