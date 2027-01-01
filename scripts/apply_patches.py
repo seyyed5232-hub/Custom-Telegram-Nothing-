@@ -767,6 +767,7 @@ patches.extend([
         dotWaveformTask = null;
         dotWaveformPath = null;
         dotWaveformAvailableBytes = 0L;
+        dotWaveformLastRequestMillis = 0L;
         dotWaveformComplete = false;
         dotWaveform = null;
         invalidate();
@@ -779,7 +780,7 @@ patches.extend([
       long now = android.os.SystemClock.uptimeMillis();
       if (path.equals(dotWaveformPath) && dotWaveformComplete == complete &&
           readableBytes <= dotWaveformAvailableBytes + 262144L) return;
-      if (!complete && now - dotWaveformLastRequestMillis < 900L) return;
+      if (!complete && path.equals(dotWaveformPath) && now - dotWaveformLastRequestMillis < 900L) return;
       dotWaveformRequestId++;
       final long requestId = dotWaveformRequestId;
       if (dotWaveformTask != null) dotWaveformTask.cancel(true);
