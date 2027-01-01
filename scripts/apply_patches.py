@@ -431,11 +431,8 @@ patches.append((
     "      return maxRadius * 0.5f * (1f - fullScreen);"
 ))
 
-patches.append((
-    "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
-    "    if (chat.showMute()) {\n      Drawables.drawRtl(c, Icons.getChatMuteDrawable(ColorId.chatListMute), chat.getMuteLeft(), getMuteTop(chatListMode), Paints.getChatsMutePaint(), viewWidth, rtl);\n    }",
-    "    if (chat.showMute()) {\n      Drawables.drawRtl(c, getSparseDrawable(R.drawable.dot_baseline_mute_24, ColorId.NONE), chat.getMuteLeft(), getMuteTop(chatListMode), Paints.getChatsMutePaint(), viewWidth, rtl);\n    }"
-))
+# Keep Telegram X's native chat-list mute glyph unchanged.
+
 
 patches.extend([
     (
