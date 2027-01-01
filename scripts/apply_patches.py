@@ -869,8 +869,8 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
-        "    if (forcePlay) {",
-        """    else {\n      long resumePosition = org.thunderdog.challegram.player.DotVideoResumeStore.read(context, mediaItem);\n      if (resumePosition > 0L) {\n        player.seekTo(resumePosition);\n        lastPosition = resumePosition;\n      }\n    }\n    if (forcePlay) {"""
+        "    if (seekToSavedPosition) {\n      seekToSavedPosition = false;\n      player.seekTo(savedPosition);\n    }\n    if (forcePlay) {",
+        """    if (seekToSavedPosition) {\n      seekToSavedPosition = false;\n      player.seekTo(savedPosition);\n    } else {\n      long resumePosition = org.thunderdog.challegram.player.DotVideoResumeStore.read(context, mediaItem);\n      if (resumePosition > 0L) {\n        player.seekTo(resumePosition);\n        lastPosition = resumePosition;\n      }\n    }\n    if (forcePlay) {"""
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
@@ -1017,7 +1017,7 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
         "  public boolean canDoubleTap (float x, float y) {",
-        "  public boolean canDoubleTap (float x, float y) {\\n    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {\\n      return false;\\n    }\\n    if (media != null && media.isVideo() && !media.isGifType() && media.canSeekVideo() && playerView != null &&\\n        (x < getMeasuredWidth() * .35f || x > getMeasuredWidth() * .65f)) {\\n      return true;\\n    }"
+        "  public boolean canDoubleTap (float x, float y) {\n    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {\n      return false;\n    }\n    if (media != null && media.isVideo() && !media.isGifType() && media.canSeekVideo() && playerView != null &&\n        (x < getMeasuredWidth() * .35f || x > getMeasuredWidth() * .65f)) {\n      return true;\n    }"
     ),    (
         "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
         "  @Override\n  public boolean canMoveZoomedView () {",
