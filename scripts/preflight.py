@@ -180,6 +180,7 @@ check("gregorianToJalali" in jalali_formatter_source
       and '"Farvardin"' in jalali_formatter_source
       and "android.icu" not in jalali_formatter_source
       and "PersianCalendar" not in jalali_formatter_source
+      and "formatMonthYear" in jalali_formatter_source
       and "return fallback;" in jalali_formatter_source,
       "Jalali formatter must use standalone API-independent arithmetic, English transliterated month names, local timezone, and safe fallback")
 jalali_test = ROOT / "tests/jalali/DotJalaliDateTest.java"
@@ -1193,6 +1194,8 @@ if not errors and patches:
                  "dot_baseline_emoji_24"),
                 ("app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
                  "dot_baseline_arrow_back_24"),
+                ("app/src/main/java/org/thunderdog/challegram/theme/Theme.java",
+                 "case ThemeId.DOT_DARK:\\n        return ColorId.themeNightBlack"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
                  "DEFAULT_DARK_THEME = ThemeId.DOT_DARK"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
