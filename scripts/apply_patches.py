@@ -630,7 +630,7 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
         "  public float getWidth () {\n    return DrawAlgorithms.getCounterWidth(textSize, BitwiseUtils.hasFlag(flags, FLAG_NEED_BACKGROUND), counter, getDrawableWidth(), Screen.dp(backgroundPadding));\n  }",
-        "  private float getDotTextSize () {\n    return dotBracketStyle ? textSize + 1.5f : textSize;\n  }\n\n  private boolean needCounterBackground () {\n    return !dotBracketStyle && BitwiseUtils.hasFlag(flags, FLAG_NEED_BACKGROUND);\n  }\n\n  public float getWidth () {\n    return DrawAlgorithms.getCounterWidth(getDotTextSize(), needCounterBackground(), counter, getDrawableWidth(), Screen.dp(backgroundPadding));\n  }"
+        "  private float getDotTextSize () {\n    return dotBracketStyle ? textSize + 3f : textSize;\n  }\n\n  private boolean needCounterBackground () {\n    return !dotBracketStyle && BitwiseUtils.hasFlag(flags, FLAG_NEED_BACKGROUND);\n  }\n\n  public float getWidth () {\n    return DrawAlgorithms.getCounterWidth(getDotTextSize(), needCounterBackground(), counter, getDrawableWidth(), Screen.dp(backgroundPadding));\n  }"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java",
@@ -660,7 +660,7 @@ patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
         "          chat.getViewCounter().draw(c, x + Screen.dp(3f), y + Screen.dp(14f) / 2f, Gravity.RIGHT, 1f, this, ColorId.ticksRead);",
-        "          chat.getViewCounter().setDotBracketText(true);\n          chat.getViewCounter().draw(c, x + Screen.dp(3f), y + Screen.dp(14f) / 2f, Gravity.RIGHT, 1f, this, ColorId.ticksRead);"
+        "          chat.getViewCounter().setDotBracketStyle(true);\n          chat.getViewCounter().draw(c, x + Screen.dp(3f), y + Screen.dp(14f) / 2f, Gravity.RIGHT, 1f, this, ColorId.ticksRead);"
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/component/dialogs/ChatView.java",
