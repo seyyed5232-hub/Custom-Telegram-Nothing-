@@ -1072,11 +1072,6 @@ patches.extend([
     }
     Receiver tReceiver = receiver;"""
     ),
-    (
-        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
-        "  public void updateMute () {\n",
-        "  public void updateMute () {\n"
-    )
 ]);
 
 
