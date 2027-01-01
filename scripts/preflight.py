@@ -1302,7 +1302,7 @@ if not errors and patches:
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
                  "DEFAULT_LIGHT_THEME = ThemeId.DOT_LIGHT"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
-                 "case ThemeId.DOT_DARK:\\n      case ThemeId.DOT_LIGHT:\\n        return themeId;"),
+                 "case ThemeId.DOT_DARK:\n      case ThemeId.DOT_LIGHT:\n        return themeId;"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
                  "R.string.ThemeDotLight"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
