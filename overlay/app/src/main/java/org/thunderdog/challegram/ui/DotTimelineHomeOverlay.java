@@ -61,6 +61,18 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     current.host.onMenuItemPressed(org.thunderdog.challegram.R.id.menu_btn_search, current);
   }
 
+  // The native player offsets mainWrap, but this overlay is a sibling of it.
+  // Reserve the same top inset for DotLine without moving the bottom dock.
+  public void setPlayerInset(float top) {
+    if (destroyed || timelineView == null) return;
+    ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) timelineView.getLayoutParams();
+    int inset = Math.max(0, Math.round(top));
+    if (params.topMargin != inset) {
+      params.topMargin = inset;
+      timelineView.setLayoutParams(params);
+    }
+  }
+
   public void setHomeVisible(boolean visible) {
     if (destroyed) return;
     homeVisible = visible;
@@ -183,6 +195,7 @@ public final class DotTimelineHomeOverlay extends FrameLayout {
     });
 
     // Dot opens directly on DotLine on every fresh app launch.
+    setPlayerInset(nativeMainWrap != null ? nativeMainWrap.getTranslationY() : 0f);
     selectTimeline(true);
     timelineController.setThemeRefreshListener(this::refreshThemeColors);
     refreshThemeColors();
