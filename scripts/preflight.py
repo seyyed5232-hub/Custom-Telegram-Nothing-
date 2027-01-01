@@ -1195,7 +1195,7 @@ if not errors and patches:
                 ("app/src/main/java/org/thunderdog/challegram/mediaview/MediaViewController.java",
                  "dot_baseline_arrow_back_24"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/Theme.java",
-                 "case ThemeId.DOT_DARK:\\n        return ColorId.themeNightBlack"),
+                 "case ThemeId.DOT_DARK:\n        return ColorId.themeNightBlack"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
                  "DEFAULT_DARK_THEME = ThemeId.DOT_DARK"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
