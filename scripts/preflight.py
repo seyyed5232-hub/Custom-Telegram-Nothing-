@@ -191,7 +191,11 @@ if player_waveform.is_file():
           and "cursorProgress" not in compact_renderer,
           "Compact player progress renderer must draw 96 equal square dots without PCM waveform samples or cursor")
     check("canvas.drawRect" in waveform_source and "canvas.drawCircle" not in waveform_source,
-          "Music waveform must use square-cell geometry, not circular dots")
+          "Music waveform must use crisp rectangular geometry, not circular dots")
+    check("canvas.drawRect(x, centerY - height * 0.5f" in waveform_source
+          and "for (int row = 0; row < rows" not in waveform_source
+          and "maxHeight - minHeight" in waveform_source,
+          "Music waveform must use one amplitude-scaled vertical bar per sample, matching voice waveform language")
     check("cursorProgress" in waveform_source and "readyStart" in waveform_source,
           "Music waveform must preserve seek cursor and downloaded-range visualization")
 if player_analyzer.is_file():
@@ -204,6 +208,8 @@ if player_analyzer.is_file():
           and "decoder.queueInputBuffer" in analyzer_source
           and "decoder.releaseOutputBuffer(outputIndex, false)" in analyzer_source,
           "PCM analyzer must configure, feed, drain and release the audio decoder")
+    check("attempt < 4" in analyzer_source and "Thread.sleep(350L)" in analyzer_source,
+          "Completed-file waveform analysis must retry transient file/decoder readiness failures")
     check("info.offset" in analyzer_source and "info.size" in analyzer_source
           and "framesInBin[bin]++" in analyzer_source
           and "maxRms <= 0.000001" in analyzer_source,
@@ -1294,6 +1300,8 @@ if not errors and patches:
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
                  "DEFAULT_LIGHT_THEME = ThemeId.DOT_LIGHT"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
+                 "case ThemeId.DOT_DARK:\\n      case ThemeId.DOT_LIGHT:\\n        return themeId;"),
+                ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
                  "R.string.ThemeDotLight"),
                 ("app/src/main/java/org/thunderdog/challegram/theme/ThemeManager.java",
                  "ThemeId.DOT_DARK,"),
@@ -1407,16 +1415,15 @@ if not errors and patches:
                   "Main chat-list mute indicator must retain the native Telegram X icon")
             check("dot_baseline_mute_24" not in chat_view,
                   "Dot custom mute drawable must not replace the native chat-list mute icon")
-            check("(unreadCount > 0 || unreadCount == Tdlib.CHAT_MARKED_AS_UNREAD)" in chat_view,
-                  "Dot unread marker must cover counted and manually marked unread chats without treating failures as unread")
-            check("viewWidth - getAvatarLeft(chatListMode) - getAvatarSize(chatListMode) + Screen.dp(5f)" in chat_view,
-                  "Dot unread marker must mirror its avatar position correctly in RTL")
-            check("DrawAlgorithms.drawIcon(c, avatarReceiver, rtl ? 45f : 315f," in chat_view,
-                  "Scheduled-message avatar marker must mirror away from the Dot unread marker in RTL")
-            check("float dotAlpha = 1f - isSelected.getFloatValue();" in chat_view,
-                  "Dot unread marker must fade out cleanly as a chat enters selection mode")
-            check("dotRadius + Screen.dpf(1.5f)" in chat_view,
-                  "Dot unread marker must retain a contrasting outline over avatar imagery")
+            check("avatarReceiver.forceAllowOnline(false, 0f);" in patch_engine_source,
+                  "Native grey avatar presence marker must be suppressed in the chat list")
+            check("if (chat.isOnline() && !isSelected.getValue())" in patch_engine_source
+                  and "DrawAlgorithms.drawOnline(c, avatarReceiver, 1f, Theme.backgroundColor(), Theme.getColor(ColorId.textNegative))" in patch_engine_source,
+                  "Only actually-online private users must receive the red Dot presence marker")
+            check("int unreadCount = chat.getUnreadCount();" not in patch_engine_source,
+                  "Unread count must not be used as an avatar presence marker")
+            check("return Screen.dp(24f);" in patch_engine_source,
+                  "Chat-list counter column must reserve a permanent text gap")
 
             counter_draw = draw_algorithms.split(
                 "if (needBackground && backgroundAlpha > 0f) {", 1
