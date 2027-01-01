@@ -166,6 +166,28 @@ for required in (timeline_planner, timeline_snapshot, timeline_chat_lists, timel
 dismiss_store_source = (timeline_dir / "DotTimelineDismissStore.java").read_text(encoding="utf-8")
 repository_source = timeline_repository.read_text(encoding="utf-8")
 patch_engine_source = (ROOT / "scripts/apply_patches.py").read_text(encoding="utf-8")
+
+player_waveform_dir = ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/player"
+player_waveform = player_waveform_dir / "DotAudioWaveform.java"
+player_analyzer = player_waveform_dir / "DotAudioWaveformAnalyzer.java"
+check(player_waveform.is_file(), "Dot square-cell music waveform renderer is missing")
+check(player_analyzer.is_file(), "PCM music waveform analyzer is missing")
+if player_waveform.is_file():
+    waveform_source = player_waveform.read_text(encoding="utf-8")
+    check("canvas.drawRect" in waveform_source and "canvas.drawCircle" not in waveform_source,
+          "Music waveform must use square-cell geometry, not circular dots")
+    check("cursorProgress" in waveform_source and "readyStart" in waveform_source,
+          "Music waveform must preserve seek cursor and downloaded-range visualization")
+if player_analyzer.is_file():
+    analyzer_source = player_analyzer.read_text(encoding="utf-8")
+    for token in ("MediaExtractor", "MediaCodec", "ENCODING_PCM_16BIT", "Math.sqrt(energy[i] / framesInBin[i])",
+                  "dot-audio-waveforms", "Thread.currentThread().isInterrupted()"):
+        check(token in analyzer_source, f"PCM waveform analyzer is missing required behavior: {token}")
+check("DotAudioWaveformAnalyzer.request" in patch_engine_source
+      and "DotAudioWaveform.draw(" in patch_engine_source
+      and "DotAudioWaveformAnalyzer.java" in patch_engine_source,
+      "Native music player must request real PCM analysis and install the Dot renderer")
+
 jalali_formatter_source = (ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/util/DotJalaliDate.java").read_text(encoding="utf-8")
 check("DotJalaliDate.format(getComparingDate()" in patch_engine_source
       and "DotJalaliDate.format(unit.toSeconds(unixTime)" in patch_engine_source
