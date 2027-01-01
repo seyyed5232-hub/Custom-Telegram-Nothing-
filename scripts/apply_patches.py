@@ -853,7 +853,7 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
-        "    this.currentItem = mediaItem;\n    if (isDetached) {",
+        "    this.currentItem = mediaItem;",
         """    if (this.currentItem != null && this.currentItem != mediaItem) {
       saveResumePosition(true);
     }
