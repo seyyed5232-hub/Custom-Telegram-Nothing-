@@ -11,7 +11,7 @@ attachFile, fileYellow: #F1AE53
 attachInlineBot: #7A87C9
 attachLocation, fileGreen, badgeMuted, confettiGreen, ledGreen, photoHighlightTint4: #929292
 attachPhoto: #68B6F3
-attachText, avatar_content, badgeMutedText, bubble_buttonText, bubble_buttonText_noWallpaper, bubble_dateText, bubble_dateText_noWallpaper, bubble_mediaOverlayText, bubble_mediaReplyText, bubble_mediaReplyText_noWallpaper, bubble_mediaTimeText, bubble_mediaTimeText_noWallpaper, bubble_messageCheckOutline, bubble_overlayText, bubble_overlayText_noWallpaper, bubble_unreadText, bubble_unreadText_noWallpaper, bubbleOut_chatNegativeFillingContent, bubbleOut_chatNeutralFillingContent, checkContent, circleButtonChat, circleButtonNegativeIcon, circleButtonNewChannelIcon, circleButtonNewChatIcon, circleButtonNewGroupIcon, circleButtonNewSecretIcon, circleButtonPositiveIcon, circleButtonRegularIcon, circleButtonThemeIcon, controlContent, headerButton, headerTabActive, headerTabActiveText, inlineContentActive, messageCorrectChosenFillingContent, messageCorrectFillingContent, messageNegativeLineContent, messageNeutralFillingContent, messageSwipeContent, passcodeIcon, passcodeText, promoContent, snackbarUpdateAction, snackbarUpdateText, statusBarContent, statusBarLegacyContent, togglerNegativeContent, togglerPositiveContent, tooltip_text, videoSliderActive, white, bubbleOut_fileContent, fileContent: #FFF
+attachText, avatar_content, badgeMutedText, bubble_buttonText, bubble_buttonText_noWallpaper, bubble_dateText, bubble_dateText_noWallpaper, bubble_mediaOverlayText, bubble_mediaReplyText, bubble_mediaReplyText_noWallpaper, bubble_mediaTimeText, bubble_mediaTimeText_noWallpaper, bubble_messageCheckOutline, bubble_overlayText, bubble_overlayText_noWallpaper, bubble_unreadText, bubble_unreadText_noWallpaper, bubbleOut_chatNegativeFillingContent, bubbleOut_chatNeutralFillingContent, checkContent, circleButtonChat, circleButtonNegativeIcon, circleButtonNewChannelIcon, circleButtonNewChatIcon, circleButtonNewGroupIcon, circleButtonNewSecretIcon, circleButtonPositiveIcon, circleButtonRegularIcon, circleButtonThemeIcon, controlContent, headerButton, headerTabActive, headerTabActiveText, inlineContentActive, messageCorrectChosenFillingContent, messageCorrectFillingContent, messageNegativeLineContent, messageNeutralFillingContent, messageSwipeContent, passcodeIcon, passcodeText, promoContent, snackbarUpdateAction, snackbarUpdateText, statusBarContent, statusBarLegacyContent, togglerNegativeContent, togglerPositiveContent, tooltip_text, videoSliderActive, white, bubbleOut_fileContent, fileContent: #353535
 badgeFailedText, badgeFailed, fileRed, textNegative: #D9212B
 badgeText, bubbleOut_chatCorrectChosenFillingContent, bubbleOut_chatCorrectFillingContent, filling, fillingPositiveContent, headerLightBackground, bubbleOut_fillingPositiveContent, bubbleOut_fillingPositiveContent_overlay, bubbleIn_fillingPositiveContent, bubbleIn_fillingPositiveContent_overlay, circleButtonActiveIcon, headerBackground, notification, notificationPlayer, passcode, unreadText: #FAFAF8
 bubbleIn_background: #FFFFFF
@@ -68,7 +68,7 @@ headerBadgeMuted: #FFFFFF7F
 headerBarCallMuted: #8E969E
 headerRemoveBackground: #AF6464
 headerRemoveBackgroundHighlight: #DB7D7E
-headerTabInactiveText: #666666
+headerTabInactiveText: #353535
 iconNegative: #E23D37
 introSection: #DEDEDE
 introSectionActive: #8A8A8F
