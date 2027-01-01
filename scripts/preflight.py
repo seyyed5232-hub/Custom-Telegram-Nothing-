@@ -1196,6 +1196,16 @@ check("native Telegram X fallback remains active" in sound_installer_source,
 check("CORE_SOUND_FAMILY" in sound_installer_source and "core_family_ready" in sound_installer_source,
       "Send/receive/notify WAV installation must remain all-or-none until the approved trio exists")
 for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav",
+                   "dot-mech-reaction.wav", "dot-mech-voice-start.wav", "dot-mech-voice-stop.wav"):
+    check(sound_name in sound_installer_source, f"Sound installer role missing: {sound_name}")
+check("VOICE_ASSET_ALIASES" in sound_installer_source
+      and '"dot-mech-voice-start.wav": "dot-mech-send.wav"' in sound_installer_source
+      and '"dot-mech-voice-stop.wav": "dot-mech-receive.wav"' in sound_installer_source,
+      "Voice recording cues must reuse the coherent approved send/receive mechanical family")
+for resource_name in ("dot_mech_send", "dot_mech_receive", "dot_mech_notify",
+                      "dot_mech_reaction", "dot_mech_voice_start", "dot_mech_voice_stop"):
+    check(resource_name in patch_source, f"Sound routing patch missing: {resource_name}")
+for sound_name in ("dot-mech-send.wav", "dot-mech-receive.wav", "dot-mech-notify.wav",
                    "dot-mech-reaction.wav"):
     if not (ROOT / "assets/sounds" / sound_name).is_file():
         warnings.append(f"Approved WAV source is missing; native Telegram X fallback remains active: {sound_name}")
