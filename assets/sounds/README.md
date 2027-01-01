@@ -1,21 +1,21 @@
 # Telegram Dot mechanical sound family
 
-The six sound roles are mapped to native Telegram X playback paths. Only approved WAV files physically present in this directory are installed; the installer never synthesizes substitute audio.
+The six sound roles use one coherent mechanical sound family. The voice-recording start and stop cues deliberately reuse the approved send and receive recordings rather than separate voice-only samples.
 
-| File | Role | Native resource |
+| Role | Native resource | Source |
 |---|---|---|
-| `dot-mech-send.wav` | In-app outgoing message | `raw/dot_mech_send` |
-| `dot-mech-receive.wav` | In-app incoming message | `raw/dot_mech_receive` |
-| `dot-mech-notify.wav` | Default sound for newly created notification channels | `raw/dot_mech_notify` |
-| `dot-mech-reaction.wav` | Reacting to a message | `raw/dot_mech_reaction` |
-| `dot-mech-voice-start.wav` | Starting a voice recording | `raw/dot_mech_voice_start` |
-| `dot-mech-voice-stop.wav` | Ending a voice recording | `raw/dot_mech_voice_stop` |
+| In-app outgoing message | `raw/dot_mech_send` | `dot-mech-send.wav` |
+| In-app incoming message | `raw/dot_mech_receive` | `dot-mech-receive.wav` |
+| Default sound for newly created notification channels | `raw/dot_mech_notify` | `dot-mech-notify.wav` |
+| Reacting to a message | `raw/dot_mech_reaction` | `dot-mech-reaction.wav` |
+| Starting a voice recording | `raw/dot_mech_voice_start` | Alias of `dot-mech-send.wav` |
+| Ending a voice recording | `raw/dot_mech_voice_stop` | Alias of `dot-mech-receive.wav` |
 
-All approved WAVs must be mono, 16-bit PCM, and 44.1 kHz. The installer validates each available source and adds only installed resources to `keep.xml`.
+All source WAVs must be mono, 16-bit PCM, and 44.1 kHz. The installer validates each source and adds only installed resources to `keep.xml`. Voice aliases are installed only when the complete approved send/receive/notify family is present.
 
-When a source WAV is absent, its resource is not created and Telegram X's original in-app sound remains the fallback. The send/receive/notify trio is atomic: unless all three approved files are present, none of those three replace the native sounds. Reaction and voice cues can be installed independently when their approved files are present. This is intentional: missing approved audio must never be replaced by a synthetic placeholder during a build.
+When a source WAV is absent, its resource is not created and Telegram X's original in-app sound remains the fallback. The send/receive/notify trio is atomic: unless all three approved files are present, none of those three replace the native sounds. Reaction can be installed independently when its approved file is present.
 
-The reaction cue is played after a successful reaction toggle. Voice-start plays on the first real recorder amplitude callback, and voice-stop plays only when an active voice recording ends or is paused. These use Telegram X's existing in-app SoundPool path and respect the In-App Chat Sounds setting.
+Voice-start plays on the first real recorder amplitude callback, and voice-stop plays when an active voice recording ends or is paused. Both cues are permitted through the existing SoundPool guard while the recorder is active and respect the In-App Chat Sounds setting.
 
 Notification channel behavior remains non-destructive:
 - A non-empty saved sound URI is preserved.
