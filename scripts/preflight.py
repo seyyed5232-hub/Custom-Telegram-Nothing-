@@ -174,7 +174,8 @@ check("Build.VERSION.SDK_INT < Build.VERSION_CODES.N" in jalali_formatter_source
       and 'new SimpleDateFormat("d MMMM yyyy", locale)' in jalali_formatter_source
       and "Lang.locale()" not in jalali_formatter_source
       and "fa_IR" not in jalali_formatter_source
-      and "new PersianCalendar(timeZone, locale)" in jalali_formatter_source
+      and "Calendar.getInstance(timeZone, locale)" in jalali_formatter_source
+      and "formatter.setCalendar(messageDate)" in jalali_formatter_source
       and "return fallback;" in jalali_formatter_source
       and "TimeZone.getDefault()" in jalali_formatter_source,
       "Persian date formatter must always use English month names and Latin digits, independent of app/device language, API 24+ guarded, timezone-aware, and fail back safely")
