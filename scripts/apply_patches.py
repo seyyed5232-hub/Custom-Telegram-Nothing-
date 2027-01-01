@@ -522,6 +522,14 @@ patches.extend([
     )
 ])
 
+# Dot built-in themes also need a preview swatch color; otherwise Settings > Themes
+# throws from Theme.getCircleColorId when it encounters theme IDs 12 and 13.
+patches.append((
+    "app/src/main/java/org/thunderdog/challegram/theme/Theme.java",
+    "      case ThemeId.WHITE_BLACK:\\n        return ColorId.themeWhiteBlack;",
+    "      case ThemeId.WHITE_BLACK:\\n        return ColorId.themeWhiteBlack;\\n      case ThemeId.DOT_DARK:\\n        return ColorId.themeNightBlack;\\n      case ThemeId.DOT_LIGHT:\\n        return ColorId.themeWhiteBlack;"
+))
+
 patches.append((
     "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
     "    return Lang.getDate(getComparingDate(), TimeUnit.SECONDS);",
@@ -532,9 +540,30 @@ patches.append((
 patches.append((
     "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
     "      String date;\n      if (fromYear == year) {\n        date = dateShort(c);\n      } else {\n        date = dateYearShort(c);\n      }\n      return getString(LangUtils.getRelativeDateForm(res, RelativeDateForm.DATE), date, time);",
-    "      String date;\n      if (res == R.string.status_LastSeen) {\n        String fallbackDate = fromYear == year ? dateShort(c) : dateYearShort(c);\n        date = org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(unixTime), fallbackDate);\n      } else if (fromYear == year) {\n        date = dateShort(c);\n      } else {\n        date = dateYearShort(c);\n      }\n      return getString(LangUtils.getRelativeDateForm(res, RelativeDateForm.DATE), date, time);"
+    "      String date;\n      String fallbackDate = fromYear == year ? dateShort(c) : dateYearShort(c);\n      date = org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(unixTime), fallbackDate);\n      return getString(LangUtils.getRelativeDateForm(res, RelativeDateForm.DATE), date, time);"
 ))
 
+
+
+# Convert central user-facing date formatters to Jalali display text. Unix values,
+# comparisons, relative-time calculations and date-picker state remain untouched.
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+        "  public static String getDate (long unixDate, TimeUnit unit) {\\n    if (DateUtils.isThisYear(unixDate, unit)) {\\n      return dateFull(unixDate, unit);\\n    } else {\\n      return dateYearFull(unixDate, unit);\\n    }\\n  }",
+        "  public static String getDate (long unixDate, TimeUnit unit) {\\n    String fallback = DateUtils.isThisYear(unixDate, unit) ? dateFull(unixDate, unit) : dateYearFull(unixDate, unit);\\n    return org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(unixDate), fallback);\\n  }"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+        "  public static String getUntilDate (long unixTime, TimeUnit unit) {\\n    if (DateUtils.isToday(unixTime, unit)) {\\n      return time(unixTime, unit);\\n    } else if (DateUtils.isTomorrow(unixTime, unit)) {\\n      return Lang.getString(R.string.format_tomorrow, time(unixTime, unit));\\n    } else if (DateUtils.isThisYear(unixTime, unit)) {\\n      return Lang.getString(R.string.format_dateTime, dateFull(unixTime, unit), time(unixTime, unit));\\n    } else {\\n      return Lang.getString(R.string.format_dateTime, dateYearFull(unixTime, unit), time(unixTime, unit));\\n    }\\n  }",
+        "  public static String getUntilDate (long unixTime, TimeUnit unit) {\\n    if (DateUtils.isToday(unixTime, unit)) {\\n      return time(unixTime, unit);\\n    } else if (DateUtils.isTomorrow(unixTime, unit)) {\\n      return Lang.getString(R.string.format_tomorrow, time(unixTime, unit));\\n    } else {\\n      String fallback = DateUtils.isThisYear(unixTime, unit) ? dateFull(unixTime, unit) : dateYearFull(unixTime, unit);\\n      String date = org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(unixTime), fallback);\\n      return Lang.getString(R.string.format_dateTime, date, time(unixTime, unit));\\n    }\\n  }"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/core/Lang.java",
+        "  public static String getDateRange (long timeStart, long timeEnd, TimeUnit unit, boolean needTime) {\\n    Formatter f = new Formatter(new StringBuilder(50), locale());\\n    return android.text.format.DateUtils.formatDateRange(UI.getAppContext(), f, unit.toMillis(timeStart), unit.toMillis(timeEnd), (needTime ? android.text.format.DateUtils.FORMAT_ABBREV_ALL | android.text.format.DateUtils.FORMAT_SHOW_TIME : android.text.format.DateUtils.FORMAT_ABBREV_ALL)).toString();\\n  }",
+        "  public static String getDateRange (long timeStart, long timeEnd, TimeUnit unit, boolean needTime) {\\n    String start = org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(timeStart), dateFull(timeStart, unit));\\n    String end = org.thunderdog.challegram.util.DotJalaliDate.format(unit.toSeconds(timeEnd), dateFull(timeEnd, unit));\\n    String range = start.equals(end) ? start : start + \\" – \\" + end;\\n    if (needTime) {\\n      String startTime = time(timeStart, unit);\\n      String endTime = time(timeEnd, unit);\\n      range += startTime.equals(endTime) ? \\" \\" + startTime : \\" \\" + startTime + \\" – \\" + endTime;\\n    }\\n    return range;\\n  }"
+    )
+])
 
 # Dot bracket counters: enable the typographic treatment only for counters
 # rendered in the chat list. Message statistics keep bracket text; only the
