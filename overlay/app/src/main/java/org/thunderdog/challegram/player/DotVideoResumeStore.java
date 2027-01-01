@@ -20,7 +20,7 @@ public final class DotVideoResumeStore {
   }
 
   private static String key (MediaItem item) {
-    if (item == null || !item.isVideo() || item.isGifType() || item.isSecret()) {
+    if (item == null || !item.isVideo() || item.isGifType() || item.isSecret() || item.isViewOnce() || item.getSelfDestructType() != null) {
       return null;
     }
     long chatId = item.getSourceChatId();
