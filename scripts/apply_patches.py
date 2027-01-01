@@ -719,6 +719,19 @@ patches.extend([
         "      case MotionEvent.ACTION_CANCEL: {\n        if (isDown) {",
         "      case MotionEvent.ACTION_CANCEL: {\n        animate().cancel();\n        animate().scaleX(1f).scaleY(1f).setDuration(120L).setInterpolator(new android.view.animation.DecelerateInterpolator());\n        if (isDown) {"
     ),
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGChat.java",
+        "      .drawable(R.drawable.baseline_visibility_14, 14f, 3f, Gravity.RIGHT)\n      .build();\n    setCounter(false);",
+        "      .drawable(R.drawable.baseline_visibility_14, 14f, 3f, Gravity.RIGHT)\n      .build();\n    // Configure every chat-list counter at construction time, before any\n    // asynchronous TDLib count update or alternate row-rendering path.\n    this.counter.setDotBracketStyle(true);\n    this.mentionCounter.setDotBracketStyle(true);\n    this.reactionsCounter.setDotBracketStyle(true);\n    this.viewCounter.setDotBracketStyle(true);\n    setCounter(false);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGChat.java",
+        "      .callback(this)\n      .build();\n    this.viewCounter = null;\n    this.flags |= FLAG_ARCHIVE;",
+        "      .callback(this)\n      .build();\n    // Archive rows use the same Dot bracket treatment for their counters.\n    this.counter.setDotBracketStyle(true);\n    this.mentionCounter.setDotBracketStyle(true);\n    this.reactionsCounter.setDotBracketStyle(true);\n    this.viewCounter = null;\n    this.flags |= FLAG_ARCHIVE;"
+    ),
+])
+
 ])
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
