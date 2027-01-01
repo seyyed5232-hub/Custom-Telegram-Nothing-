@@ -43,7 +43,7 @@ jobs:
 
       - name: Clone the exact pinned Telegram X source
         run: |
-          git clone --branch v0.28.3.1785 --recurse-submodules --shallow-submodules --depth 1 \
+          git clone --branch v0.28.3.1785 --single-branch --depth 1 \
             https://github.com/TGX-Android/Telegram-X.git TGX
 
       - name: Run full static preflight and isolated core tests
