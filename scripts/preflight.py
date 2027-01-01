@@ -1326,13 +1326,19 @@ if not errors and patches:
                   "Unread-counter corner radii must stay proportionate for square and multi-digit badges")
 
             counter_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/util/text/Counter.java").read_text(encoding="utf-8")
-            check("private int flags = 0;" in counter_source,
-                  "Dot counters must be text-only with no background or bold badge styling")
-            check('counter.setCounter(count, "[" + displayText + "]", animateChanges);' in counter_source,
-                  "All native counters must render bracketed values while preserving native count animation")
-            check("private int textColorId = ColorId.textLight;" in counter_source
-                  and "private int mutedTextColorId = ColorId.textLight;" in counter_source,
-                  "Default and muted counters must use the same neutral theme color")
+            check("private int flags = FLAG_ALL_BOLD | FLAG_NEED_BACKGROUND | FLAG_OUTLINE_AFFECTS_BACKGROUND_SIZE;" in counter_source,
+                  "Native counters outside the chat list must retain Telegram X badge styling")
+            check('counter.setCounter(count, dotBracketStyle ? "[" + displayText + "]" : displayText, animateChanges);' in counter_source,
+                  "Only opted-in chat-list counters must render bracketed values")
+            check("private boolean dotBracketStyle;" in counter_source
+                  and "return !dotBracketStyle && BitwiseUtils.hasFlag(flags, FLAG_NEED_BACKGROUND);" in counter_source,
+                  "Bracket styling must be opt-in and must not affect counters inside conversations")
+            check("return dotBracketStyle ? textSize + 1.5f : textSize;" in counter_source
+                  and "allBold(dotBracketStyle || BitwiseUtils.hasFlag(flags, FLAG_ALL_BOLD))" in counter_source,
+                  "Dot chat-list counters must use larger, bold typography")
+            check("private int textColorId = ColorId.badgeText;" in counter_source
+                  and "private int mutedTextColorId = ColorId.badgeMutedText;" in counter_source,
+                  "Native counters outside the chat list must retain their original theme colors")
             check("Theme.getColor(dotSoundEnabled ? ColorId.textNegative : ColorId.textLight)" in counter_source,
                   "Per-chat counters must use Dot red only when chat notifications are enabled")
             tg_chat_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/data/TGChat.java").read_text(encoding="utf-8")
