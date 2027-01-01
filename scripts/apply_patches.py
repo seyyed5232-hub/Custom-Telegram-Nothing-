@@ -1214,7 +1214,7 @@ patches.extend([
 
     dotPlaybackSpeedButton = new DotPlaybackSpeedHeaderButton(header.getContext());
     dotPlaybackSpeedButton.setId(R.id.menu_btn_dot_speed);
-    dotPlaybackSpeedButton.setButtonBackground(R.drawable.bg_btn_header_light);
+    dotPlaybackSpeedButton.setBackgroundResource(R.drawable.bg_btn_header_light);
     dotPlaybackSpeedButton.setVisibility(canGoPip() ? View.VISIBLE : View.GONE);
     dotPlaybackSpeedButton.setOnClickListener(v -> onMenuItemPressed(R.id.menu_btn_dot_speed, v));
     dotPlaybackSpeedButton.setOnLongClickListener(header);
