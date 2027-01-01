@@ -1382,6 +1382,16 @@ if not errors and patches:
                   and "this.shrinkedReactionsCounter.setDotBracketText(true);" in tg_message_source,
                   "Message views, shares, replies and reaction statistics must retain Dot bracket text")
             tg_chat_source = (test_tgx / "app/src/main/java/org/thunderdog/challegram/data/TGChat.java").read_text(encoding="utf-8")
+            check(tg_chat_source.count("this.counter.setDotBracketStyle(true);") == 2
+                  and tg_chat_source.count("this.mentionCounter.setDotBracketStyle(true);") == 2
+                  and tg_chat_source.count("this.reactionsCounter.setDotBracketStyle(true);") == 2
+                  and tg_chat_source.count("this.viewCounter.setDotBracketStyle(true);") == 1,
+                  "Every TGChat and archive counter must be configured for brackets at construction, not lazily while drawing")
+            first_chat_ctor = tg_chat_source.split("public TGChat (ViewController<?> context, TdApi.ChatList", 1)[1].split("public TGChat (ViewController<?> context, TdlibChatList", 1)[0]
+            archive_ctor = tg_chat_source.split("public TGChat (ViewController<?> context, TdlibChatList", 1)[1].split("private int lastCounterAddWidth", 1)[0]
+            check(first_chat_ctor.index("this.viewCounter.setDotBracketStyle(true);") < first_chat_ctor.index("setCounter(false);")
+                  and archive_ctor.index("this.reactionsCounter.setDotBracketStyle(true);") < archive_ctor.index("setCounter(false);"),
+                  "Dot bracket mode must be enabled before initial chat counter values are populated")
             check("public boolean notificationsSoundEnabled ()" in tg_chat_source
                   and "tdlib.notifications().isSoundEnabled(getChatId())" in tg_chat_source
                   and "!isArchive() && notificationsEnabled()" in tg_chat_source,
