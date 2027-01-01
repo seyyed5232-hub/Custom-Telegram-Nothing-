@@ -777,8 +777,15 @@ patches.extend([
       dotWaveformTask = org.thunderdog.challegram.player.DotAudioWaveformAnalyzer.request(
         getContext(), path, durationMillis, samples -> {
           if (requestId == dotWaveformRequestId && path.equals(dotWaveformPath)) {
-            dotWaveform = samples;
             dotWaveformTask = null;
+            if (samples != null && samples.length == 96) {
+              dotWaveform = samples;
+            } else {
+              // A failed/unsupported decode must not permanently poison this path.
+              // A later completed-file callback or explicit refresh may retry it.
+              dotWaveformPath = null;
+              dotWaveform = null;
+            }
             invalidate();
           }
         }
