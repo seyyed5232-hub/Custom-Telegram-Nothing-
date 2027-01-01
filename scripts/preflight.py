@@ -1384,6 +1384,8 @@ if not errors and patches:
                   and "tdlib.notifications().isSoundEnabled(getChatId())" in tg_chat_source
                   and "!isArchive() && notificationsEnabled()" in tg_chat_source,
                   "Per-chat red counters must use the actual sound preference, not only the unmuted state")
+            check("chat.getViewCounter().setDotBracketText(true);" in chat_view,
+                  "Channel view counters in the main chat list must retain Dot bracket text")
             check(chat_view.count("setDotSoundEnabled(chat.notificationsSoundEnabled());") == 3,
                   "Unread, mention and reaction counters must follow the owning chat's actual sound state")
             chat_list_decorator = chats_controller.split("public void onDraw (@NonNull Canvas c, RecyclerView parent", 1)[-1].split("@Override", 1)[0]
