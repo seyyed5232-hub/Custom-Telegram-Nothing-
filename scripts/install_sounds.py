@@ -14,6 +14,12 @@ ASSETS = {
     "dot-mech-voice-start.wav": "dot_mech_voice_start.wav",
     "dot-mech-voice-stop.wav": "dot_mech_voice_stop.wav",
 }
+# Voice recording cues intentionally reuse the approved mechanical send/receive
+# recordings. This keeps the entire interaction sound family timbrally coherent.
+VOICE_ASSET_ALIASES = {
+    "dot-mech-voice-start.wav": "dot-mech-send.wav",
+    "dot-mech-voice-stop.wav": "dot-mech-receive.wav",
+}
 
 source_dir = ROOT / "assets/sounds"
 destination = TGX / "app/src/main/res/raw"
@@ -31,10 +37,13 @@ core_family_ready = all((source_dir / name).is_file() for name in CORE_SOUND_FAM
 installed = []
 missing = []
 for source_name, target_name in ASSETS.items():
-    source = source_dir / source_name
+    actual_source_name = VOICE_ASSET_ALIASES.get(source_name, source_name)
+    source = source_dir / actual_source_name
     if source_name in CORE_SOUND_FAMILY and not core_family_ready:
         if not source.is_file():
             missing.append(source_name)
+        continue
+    if source_name in VOICE_ASSET_ALIASES and not core_family_ready:
         continue
     if not source.is_file():
         missing.append(source_name)
