@@ -437,8 +437,8 @@ patches.append((
 patches.extend([
     (
         "app/src/main/java/org/thunderdog/challegram/ui/MainController.java",
-        "    boolean result = super.applyPlayerOffset(factor, top);\\n    if (result) {",
-        "    boolean result = super.applyPlayerOffset(factor, top);\\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setPlayerInset(top);\\n    if (result) {"
+        "    boolean result = super.applyPlayerOffset(factor, top);\n    if (result) {",
+        "    boolean result = super.applyPlayerOffset(factor, top);\n    if (dotTimelineHomeOverlay != null) dotTimelineHomeOverlay.setPlayerInset(top);\n    if (result) {"
     ),
 ])
 
