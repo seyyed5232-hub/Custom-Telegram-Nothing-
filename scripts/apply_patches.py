@@ -869,18 +869,8 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
-        "    if (!seekToSavedPosition) {\n      long resumePosition = org.thunderdog.challegram.player.DotVideoResumeStore.read(context, mediaItem);\n      if (resumePosition > 0L) {\n        player.seekTo(resumePosition);\n        lastPosition = resumePosition;\n      }\n    }\n    if (forcePlay) {",
-        """    if (seekToSavedPosition) {
-      seekToSavedPosition = false;
-      player.seekTo(savedPosition);
-    } else {
-      long resumePosition = org.thunderdog.challegram.player.DotVideoResumeStore.read(context, mediaItem);
-      if (resumePosition > 0L) {
-        player.seekTo(resumePosition);
-        lastPosition = resumePosition;
-      }
-    }
-    if (forcePlay) {"""
+        "    if (forcePlay) {",
+        """    else {\n      long resumePosition = org.thunderdog.challegram.player.DotVideoResumeStore.read(context, mediaItem);\n      if (resumePosition > 0L) {\n        player.seekTo(resumePosition);\n        lastPosition = resumePosition;\n      }\n    }\n    if (forcePlay) {"""
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
