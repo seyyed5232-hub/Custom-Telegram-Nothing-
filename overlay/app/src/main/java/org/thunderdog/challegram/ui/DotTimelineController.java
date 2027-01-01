@@ -424,18 +424,32 @@ public final class DotTimelineController extends ViewController<Void> {
     int anchorTop = 0;
     long anchorChatId = 0L;
     long anchorMessageId = 0L;
-    if (recyclerView != null && recyclerView.getLayoutManager() instanceof LinearLayoutManager) {
+    // A swipe-read snapshot can remove the first visible row and one or more
+    // older rows. Anchor to the first still-visible message that survives the
+    // incoming snapshot, rather than restoring the removed row's old index.
+    Set<String> nextEntryKeys = new HashSet<>();
+    for (DotTimelineSnapshot.Entry entry : nextEntries) {
+      if (entry != null) nextEntryKeys.add(entry.chatId + ":" + entry.messageId);
+    }
+    if (recyclerView != null && recyclerView.getLayoutManager() instanceof LinearLayoutManager
+        && adapter != null) {
       LinearLayoutManager layout = (LinearLayoutManager) recyclerView.getLayoutManager();
-      anchorPosition = layout.findFirstVisibleItemPosition();
-      if (anchorPosition != RecyclerView.NO_POSITION && adapter != null) {
-        DotTimelineSnapshot.Entry anchor = adapter.getEntry(anchorPosition);
-        View anchorView = layout.findViewByPosition(anchorPosition);
-        if (anchor != null && anchorView != null) {
-          anchorChatId = anchor.chatId;
-          anchorMessageId = anchor.messageId;
+      int firstVisible = layout.findFirstVisibleItemPosition();
+      int lastVisible = layout.findLastVisibleItemPosition();
+      for (int position = firstVisible; position != RecyclerView.NO_POSITION
+          && position <= lastVisible; position++) {
+        DotTimelineSnapshot.Entry candidate = adapter.getEntry(position);
+        if (candidate == null
+            || !nextEntryKeys.contains(candidate.chatId + ":" + candidate.messageId)) {
+          continue;
+        }
+        View anchorView = layout.findViewByPosition(position);
+        if (anchorView != null) {
+          anchorPosition = position;
+          anchorChatId = candidate.chatId;
+          anchorMessageId = candidate.messageId;
           anchorTop = anchorView.getTop() - recyclerView.getPaddingTop();
-        } else {
-          anchorPosition = RecyclerView.NO_POSITION;
+          break;
         }
       }
     }
