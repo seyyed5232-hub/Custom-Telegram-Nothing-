@@ -8,6 +8,22 @@ public final class DotAudioWaveform {
   private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
   private DotAudioWaveform () { }
 
+  /** Fixed-height progress dots for the compact header player; no waveform or cursor. */
+  public static void drawProgressDots (Canvas canvas, int startX, int centerY, int width,
+                                       float progress, int playedColor, int idleColor) {
+    if (width <= 0) return;
+    final int count = 96;
+    final float slot = (float) width / count;
+    final float cell = Math.min(Screen.dp(2.5f), slot * 0.68f);
+    final float clampedProgress = Math.max(0f, Math.min(1f, progress));
+    for (int i = 0; i < count; i++) {
+      float position = (float) i / count;
+      PAINT.setColor(position < clampedProgress ? playedColor : idleColor);
+      float x = startX + i * slot + (slot - cell) * 0.5f;
+      canvas.drawRect(x, centerY - cell * 0.5f, x + cell, centerY + cell * 0.5f, PAINT);
+    }
+  }
+
   public static void draw (Canvas canvas, int startX, int centerY, int width, byte[] samples,
                            float played, float cursorProgress, float readyStart, float readyEnd,
                            int playedColor, int readyColor, int idleColor) {
