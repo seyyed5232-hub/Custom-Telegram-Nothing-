@@ -156,7 +156,7 @@ public final class DotAudioWaveformAnalyzer {
               double frameEnergy = 0.0;
               int offset = info.offset + frame * frameSize;
               for (int channel = 0; channel < channels; channel++) {
-                double sample = readSample(output, offset + channel * bytes, encoding);
+                double sample = readSample(pcm, offset + channel * bytes, encoding);
                 frameEnergy += sample * sample;
               }
               long timeUs = baseTime + (long) frame * 1000000L / sampleRate;
