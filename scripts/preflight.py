@@ -183,6 +183,13 @@ check(player_waveform.is_file(), "Dot square-cell music waveform renderer is mis
 check(player_analyzer.is_file(), "PCM music waveform analyzer is missing")
 if player_waveform.is_file():
     waveform_source = player_waveform.read_text(encoding="utf-8")
+    compact_renderer = waveform_source.split("public static void draw (", 1)[0]
+    check("drawProgressDots" in compact_renderer
+          and "final int count = 96" in compact_renderer
+          and "canvas.drawRect" in compact_renderer
+          and "samples" not in compact_renderer
+          and "cursorProgress" not in compact_renderer,
+          "Compact player progress renderer must draw 96 equal square dots without PCM waveform samples or cursor")
     check("canvas.drawRect" in waveform_source and "canvas.drawCircle" not in waveform_source,
           "Music waveform must use square-cell geometry, not circular dots")
     check("cursorProgress" in waveform_source and "readyStart" in waveform_source,
@@ -212,6 +219,16 @@ if player_analyzer.is_file():
           "Waveform task lifecycle must release completed tasks and clear failed-track state")
     check("requestId == dotWaveformRequestId && path.equals(dotWaveformPath)" in patch_engine_source,
           "Late waveform results must be rejected after track changes or newer requests")
+header_filling_source = source("app/src/main/java/org/thunderdog/challegram/navigation/HeaderFilling.java")
+for header_anchor, description in (
+    ("    if (seekFactor != 0f) {", "compact player legacy progress bar"),
+    ("    drawOngoingAudio(c, playerTop, rectWidth, playerBottom);", "compact player audio drawing path")
+):
+    check(header_filling_source.count(header_anchor) == 1,
+          f"Pinned HeaderFilling anchor changed or is ambiguous: {description}")
+check("DotAudioWaveform.drawProgressDots(" in patch_engine_source
+      and "ColorId.seekDone" in patch_engine_source,
+      "Compact player must use the same fixed Dot progress cells with the red played color")
 player_controller_source = source("app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java")
 for player_anchor, description in (
     ("    requestFiles(false);\n    }\n\n    private void requestFiles", "current-track waveform request"),
