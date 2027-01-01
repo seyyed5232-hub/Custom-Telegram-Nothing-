@@ -432,6 +432,10 @@ for token in ("MotionEvent.ACTION_DOWN", "MotionEvent.ACTION_UP", "MotionEvent.A
               "setDuration(100L)", "setDuration(120L)", "animate().cancel()",
               "DecelerateInterpolator"):
     check(token in motion_patches, f"SendButton Dot press motion patch is missing: {token}")
+for token in ("VoiceVideoButtonView.java", "scaleX(0.96f)", "scaleY(0.96f)",
+              "scaleX(1f)", "scaleY(1f)", "MotionEvent.ACTION_DOWN",
+              "MotionEvent.ACTION_UP", "MotionEvent.ACTION_CANCEL"):
+    check(token in motion_patches, f"Voice/video control Dot press feedback patch is missing: {token}")
 check("DotTimelineReadPlan.java" in build, "Dot Timeline read planner is not installed by build workflow")
 check("DotTimelineSnapshot.java" in build, "Dot Timeline snapshot model is not installed by build workflow")
 check("DotTimelineChatListSource.java" in build, "Dot Timeline chat-list source is not installed by build workflow")
