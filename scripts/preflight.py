@@ -1322,10 +1322,10 @@ if not errors and patches:
                   "Dot folder fallback is not scoped to native chat-folder section items")
             check("R.id.btn_settings, R.drawable.dot_baseline_settings_24" in drawer_controller,
                   "Dot settings icon is not scoped to the drawer Settings item")
-            check("Drawables.drawRtl(c, getSparseDrawable(R.drawable.dot_baseline_mute_24, ColorId.NONE), chat.getMuteLeft(), getMuteTop(chatListMode), Paints.getChatsMutePaint(), viewWidth, rtl);" in chat_view,
-                  "Dot mute icon must be scoped to the native muted-chat indicator with RTL-aware drawing")
-            check("Icons.getChatMuteDrawable(ColorId.chatListMute)" not in chat_view,
-                  "Native Telegram mute icon must not remain alongside the Dot mute replacement")
+            check("Icons.getChatMuteDrawable(ColorId.chatListMute)" in chat_view,
+                  "Main chat-list mute indicator must retain the native Telegram X icon")
+            check("dot_baseline_mute_24" not in chat_view,
+                  "Dot custom mute drawable must not replace the native chat-list mute icon")
             check("(unreadCount > 0 || unreadCount == Tdlib.CHAT_MARKED_AS_UNREAD)" in chat_view,
                   "Dot unread marker must cover counted and manually marked unread chats without treating failures as unread")
             check("viewWidth - getAvatarLeft(chatListMode) - getAvatarSize(chatListMode) + Screen.dp(5f)" in chat_view,
