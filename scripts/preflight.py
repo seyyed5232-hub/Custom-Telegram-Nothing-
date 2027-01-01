@@ -250,6 +250,12 @@ if player_analyzer.is_file():
           and "params.topMargin = inset;" in patch_engine_source
           and "mainWrap.setTranslationY(0f);" in patch_engine_source,
           "All Chats must reserve the mini-player's full top inset through layout rather than a covering translation")
+    home_overlay_source = (ROOT / "overlay/app/src/main/java/org/thunderdog/challegram/ui/DotTimelineHomeOverlay.java").read_text(encoding="utf-8")
+    check("private int playerInset;" in home_overlay_source
+          and "params.topMargin = selected ? 0 : playerInset;" in home_overlay_source
+          and "applyNativePlayerInset();" in home_overlay_source
+          and "nativeMainWrap.setTranslationY(0f);" in home_overlay_source,
+          "All Chats must restore the saved player inset after switching away from DotLine")
 header_filling_source = source("app/src/main/java/org/thunderdog/challegram/navigation/HeaderFilling.java")
 for header_anchor, description in (
     ("    if (seekFactor != 0f) {", "compact player legacy progress bar"),
