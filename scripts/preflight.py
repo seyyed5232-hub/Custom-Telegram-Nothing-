@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Static preflight for Telegram Dot. Never invokes Gradle or builds an APK."""
+# Includes static checks for the native Dot square-cell PCM waveform integration.
 from __future__ import annotations
 
 import ast
