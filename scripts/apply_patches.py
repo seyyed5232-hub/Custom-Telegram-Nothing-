@@ -839,6 +839,247 @@ patches.extend([
     ),
 ])
 
+
+patches.extend([
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "import androidx.media3.common.Player;\n",
+        "import androidx.media3.common.Player;\nimport androidx.media3.common.PlaybackParameters;\n"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "import android.os.Message;\n",
+        "import android.os.Message;\nimport android.os.SystemClock;\n"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "  private boolean noProgressUpdates;\n",
+        "  private boolean noProgressUpdates;\n  private int dotPlaybackSpeed = 100;\n  private long lastResumeWriteMillis;\n"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "    this.currentItem = mediaItem;\n    if (isDetached) {",
+        """    if (this.currentItem != null && this.currentItem != mediaItem) {
+      saveResumePosition(true);
+    }
+    boolean itemChanged = this.currentItem != mediaItem;
+    this.currentItem = mediaItem;
+    if (itemChanged) {
+      dotPlaybackSpeed = 100;
+      if (player != null) {
+        player.setPlaybackParameters(new PlaybackParameters(1f, 1f));
+      }
+    }
+    if (isDetached) {"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "    if (seekToSavedPosition) {\n      seekToSavedPosition = false;\n      player.seekTo(savedPosition);\n    }\n    if (forcePlay) {",
+        """    if (seekToSavedPosition) {
+      seekToSavedPosition = false;
+      player.seekTo(savedPosition);
+    } else {
+      long resumePosition = org.thunderdog.challegram.player.DotVideoResumeStore.read(context, mediaItem);
+      if (resumePosition > 0L) {
+        player.seekTo(resumePosition);
+        lastPosition = resumePosition;
+      }
+    }
+    if (forcePlay) {"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "  private void reset () {\n    setPlaying(false);\n    if (player != null) {",
+        """  private void reset () {
+    setPlaying(false);
+    org.thunderdog.challegram.player.DotVideoResumeStore.clear(context, currentItem);
+    if (player != null) {"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "      lastPosition = player.getCurrentPosition();\n      callback.onPlayProgress(player.getDuration(), lastPosition);",
+        """      lastPosition = player.getCurrentPosition();
+      if (SystemClock.uptimeMillis() - lastResumeWriteMillis >= 1200L) {
+        saveResumePosition(false);
+      }
+      callback.onPlayProgress(player.getDuration(), lastPosition);"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "  public boolean isPlaying () {\n    return isPlaying;\n  }",
+        """  public boolean isPlaying () {
+    return isPlaying;
+  }
+
+  public int getDotPlaybackSpeed () {
+    return dotPlaybackSpeed;
+  }
+
+  public int cycleDotPlaybackSpeed () {
+    int next = dotPlaybackSpeed == 100 ? 150 : dotPlaybackSpeed == 150 ? 200 : dotPlaybackSpeed == 200 ? 50 : 100;
+    dotPlaybackSpeed = next;
+    if (player != null) {
+      float speed = next / 100f;
+      player.setPlaybackParameters(new PlaybackParameters(speed, 1f));
+    }
+    return dotPlaybackSpeed;
+  }
+
+  public void seekBy (long deltaMillis) {
+    if (player != null && currentItem != null && currentItem.canSeekVideo()) {
+      long duration = player.getDuration();
+      if (duration != C.TIME_UNSET && duration > 0L) {
+        long target = Math.max(0L, Math.min(duration, player.getCurrentPosition() + deltaMillis));
+        player.seekTo(target);
+        updateTimes();
+      }
+    }
+  }
+
+  private void saveResumePosition (boolean force) {
+    if (player == null || currentItem == null || !currentItem.isVideo() || currentItem.isGifType() || currentItem.isSecret()) {
+      return;
+    }
+    long now = SystemClock.uptimeMillis();
+    if (!force && now - lastResumeWriteMillis < 1200L) {
+      return;
+    }
+    long duration = player.getDuration();
+    long position = player.getCurrentPosition();
+    if (duration != C.TIME_UNSET && duration > 0L) {
+      org.thunderdog.challegram.player.DotVideoResumeStore.write(context, currentItem, position, duration);
+      lastResumeWriteMillis = now;
+    }
+  }"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/VideoPlayerView.java",
+        "      detachedItem = currentItem;\n      savedPosition = lastPosition;",
+        "      detachedItem = currentItem;\n      savedPosition = lastPosition;\n      saveResumePosition(true);"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellViewDetector.java",
+        "    boolean canDoubleTap(float x, float y);\n",
+        "    boolean canDoubleTap(float x, float y);\n    default boolean onDoubleTap (float x, float y) { return false; }\n"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellViewDetector.java",
+        "  private void performDoubleTap (float x, float y) {\n    if (zoom > 1f) {",
+        """  private void performDoubleTap (float x, float y) {
+    if (callback.onDoubleTap(x, y)) {
+      ViewUtils.onClick(target);
+      return;
+    }
+    if (zoom > 1f) {"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "import android.view.ViewGroup;\n",
+        "import android.view.ViewGroup;\nimport android.view.Gravity;\n"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "import org.thunderdog.challegram.theme.Theme;\n",
+        "import org.thunderdog.challegram.theme.Theme;\nimport org.thunderdog.challegram.theme.ColorId;\nimport org.thunderdog.challegram.tool.Drawables;\nimport org.thunderdog.challegram.navigation.PlaybackSpeedLayout;\nimport org.thunderdog.challegram.util.CounterPlaybackSpeedDrawableSet;\nimport org.thunderdog.challegram.util.text.Counter;\n"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "import me.vkryl.android.AnimatorUtils;\n",
+        "import me.vkryl.android.AnimatorUtils;\nimport me.vkryl.android.animator.BoolAnimator;\n"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "    public ForegroundView (Context context) {\n      super(context);\n    }",
+        """    private final BoolAnimator speedIsActive = new BoolAnimator(0, (a, b, c, d) -> invalidate(), AnimatorUtils.DECELERATE_INTERPOLATOR, 180L);
+    private final Counter speedCounter;
+
+    public ForegroundView (Context context) {
+      super(context);
+      speedCounter = new Counter.Builder()
+        .noBackground()
+        .allBold(true)
+        .drawable(Drawables.get(R.drawable.baseline_playback_speed_x_5), 0, Gravity.LEFT)
+        .setCustomTextPartBuilder(new CounterPlaybackSpeedDrawableSet())
+        .textSize(13f)
+        .colorSet(() -> ColorUtils.fromToArgb(Theme.getColor(ColorId.icon), Theme.getColor(ColorId.iconActive), speedIsActive.getFloatValue()))
+        .callback((a, b) -> invalidate())
+        .build();
+      setVideoSpeed(100, false);
+    }
+
+    public void setVideoSpeed (int speed, boolean animated) {
+      speedIsActive.setValue(speed != 100, animated);
+      speedCounter.setCount(speed, false, PlaybackSpeedLayout.getSpeedText(speed), animated);
+      invalidate();
+    }
+
+    public void drawVideoSpeed (Canvas c, int width) {
+      if (playerView != null && media != null && media.isVideo() && !media.isGifType()) {
+        speedCounter.draw(c, width - Screen.dp(30f), Screen.dp(30f), Gravity.CENTER, 1f);
+      }
+    }"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "    protected void onDraw (@NonNull Canvas c) {\n      if (receiver != null && imageAlpha != 0f && revealFactor != 0f) {\n        c.drawRect(receiver.getLeft(), receiver.getTop(), receiver.getRight(), receiver.getBottom(), Paints.fillingPaint(ColorUtils.color((int) (255f * backgroundAlpha), forceTouchMode ? 0xffffffff : 0)));\n      }\n    }",
+        """    protected void onDraw (@NonNull Canvas c) {
+      if (receiver != null && imageAlpha != 0f && revealFactor != 0f) {
+        c.drawRect(receiver.getLeft(), receiver.getTop(), receiver.getRight(), receiver.getBottom(), Paints.fillingPaint(ColorUtils.color((int) (255f * backgroundAlpha), forceTouchMode ? 0xffffffff : 0)));
+      }
+      drawVideoSpeed(c, getMeasuredWidth());
+    }"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "  @Override\n  public boolean canDoubleTap (float x, float y) {\n    if (!((MediaView) getParent()).canDoubleTapZoom()) {",
+        """  @Override
+  public boolean canDoubleTap (float x, float y) {
+    if (media != null && media.isVideo() && x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {
+      return false;
+    }
+    if (!((MediaView) getParent()).canDoubleTapZoom()) {"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "  @Override\n  public boolean canMoveZoomedView () {",
+        """  @Override
+  public boolean onDoubleTap (float x, float y) {
+    if (media != null && media.isVideo() && !media.isGifType() && media.canSeekVideo() && playerView != null) {
+      if (x < getMeasuredWidth() * .35f) {
+        playerView.seekBy(-10000L);
+        return true;
+      } else if (x > getMeasuredWidth() * .65f) {
+        playerView.seekBy(10000L);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @Override
+  public boolean canMoveZoomedView () {"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "  @Override\n  public void onClick (float x, float y) {\n    Receiver tReceiver = receiver;",
+        """  @Override
+  public void onClick (float x, float y) {
+    if (media != null && media.isVideo() && !media.isGifType() && playerView != null &&
+        x > getMeasuredWidth() - Screen.dp(56f) && y < Screen.dp(56f)) {
+      int speed = playerView.cycleDotPlaybackSpeed();
+      overlayView.setVideoSpeed(speed, true);
+      return;
+    }
+    Receiver tReceiver = receiver;"""
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/mediaview/MediaCellView.java",
+        "  public void updateMute () {\n",
+        "  public void updateMute () {\n"
+    )
+]);
+
+
 patched_sources = {}
 for patch_index, (filename, old, new) in enumerate(patches, 1):
     current = patched_sources.get(filename)
