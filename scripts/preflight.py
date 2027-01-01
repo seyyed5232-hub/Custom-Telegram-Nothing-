@@ -240,7 +240,7 @@ if player_analyzer.is_file():
     check("menu_btn_dot_speed" in patch_engine_source
           and "menu.addView(pipButton);" in patch_engine_source
           and "menu.addView(dotPlaybackSpeedButton);" in patch_engine_source
-          and "dotPlaybackSpeedButton.setButtonBackground(R.drawable.bg_btn_header_light)" in patch_engine_source
+          and "dotPlaybackSpeedButton.setBackgroundResource(R.drawable.bg_btn_header_light)" in patch_engine_source
           and "Screen.dp(49f)" in patch_engine_source
           and "cellView.cycleDotPlaybackSpeed()" in patch_engine_source,
           "Video speed control must sit in the native header beside PiP with matching button dimensions and background")
