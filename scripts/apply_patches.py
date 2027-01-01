@@ -627,8 +627,13 @@ patches.extend([
     ),
     (
         "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
-        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartTextColor())\n      .build();\n    this.shrinkedReactionsCounter",
-        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartTextColor())\n      .build();\n    this.reactionsCounter.setDotBracketText(true);\n    this.shrinkedReactionsCounter"
+        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartColor())\n      .build();\n    this.shrinkedReactionsCounter",
+        "      .colorSet(() -> messageReactions.hasChosen() ? Theme.getColor(ColorId.badge) : this.getTimePartColor())\n      .build();\n    this.reactionsCounter.setDotBracketText(true);\n    this.shrinkedReactionsCounter"
+    ),
+    (
+        "app/src/main/java/org/thunderdog/challegram/data/TGMessage.java",
+        "      .drawable(R.drawable.baseline_favorite_14, 14f, 0f, Gravity.CENTER_HORIZONTAL)\n      .build();\n\n    this.isTranslatedCounterDrawable",
+        "      .drawable(R.drawable.baseline_favorite_14, 14f, 0f, Gravity.CENTER_HORIZONTAL)\n      .build();\n    this.shrinkedReactionsCounter.setDotBracketText(true);\n\n    this.isTranslatedCounterDrawable"
     ),
 ])
 patched_sources = {}
