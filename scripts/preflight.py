@@ -185,11 +185,11 @@ if player_analyzer.is_file():
         check(token in analyzer_source, f"PCM waveform analyzer is missing required behavior: {token}")
 player_controller_source = source("app/src/main/java/org/thunderdog/challegram/ui/PlaybackController.java")
 for player_anchor, description in (
-    ("    requestFiles(false);\\n    }\\n\\n    private void requestFiles", "current-track waveform request"),
-    ("    private float bufferingFactor;\\n    private BoolAnimator bufferAnimator;", "CoverView waveform state insertion"),
+    ("    requestFiles(false);\n    }\n\n    private void requestFiles", "current-track waveform request"),
+    ("    private float bufferingFactor;\n    private BoolAnimator bufferAnimator;", "CoverView waveform state insertion"),
     ("      final int seekStroke = Screen.dp(2f);", "native seekbar drawing replacement"),
     ("      c.drawCircle(seekCenterX, seekY, Screen.dp(6f) + Screen.dp(4f) * seekDesireFactor", "native circular seek thumb replacement"),
-    ("    if (currentItem != null && file.id == currentItem.getTrackFile().id) {\\n      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);\\n    }", "download-completion waveform request")
+    ("    if (currentItem != null && file.id == currentItem.getTrackFile().id) {\n      coverView.setFileProgress(TD.getFileOffsetProgress(file), TD.getFilePrefixProgress(file), true);\n    }", "download-completion waveform request")
 ):
     check(player_controller_source.count(player_anchor) == 1,
           f"Pinned PlaybackController anchor changed or is ambiguous: {description}")
