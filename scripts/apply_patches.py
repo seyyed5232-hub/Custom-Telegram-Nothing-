@@ -834,7 +834,7 @@ patches.extend([
         """    org.thunderdog.challegram.player.DotAudioWaveform.drawProgressDots(
       c, 0, playerBottom - (Screen.dp(1f) + 1) / 2, width, seekFactor,
       ColorUtils.alphaColor(dropShadowAlpha, Theme.getColor(ColorId.seekDone)),
-      ColorUtils.alphaColor(dropShadowAlpha, Theme.getColor(ColorId.icon))
+      ColorUtils.alphaColor(dropShadowAlpha, Theme.getColor(ColorId.seekEmpty))
     );"""
     ),
 ])
