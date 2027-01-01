@@ -68,7 +68,7 @@ headerBadgeMuted: #FFFFFF7F
 headerBarCallMuted: #8E969E
 headerRemoveBackground: #AF6464
 headerRemoveBackgroundHighlight: #DB7D7E
-headerTabInactiveText: #FFFC
+headerTabInactiveText: #666666
 iconNegative: #E23D37
 introSection: #DEDEDE
 introSectionActive: #8A8A8F
